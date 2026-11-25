@@ -1,0 +1,127 @@
+/* Nền tảng chung cho mọi trang */
+body {
+    font-family: var(--font-sans);
+    font-size: var(--text-base);
+    line-height: var(--leading-normal);
+    color: var(--color-text);
+    background-color: var(--color-bg);
+    -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3 {
+    font-weight: var(--weight-semibold);
+    line-height: var(--leading-tight);
+    color: var(--color-text);
+}
+
+/* Tiêu đề trang to và đậm như Notion */
+h1 {
+    font-size: var(--text-xl);
+    font-weight: var(--weight-bold);
+    letter-spacing: -0.01em;
+}
+
+h2 { font-size: var(--text-lg); }
+h3 { font-size: var(--text-md); }
+
+/* Dòng thuộc tính dưới tiêu đề trang: "Mã 20261 · 24/08 – 10/01 · Hiện tại" */
+.props {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-4);
+    margin-top: var(--space-2);
+    font-size: var(--text-sm);
+    color: var(--color-text-secondary);
+}
+
+.prop {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.prop .icon {
+    width: 16px;
+    height: 16px;
+    color: var(--color-text-muted);
+}
+
+.prop-label { color: var(--color-text-muted); }
+
+/* Mục nội dung không khung: tiêu đề mục + đường kẻ mảnh */
+.section-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding-bottom: var(--space-2);
+    margin-bottom: var(--space-3);
+    border-bottom: 1px solid var(--color-hairline);
+}
+
+.section-head h2 {
+    font-size: var(--text-ui);
+    font-weight: var(--weight-semibold);
+    color: var(--color-text-secondary);
+}
+
+.section-head .btn-ghost { height: 28px; padding: 0 var(--space-2); }
+
+p { color: var(--color-text-secondary); }
+
+a.link {
+    color: var(--color-primary);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+
+a.link:hover { color: var(--color-primary-hover); }
+
+/* Vòng focus thống nhất, chỉ hiện khi dùng bàn phím */
+:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+}
+
+::selection {
+    background: var(--color-primary-soft);
+}
+
+/* Icon (lucide, nét 1.5) */
+.icon {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+    stroke: currentColor;
+    stroke-width: 1.5;
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.icon-sm { width: 16px; height: 16px; }
+
+/* Tiện ích */
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+}
+
+.muted { color: var(--color-text-muted); }
+.text-sm { font-size: var(--text-sm); }
+.num { font-variant-numeric: tabular-nums; }
+.mono { font-family: var(--font-mono); font-size: var(--text-sm); }
+
+.stack { display: flex; flex-direction: column; gap: var(--space-4); }
+.row { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
+.row-between { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; }
+
+.grid { display: grid; gap: var(--space-4); }
+.grid-3 { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }

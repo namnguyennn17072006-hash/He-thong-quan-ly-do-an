@@ -1,0 +1,265 @@
+/* Phân trang, tab, nhóm chọn */
+
+/* ---------- Phân trang ---------- */
+.pagination {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    flex-wrap: wrap;
+    padding: var(--space-3) var(--space-6);
+    border-top: 1px solid var(--color-hairline);
+}
+
+.pagination-pages {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+}
+
+.pagination-page {
+    min-width: 30px;
+    height: 30px;
+    padding: 0 var(--space-2);
+    border-radius: var(--radius-sm);
+    color: var(--color-text-secondary);
+    font-size: var(--text-sm);
+    font-variant-numeric: tabular-nums;
+    transition: background-color var(--dur-fast) var(--ease);
+}
+
+.pagination-page:hover { background: var(--color-raised); color: var(--color-text); }
+
+.pagination-page[aria-current="page"] {
+    background: var(--color-primary);
+    color: var(--color-on-primary);
+}
+
+.pagination-gap {
+    padding: 0 var(--space-1);
+    color: var(--color-text-muted);
+}
+
+/* ---------- Tab ---------- */
+.tabs {
+    display: flex;
+    gap: var(--space-1);
+    padding: 0 var(--space-6);
+    border-bottom: 1px solid var(--color-hairline);
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+}
+
+.tabs::-webkit-scrollbar { display: none; }
+
+.tab {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    height: 44px;
+    padding: 0 var(--space-3);
+    color: var(--color-text-secondary);
+    font-weight: var(--weight-medium);
+    white-space: nowrap;
+    transition: color var(--dur-fast) var(--ease);
+}
+
+.tab:hover { color: var(--color-text); }
+
+.tab[aria-selected="true"] { color: var(--color-text); }
+
+.tab[aria-selected="true"]::after {
+    content: "";
+    position: absolute;
+    left: var(--space-3);
+    right: var(--space-3);
+    bottom: 0;
+    height: 2px;
+    border-radius: 2px 2px 0 0;
+    background: var(--color-primary);
+}
+
+.tab-count {
+    min-width: 20px;
+    height: 20px;
+    padding: 0 6px;
+    border-radius: var(--radius-sm);
+    background: var(--color-sunken);
+    color: var(--color-text-secondary);
+    font-size: var(--text-xs);
+    line-height: 20px;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Nhóm checkbox (chọn nhiều vai trò) ---------- */
+.choice-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    border: 0;
+}
+
+.choice-group legend {
+    margin-bottom: 6px;
+}
+
+.choice {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    height: var(--control-h);
+    padding: 0 var(--space-3);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+    cursor: pointer;
+    transition: border-color var(--dur-fast) var(--ease), background-color var(--dur-fast) var(--ease);
+}
+
+.choice:hover { border-color: var(--color-text-muted); }
+
+.choice input {
+    width: 16px;
+    height: 16px;
+    accent-color: var(--color-primary);
+}
+
+.choice:has(input:checked) {
+    border-color: var(--color-primary);
+    background: var(--color-primary-soft);
+}
+
+.choice:has(input:focus-visible) {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+}
+
+.choice-group[aria-invalid="true"] .choice { border-color: var(--color-danger); }
+
+/* Thẻ nhỏ hiển thị vai trò trong bảng */
+.tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+}
+
+.tag {
+    display: inline-flex;
+    align-items: center;
+    height: 22px;
+    padding: 0 6px;
+    border-radius: var(--radius-sm);
+    background: var(--color-raised);
+    color: var(--color-text);
+    font-size: var(--text-xs);
+    white-space: nowrap;
+}
+
+/* ---------- Menu bật lên ---------- */
+.menu {
+    position: fixed;
+    z-index: var(--z-popover);
+    min-width: 200px;
+    max-width: 300px;
+    max-height: min(420px, calc(100vh - 16px));
+    overflow-y: auto;
+    padding: var(--space-1);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-md);
+    animation: fade-in var(--dur-fast) var(--ease);
+}
+
+.menu-heading {
+    padding: var(--space-2) var(--space-2) var(--space-1);
+    font-size: var(--text-xs);
+    font-weight: var(--weight-semibold);
+    color: var(--color-text-muted);
+}
+
+.menu-item {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    width: 100%;
+    min-height: 30px;
+    padding: 4px var(--space-2);
+    border-radius: var(--radius-sm);
+    color: var(--color-text);
+    font-size: var(--text-ui);
+    text-align: left;
+}
+
+.menu-item > span { flex: 1; }
+.menu-item .icon { color: var(--color-text-secondary); }
+.menu-item:hover,
+.menu-item:focus-visible { background: var(--color-raised); outline: none; }
+.menu-item.is-danger,
+.menu-item.is-danger .icon { color: var(--color-danger); }
+.menu-check { color: var(--color-text) !important; }
+
+.menu-sep {
+    height: 1px;
+    margin: var(--space-1) 0;
+    background: var(--color-hairline);
+}
+
+/* ---------- Chip lọc ---------- */
+.filters {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+}
+
+.chip {
+    display: inline-flex;
+    align-items: center;
+    height: 28px;
+    border: 1px solid rgba(35, 131, 226, 0.35);
+    border-radius: var(--radius-full);
+    background: rgba(35, 131, 226, 0.07);
+    color: #1F6FB0;
+    font-size: var(--text-ui);
+}
+
+.chip-main {
+    height: 100%;
+    padding: 0 6px 0 var(--space-3);
+    border-radius: var(--radius-full) 0 0 var(--radius-full);
+    color: inherit;
+}
+
+.chip-label { color: rgba(31, 111, 176, 0.8); }
+
+.chip-remove {
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 100%;
+    padding-right: 4px;
+    border-radius: 0 var(--radius-full) var(--radius-full) 0;
+    color: inherit;
+}
+
+.chip-main:hover,
+.chip-remove:hover { background: rgba(35, 131, 226, 0.1); }
+
+.chip-add,
+.chip-clear {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 28px;
+    padding: 0 var(--space-2);
+    border-radius: var(--radius-md);
+    color: var(--color-text-muted);
+    font-size: var(--text-ui);
+    transition: background-color var(--dur-fast) var(--ease);
+}
+
+.chip-add:hover,
+.chip-clear:hover { background: var(--color-raised); color: var(--color-text); }
