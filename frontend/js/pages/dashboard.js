@@ -193,7 +193,9 @@
                 </li>`;
             }).join("");
         } catch (err) {
-            box.innerHTML = `<li><div class="alert alert-danger" role="alert">${icon("alert")}<p>${esc(err.message)}</p></div></li>`;
+            box.innerHTML = err.missing
+                ? '<li class="muted text-sm">Chưa có thông báo.</li>'   // backend chưa làm API thông báo
+                : `<li><div class="alert alert-danger" role="alert">${icon("alert")}<p>${esc(err.message)}</p></div></li>`;
         }
     }
 
@@ -304,9 +306,14 @@
             : `<div class="callout callout-warning">${icon("alert")}<div class="callout-body"><p><strong>${esc(current.name)} chưa có đợt đồ án.</strong> Thêm đợt và đặt mốc đề xuất, đăng ký.</p></div></div>`;
     }
 
-    function renderAdminFocus(users) {
+    function renderAdminFocus(users, error) {
         setFocusHead("Tài khoản cần chú ý", { link: { href: GPM.pageHref("users"), label: "Tất cả tài khoản" } });
-        if (!users) { focusBox.innerHTML = '<p class="muted text-sm">Không tải được danh sách tài khoản.</p>'; return; }
+        if (!users) {
+            focusBox.innerHTML = error && error.missing
+                ? `<div class="callout">${icon("clock")}<div class="callout-body"><p>Danh sách tài khoản sẽ hiện ở đây khi backend có API quản lý tài khoản (task S2.2).</p></div></div>`
+                : '<p class="muted text-sm">Không tải được danh sách tài khoản.</p>';
+            return;
+        }
         const flagged = users.filter((u) => !u.is_active || (u.locked_until && GPM.toDate(u.locked_until) > now));
         const recent = [...users].sort((a, b) => GPM.toDate(b.created_at) - GPM.toDate(a.created_at)).slice(0, 3);
         const row = (u, badge) => `<li>
@@ -344,8 +351,12 @@
         if (role === "ACADEMIC_STAFF") renderStaffFocus(current);
 
         const extraTasks = [];
+        // US1.2: còn dùng mật khẩu mặc định -> nhắc đổi
+        if (user.must_change_password) {
+            extraTasks.push({ label: "Đổi mật khẩu mặc định", note: "Tài khoản đang dùng mật khẩu do nhà trường cấp", href: GPM.pageHref("profile", "password") });
+        }
         if (has("ADMIN")) {
-            let users = null;
+            let users = null, usersError = null;
             try {
                 users = await GPM.data.users.list();
                 const count = (role) => users.filter((u) => u.roles.includes(role)).length;
@@ -357,8 +368,8 @@
                     `<span class="prop"><span class="prop-label">Giảng viên</span> <span class="num">${count("LECTURER")}</span></span>`,
                 ]);
                 if (issues) extraTasks.push({ label: `Xử lý ${issues} tài khoản bị khoá hoặc vô hiệu hoá`, note: "Mở khoá hoặc kích hoạt lại nếu cần", href: GPM.pageHref("users") });
-            } catch { /* không lấy được số liệu: bỏ qua */ }
-            renderAdminFocus(users);
+            } catch (err) { usersError = err; /* không lấy được số liệu: bỏ qua phần đếm */ }
+            renderAdminFocus(users, usersError);
         }
         renderTodo(current, extraTasks);
     }).catch((err) => {

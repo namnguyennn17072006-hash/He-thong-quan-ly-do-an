@@ -81,7 +81,7 @@
                 body: { email: email.value.trim().toLowerCase(), password: password.value },
             });
             GPM.saveSession(data.access_token, data.user);
-            // US1.2: tài khoản còn dùng mật khẩu mặc định thì bắt đổi trước
+            // US1.2: tài khoản còn dùng mật khẩu mặc định thì vào thẳng phần đổi mật khẩu
             location.href = data.user.must_change_password ? "profile.html#password" : "dashboard.html";
         } catch (err) {
             if (err.status === 423) {

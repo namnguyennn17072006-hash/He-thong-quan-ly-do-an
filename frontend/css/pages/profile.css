@@ -1,0 +1,68 @@
+/* S2.1 — Hồ sơ cá nhân */
+.profile-alert { margin-bottom: var(--space-4); }
+
+#info { display: flex; flex-direction: column; gap: var(--space-4); }
+
+.profile-list { display: flex; flex-direction: column; }
+
+.profile-row {
+    display: grid;
+    grid-template-columns: 160px 1fr;
+    align-items: center;
+    gap: var(--space-4);
+    min-height: 44px;
+    padding: var(--space-2) 0;
+    border-bottom: 1px solid var(--color-hairline);
+}
+
+.profile-row:last-child { border-bottom: 0; }
+
+.profile-row dt {
+    font-size: var(--text-ui);
+    color: var(--color-text-secondary);
+}
+
+.profile-row dd { min-width: 0; overflow-wrap: anywhere; }
+
+.profile-phone {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    flex-wrap: wrap;
+}
+
+.phone-form {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-2);
+    flex-wrap: wrap;
+    width: 100%;
+}
+
+.phone-form .field { flex: 1 1 200px; }
+.phone-form .row { flex-wrap: nowrap; }
+
+/* Danh sách yêu cầu mật khẩu, đạt thì chuyển xanh */
+.password-rules {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-4);
+    font-size: var(--text-xs);
+    color: var(--color-text-muted);
+}
+
+.password-rules li {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    transition: color var(--dur-fast) var(--ease);
+}
+
+.password-rules li.is-ok { color: var(--color-success); }
+
+#password { scroll-margin-top: calc(var(--topbar-h) + var(--space-4)); }
+#password:focus { outline: none; }
+
+@media (max-width: 560px) {
+    .profile-row { grid-template-columns: 1fr; gap: var(--space-1); }
+}
