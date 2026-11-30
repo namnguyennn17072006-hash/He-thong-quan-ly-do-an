@@ -33,7 +33,7 @@
         archive: { label: "Học kỳ cũ", href: "archive.html", icon: "archive", roles: null, ready: true, task: "S2.4" },
         users: { label: "Tài khoản", href: "users.html", icon: "users", roles: ["ADMIN"], ready: true, task: "S2.2" },
         import: { label: "Nhập danh sách", href: "users-import.html", icon: "upload", roles: ["ADMIN"], ready: true, task: "S2.2" },
-        profile: { label: "Hồ sơ cá nhân", href: "profile.html", icon: "user", roles: null, ready: false, task: "S2.1" },
+        profile: { label: "Hồ sơ cá nhân", href: "profile.html", icon: "user", roles: null, ready: true, task: "S2.1" },
     };
 
     /* Thứ tự và nhóm trong sidebar */

@@ -9,6 +9,16 @@
     const useMock = () => !!GPM.previewRole();
 
     GPM.data = {
+        /* Tài khoản của người đang đăng nhập (trang Hồ sơ) */
+        profile: {
+            /** -> {id, email, full_name, user_code, phone, roles[], must_change_password} */
+            get: () => (useMock() ? GPM.mock.getProfile(GPM.currentUser()) : GPM.api("/api/auth/me")),
+            /** body: {current_password, new_password}. Sai mật khẩu hiện tại: 400 (không dùng 401) */
+            changePassword: (body) => (useMock()
+                ? GPM.mock.changePassword(GPM.currentUser(), body)
+                : GPM.api("/api/auth/change-password", { method: "POST", body })),
+        },
+
         users: {
             list: () => (useMock() ? GPM.mock.listUsers() : GPM.api("/api/users")),
             create: (body) => (useMock() ? GPM.mock.createUser(body) : GPM.api("/api/users", { method: "POST", body })),
@@ -35,7 +45,10 @@
         },
 
         semesters: {
-            /** -> [{id, code, name, start_date, end_date, is_current, periods:[{id, name, description, milestones:[{type, start_at, end_at}]}]}] */
+            /**
+              -> [{id, code, name, start_date, end_date, is_current, periods:[{id, name, description, milestones:[{type, start_at, end_at}]}]}]
+              GET /api/semesters đã trả kèm periods và milestones của từng học kỳ.
+            */
             list: () => (useMock() ? GPM.mock.listSemesters() : GPM.api("/api/semesters")),
             save: (id, body) => (useMock()
                 ? GPM.mock.saveSemester(id, body)
@@ -43,7 +56,10 @@
             savePeriod: (semesterId, periodId, body) => (useMock()
                 ? GPM.mock.savePeriod(semesterId, periodId, body)
                 : GPM.api(periodId ? `/api/periods/${periodId}` : `/api/semesters/${semesterId}/periods`, { method: periodId ? "PUT" : "POST", body })),
-            /** -> {topics:[...], projects:[...]} */
+            /**
+              -> {topics:[{id, title, lecturer, max_students, registered, status}], projects:[{id, topic, advisor, students[], status, final_score}]}
+              Gồm cả đề tài đã đóng (CLOSED) của kỳ cũ; backend tự ẩn final_score với tài khoản chỉ là sinh viên.
+            */
             archive: (id) => (useMock() ? GPM.mock.getArchive(id) : GPM.api(`/api/semesters/${id}/archive`)),
         },
     };

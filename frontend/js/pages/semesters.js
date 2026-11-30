@@ -168,9 +168,9 @@
             const m = find(type);
             const star = required ? ' <span class="required" aria-hidden="true">*</span>' : ' <span class="muted text-sm">(không bắt buộc)</span>';
             return `<div class="milestone-label" id="ml-${type}">${esc(GPM.MILESTONE_TYPES[type])}${star}</div>
-                <div class="field"><input class="input" type="datetime-local" id="m-${type}-start" data-type="${type}" data-edge="start"
+                <div class="field" data-edge-label="Bắt đầu"><input class="input" type="datetime-local" id="m-${type}-start" data-type="${type}" data-edge="start"
                     value="${esc(m ? m.start_at.slice(0, 16) : "")}" min="${min}" max="${max}" aria-labelledby="ml-${type} h-start"></div>
-                <div class="field"><input class="input" type="datetime-local" id="m-${type}-end" data-type="${type}" data-edge="end"
+                <div class="field" data-edge-label="Kết thúc"><input class="input" type="datetime-local" id="m-${type}-end" data-type="${type}" data-edge="end"
                     value="${esc(m ? m.end_at.slice(0, 16) : "")}" min="${min}" max="${max}" aria-labelledby="ml-${type} h-end"></div>`;
         }).join("");
 

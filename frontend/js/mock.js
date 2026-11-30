@@ -135,9 +135,9 @@
                 approved: 12,
                 rejected: 2,
                 pending: [
-                    { title: "Chatbot hỗ trợ tư vấn tuyển sinh", lecturer: "Vũ Tiến Dũng", submitted_at: "2026-11-20T10:15:00" },
-                    { title: "Hệ thống gợi ý bài tập lập trình", lecturer: "Phạm Quốc Cường", submitted_at: "2026-11-22T15:40:00" },
-                    { title: "Phân tích nhật ký hệ thống bằng học máy", lecturer: "Lê Thị Bình", submitted_at: "2026-11-24T09:05:00" },
+                    { title: "Chatbot hỗ trợ tư vấn tuyển sinh", lecturer: "Vũ Tiến Dũng", submitted_at: "2026-09-15T10:15:00" },
+                    { title: "Hệ thống gợi ý bài tập lập trình", lecturer: "Phạm Quốc Cường", submitted_at: "2026-09-18T15:40:00" },
+                    { title: "Phân tích nhật ký hệ thống bằng học máy", lecturer: "Lê Thị Bình", submitted_at: "2026-09-19T09:05:00" },
                 ],
             },
         },
@@ -180,6 +180,23 @@
         reset() {
             db = JSON.parse(JSON.stringify(SEED));
             save();
+        },
+
+        /* ---------- Hồ sơ của người đang xem thử ---------- */
+        async getProfile(me) {
+            const user = db.users.find((u) => u.email === me.email);
+            return delay({ must_change_password: false, phone: null, ...me, ...user, roles: me.roles });
+        },
+
+        /* Mật khẩu mẫu của mọi tài khoản giống seed: Password@123 */
+        async changePassword(me, data) {
+            db.passwords = db.passwords || {};
+            const currentPassword = db.passwords[me.email] || "Password@123";
+            if (data.current_password !== currentPassword) fail(400, "Mật khẩu hiện tại không đúng");
+            if (data.new_password === data.current_password) fail(400, "Mật khẩu mới phải khác mật khẩu hiện tại");
+            db.passwords[me.email] = data.new_password;
+            save();
+            return delay(null);
         },
 
         /* ---------- Tài khoản ---------- */

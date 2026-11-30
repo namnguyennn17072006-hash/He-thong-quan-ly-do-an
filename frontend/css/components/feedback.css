@@ -42,21 +42,23 @@
 
 /* ---------- Hộp thoại ---------- */
 .modal-backdrop {
+    --modal-top: clamp(16px, 10vh, 96px);
     position: fixed;
     inset: 0;
     z-index: var(--z-modal);
     display: flex;
-    align-items: center;
+    /* Neo hộp thoại phía trên (như Notion): hiện thêm dòng báo lỗi thì hộp thoại không nhảy lên xuống */
+    align-items: flex-start;
     justify-content: center;
-    padding: var(--space-4);
-    background: rgba(15, 23, 42, 0.4);
+    padding: var(--modal-top) var(--space-4) var(--space-4);
+    background: rgba(15, 15, 15, 0.4);
     animation: fade-in var(--dur-base) var(--ease);
 }
 
 .modal {
     width: 100%;
     max-width: 520px;
-    max-height: calc(100vh - 32px);
+    max-height: calc(100vh - var(--modal-top) - 16px);
     overflow-y: auto;
     background: var(--color-surface);
     border-radius: var(--radius-xl);
@@ -81,10 +83,14 @@
 }
 
 .modal-footer {
+    /* Hộp thoại dài (vd sửa đợt trên điện thoại) cuộn bên trong: nút Lưu / Huỷ luôn ở đáy, không phải cuộn tìm */
+    position: sticky;
+    bottom: 0;
     display: flex;
     justify-content: flex-end;
     gap: var(--space-2);
-    padding: 0 var(--space-6) var(--space-6);
+    padding: var(--space-3) var(--space-6) var(--space-6);
+    background: var(--color-surface);
 }
 
 /* ---------- Toast ---------- */
@@ -135,6 +141,7 @@
     margin-bottom: var(--space-2);
 }
 
+.empty h2,
 .empty h3 { font-size: 16px; font-weight: var(--weight-semibold); }
 .empty p { max-width: 36ch; font-size: var(--text-sm); }
 .empty .btn { margin-top: var(--space-3); }

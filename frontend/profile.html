@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hồ sơ cá nhân · Quản lý Đồ án</title>
+    <link rel="stylesheet" href="css/main.css?v=20261130">
+    <link rel="stylesheet" href="css/pages/profile.css?v=20261130">
+</head>
+<body>
+    <!-- S2.1 Hồ sơ cá nhân: xem thông tin tài khoản, đổi mật khẩu (US1.2) -->
+    <main class="app-main">
+        <div class="page page-narrow">
+            <header class="page-header">
+                <div>
+                    <h1>Hồ sơ cá nhân</h1>
+                    <p>Thông tin tài khoản do nhà trường cấp. Bạn tự đổi được mật khẩu của mình.</p>
+                </div>
+            </header>
+
+            <div id="must-change" aria-live="polite"></div>
+
+            <div class="stack">
+                <section class="card" aria-labelledby="info-title">
+                    <div class="card-header"><h2 id="info-title">Thông tin tài khoản</h2></div>
+                    <div class="card-body" id="info" aria-busy="true">
+                        <span class="skeleton"></span><span class="skeleton"></span><span class="skeleton"></span>
+                    </div>
+                </section>
+
+                <section class="card" id="password" aria-labelledby="password-title" tabindex="-1">
+                    <div class="card-header"><h2 id="password-title">Đổi mật khẩu</h2></div>
+                    <div class="card-body">
+                        <form class="form-stack" id="password-form" novalidate>
+                            <!-- Ô ẩn giúp trình quản lý mật khẩu của trình duyệt biết đang đổi mật khẩu cho tài khoản nào -->
+                            <input type="email" id="pw-username" autocomplete="username" hidden>
+                            <div class="field">
+                                <label class="label" for="current-password">Mật khẩu hiện tại <span class="required" aria-hidden="true">*</span></label>
+                                <div class="input-action">
+                                    <input class="input" id="current-password" type="password" autocomplete="current-password" required>
+                                    <button type="button" class="btn btn-ghost btn-icon" data-reveal="current-password" aria-label="Hiện mật khẩu" aria-pressed="false"><svg data-icon="eye"></svg></button>
+                                </div>
+                            </div>
+                            <div class="field">
+                                <label class="label" for="new-password">Mật khẩu mới <span class="required" aria-hidden="true">*</span></label>
+                                <div class="input-action">
+                                    <input class="input" id="new-password" type="password" autocomplete="new-password" aria-describedby="password-rules" required>
+                                    <button type="button" class="btn btn-ghost btn-icon" data-reveal="new-password" aria-label="Hiện mật khẩu" aria-pressed="false"><svg data-icon="eye"></svg></button>
+                                </div>
+                                <ul class="password-rules" id="password-rules" aria-label="Yêu cầu mật khẩu">
+                                    <li data-rule="length">Ít nhất 8 ký tự</li>
+                                    <li data-rule="mix">Có cả chữ và số</li>
+                                    <li data-rule="different">Khác mật khẩu hiện tại</li>
+                                </ul>
+                            </div>
+                            <div class="field">
+                                <label class="label" for="confirm-password">Nhập lại mật khẩu mới <span class="required" aria-hidden="true">*</span></label>
+                                <div class="input-action">
+                                    <input class="input" id="confirm-password" type="password" autocomplete="new-password" required>
+                                    <button type="button" class="btn btn-ghost btn-icon" data-reveal="confirm-password" aria-label="Hiện mật khẩu" aria-pressed="false"><svg data-icon="eye"></svg></button>
+                                </div>
+                            </div>
+                            <div class="form-actions">
+                                <button type="submit" class="btn" id="password-submit">Đổi mật khẩu</button>
+                            </div>
+                        </form>
+                    </div>
+                </section>
+            </div>
+        </div>
+    </main>
+
+    <script src="js/icons.js?v=20261130"></script>
+    <script src="js/ui.js?v=20261130"></script>
+    <script src="js/session.js?v=20261130"></script>
+    <script src="js/mock.js?v=20261130"></script>
+    <script src="js/data.js?v=20261130"></script>
+    <script src="js/layout.js?v=20261130"></script>
+    <script src="js/pages/profile.js?v=20261130"></script>
+</body>
+</html>

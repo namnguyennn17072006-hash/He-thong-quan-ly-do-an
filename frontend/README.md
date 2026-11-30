@@ -59,7 +59,7 @@ js/
 </script>
 ```
 
-Link CSS / JS có đuôi `?v=...` để trình duyệt không dùng bản cũ đã lưu. Khi sửa file mà trình duyệt vẫn chạy bản cũ, đổi số này ở mọi trang HTML và trong `css/main.css` (thay hàng loạt một chuỗi).
+Link CSS / JS có đuôi `?v=...` để trình duyệt không dùng bản cũ đã lưu. Khi sửa file mà trình duyệt vẫn chạy bản cũ, đổi số này (hiện là `20261130`) ở mọi trang HTML và trong `css/main.css` (thay hàng loạt một chuỗi).
 
 Khai báo trang trong `PAGES` ở `js/layout.js` (và thêm id vào `NAV` nếu cần hiện ở sidebar). Trang có `ready: false` sẽ tạm trỏ tới `soon.html` ("Đang phát triển"); làm xong thì đổi thành `ready: true`. Link giữa các trang nên dùng `GPM.pageHref("id")`.
 
@@ -67,7 +67,8 @@ Khai báo trang trong `PAGES` ở `js/layout.js` (và thêm id vào `NAV` nếu 
 
 | Trang | Task | Vai trò | Chức năng |
 |---|---|---|---|
-| `login.html` | S2.1 | Tất cả | Đăng nhập, báo lỗi sai mật khẩu / khoá 15 phút / vô hiệu hoá |
+| `login.html` | S2.1 | Tất cả | Đăng nhập, báo lỗi sai mật khẩu / khoá 15 phút / vô hiệu hoá; tài khoản có `must_change_password` vào thẳng `profile.html#password` |
+| `profile.html` | S2.1 | Tất cả | Xem thông tin tài khoản và vai trò (chỉ xem, Admin sửa ở trang Tài khoản); đổi mật khẩu (kiểm tra ≥ 8 ký tự, có chữ và số, khác mật khẩu cũ, nhập lại khớp); nhắc khi còn dùng mật khẩu nhà trường cấp. Xem thử: mật khẩu hiện tại là `Password@123` |
 | `users.html` | S2.2 | Admin | Tìm, lọc theo vai trò và trạng thái, phân trang; thêm / sửa; gán nhiều vai trò; đặt lại mật khẩu; mở khoá; vô hiệu hoá / kích hoạt |
 | `users-import.html` | S2.2 | Admin | Nhập từ .xlsx / .xls / .csv; kiểm tra từng dòng trước khi nhập (thiếu cột, email sai, trùng trong file, trùng tài khoản có sẵn, vai trò sai); tải file mẫu; tải danh sách lỗi |
 | `semesters.html` | S2.3 | Giáo vụ, Admin | Tạo / sửa học kỳ, đặt học kỳ hiện tại; thêm / sửa đợt đồ án với 4 mốc; kiểm tra mốc nằm trong học kỳ và đúng thứ tự |
@@ -84,21 +85,29 @@ Với `?preview=...`, các trang dùng dữ liệu mẫu trong `js/mock.js` (th�
 
 ## API frontend đang gọi
 
-Mọi lời gọi nằm trong `js/data.js`. Nhóm backend đối chiếu danh sách này; endpoint nào khác thì chỉ cần sửa `js/data.js`.
+Mọi lời gọi nằm trong `js/data.js`. Trong code viết `/api/...`; `GPM.api` (trong `js/session.js`) đổi tiền tố `/api/` thành `GPM.API_BASE` (hiện là `/api`, khớp backend FastAPI nhánh `feature/backend`). Backend đổi tiền tố thì sửa `GPM.API_BASE`; endpoint nào khác thì chỉ cần sửa `js/data.js`.
 
-| Phương thức & đường dẫn | Gửi | Nhận |
-|---|---|---|
-| `POST /api/auth/login` | `{email, password}` | `{access_token, user: {id, full_name, email, roles[], must_change_password}}` |
-| `GET /api/users` | | `[{id, email, full_name, user_code, phone, roles[], is_active, locked_until}]` |
-| `POST /api/users` | `{full_name, email, user_code, phone, roles[], password, must_change_password}` | user |
-| `PUT /api/users/{id}` | các trường cần đổi, `new_password` nếu đặt lại | user |
-| `POST /api/users/{id}/unlock` | | user |
-| `POST /api/users/import` | `{rows: [{line, email, full_name, user_code, phone, roles[]}]}` | `{total, success, errors: [{line, code, message}]}` |
-| `GET /api/semesters` | | `[{id, code, name, start_date, end_date, is_current, periods: [{id, name, description, milestones: [{type, start_at, end_at}]}]}]` |
-| `POST /api/semesters`, `PUT /api/semesters/{id}` | `{code, name, start_date, end_date, is_current}` | semester |
-| `POST /api/semesters/{id}/periods`, `PUT /api/periods/{id}` | `{name, description, milestones: [...]}` | period |
-| `GET /api/announcements` | | `[{id, source, title, body, pinned, created_at}]` — chỉ các thông báo vai trò người gọi được xem |
-| `GET /api/semesters/{id}/archive` | | `{topics: [{id, title, lecturer, max_students, registered, status}], projects: [{id, topic, advisor, students[], status, final_score}]}` |
+Chạy cùng backend: `uvicorn app.main:app` trong `backend/` rồi mở http://127.0.0.1:8000. Backend tự phục vụ thư mục `frontend/` nên không cần chạy server riêng.
+
+Backend đã có đủ API cho các màn hình Sprint 2:
+
+| Phương thức & đường dẫn | Dùng ở | Gửi | Nhận |
+|---|---|---|---|
+| `POST /api/auth/login` | Đăng nhập | `{email, password}` | `{access_token, user: {id, full_name, email, phone, roles[], must_change_password}}`; 401 sai mật khẩu, 423 đang khoá, 403 vô hiệu hoá |
+| `GET /api/auth/me` | Hồ sơ | | `{id, email, full_name, phone, roles[], must_change_password}` |
+| `POST /api/auth/change-password` | Hồ sơ | `{current_password, new_password}` | đặt `must_change_password = 0`; sai mật khẩu hiện tại trả **400** (không dùng 401 vì frontend gặp 401 sẽ đăng xuất) |
+| `GET /api/users` | Tài khoản | | `[{id, email, full_name, user_code, phone, roles[], is_active, locked_until, must_change_password, created_at}]` |
+| `POST /api/users` | Tài khoản | `{full_name, email, user_code, phone, roles[], password, must_change_password}` | user |
+| `PUT /api/users/{id}` | Tài khoản | các trường cần đổi, `new_password` nếu đặt lại | user |
+| `POST /api/users/{id}/unlock` | Tài khoản | | user |
+| `POST /api/users/import` | Nhập danh sách | `{rows: [{line, email, full_name, user_code, phone, roles[]}]}` | `{total, success, errors: [{line, code, message}]}` |
+| `GET /api/semesters` | Học kỳ, Học kỳ cũ, Tổng quan | | `[{id, code, name, start_date, end_date, is_current, periods: [{id, name, description, milestones: [...]}]}]` |
+| `POST /api/semesters`, `PUT /api/semesters/{id}` | Học kỳ | `{code, name, start_date, end_date, is_current}` | semester |
+| `POST /api/semesters/{id}/periods`, `PUT /api/periods/{id}` | Học kỳ | `{name, description, milestones: [...]}` | period |
+| `GET /api/semesters/{id}/archive` | Học kỳ cũ | | `{topics: [{id, title, lecturer, max_students, registered, status}], projects: [{id, topic, advisor, students[], status, final_score}]}` — gồm cả đề tài `CLOSED`; ẩn điểm với tài khoản chỉ là sinh viên |
+| `GET /api/announcements` | Tổng quan | | `[{id, source, title, body, pinned, created_at}]` — thông báo của người đang đăng nhập |
+
+Trang Hồ sơ chỉ hiện mã số khi `/auth/me` có trả `user_code` (hiện chưa trả nên dòng này ẩn).
 
 - Mã vai trò: `STUDENT`, `LECTURER`, `HEAD_OF_DEPT`, `ACADEMIC_STAFF`, `ADMIN` (nhận cả `HEAD_OF_DEPARTMENT`, `SYSTEM_ADMIN`).
 - `milestones[].type`: `TOPIC_PROPOSAL`, `TOPIC_REGISTRATION`, `REPORT_SUBMISSION`, `DEFENSE` — theo bảng `period_milestones` trong `database/db/init/01-schema.sql`.

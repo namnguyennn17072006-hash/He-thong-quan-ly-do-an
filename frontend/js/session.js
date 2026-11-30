@@ -89,6 +89,15 @@
         writeStorage(USER_KEY, JSON.stringify({ ...user, roles: normalizeRoles(user.roles) }));
     };
 
+    /** Cập nhật thông tin người dùng đã lưu (vd sau khi đổi mật khẩu, sửa số điện thoại). */
+    GPM.updateSessionUser = function (patch) {
+        if (GPM.previewRole()) return;
+        try {
+            const user = JSON.parse(readStorage(USER_KEY) || "null");
+            if (user) writeStorage(USER_KEY, JSON.stringify({ ...user, ...patch }));
+        } catch { /* bỏ qua */ }
+    };
+
     GPM.logout = function () {
         writeStorage(TOKEN_KEY, null);
         writeStorage(USER_KEY, null);
@@ -113,9 +122,24 @@
         }
     };
 
+    /*
+      Backend đặt API dưới /api (FastAPI, nhánh feature/backend; /api/v1 chỉ còn là bí danh cũ
+      cho auth và semesters). Trong code frontend viết "/api/users"...; GPM.api đổi tiền tố
+      "/api/" thành GPM.API_BASE. Backend đổi tiền tố thì chỉ sửa dòng này.
+    */
+    GPM.API_BASE = "/api";
+    const toApiUrl = (path) => path.replace(/^\/api\//, `${GPM.API_BASE}/`);
+
+    /* FastAPI trả {"detail": "Not Found"} khi đường dẫn chưa có: coi là backend chưa làm chức năng này */
+    const isMissingRoute = (data, status) =>
+        (status === 404 && data && data.detail === "Not Found") || status === 405 || status === 501;
+
     /* Ưu tiên thông báo backend gửi về; không có thì dùng câu dễ hiểu theo mã lỗi */
     function errorMessage(data, status) {
         const detail = data && data.detail;
+        if (isMissingRoute(data, status)) {
+            return "Backend chưa có chức năng này. Muốn xem trước giao diện, thêm ?preview=ADMIN (hoặc vai trò khác) vào cuối địa chỉ trang.";
+        }
         if (typeof detail === "string") return detail;
         if (Array.isArray(detail)) return detail.map((e) => (e.msg || "").replace(/^Value error, /, "")).join("; ");
         if (status === 403) return "Bạn không có quyền thực hiện thao tác này.";
@@ -126,9 +150,9 @@
         return `Yêu cầu không thành công (mã ${status}).`;
     }
 
-    /** GPM.api("/api/users", { method: "POST", body: {...}, query: {q: "an"} }) */
+    /** GPM.api("/api/users", { method: "POST", body: {...}, query: {q: "an"} }) -> gọi GPM.API_BASE + "/users" */
     GPM.api = async function (path, { method = "GET", body, query } = {}) {
-        let url = path;
+        let url = toApiUrl(path);
         if (query) {
             const params = new URLSearchParams();
             Object.entries(query).forEach(([k, v]) => {
@@ -156,7 +180,11 @@
         if (response.status === 204) return null;
 
         const data = await response.json().catch(() => null);
-        if (!response.ok) throw new GPM.ApiError(response.status, errorMessage(data, response.status));
+        if (!response.ok) {
+            const error = new GPM.ApiError(response.status, errorMessage(data, response.status));
+            error.missing = isMissingRoute(data, response.status);   // trang có thể hiện nhẹ nhàng hơn
+            throw error;
+        }
         return data;
     };
 })();
