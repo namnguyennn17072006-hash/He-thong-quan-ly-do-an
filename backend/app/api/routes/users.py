@@ -261,9 +261,10 @@ def list_users(
     db: Session = Depends(get_db),
 ):
     users = _fetch_users(db)
-    if role:
-        normalized_role = normalize_role_codes([role])[0]
-        users = [u for u in users if normalized_role in u["roles"]]
+    if role and role.strip():
+        normalized_roles = normalize_role_codes([role])
+        if normalized_roles:
+            users = [u for u in users if normalized_roles[0] in u["roles"]]
     if q and q.strip():
         needle = q.strip().lower()
         users = [
@@ -418,7 +419,7 @@ def import_users(
         err_code: str | None = None
         err_msg: str | None = None
 
-        if not email or not EDU_EMAIL_RE.match(email):
+        if not email or len(email) > 255 or not EDU_EMAIL_RE.match(email):
             err_code = "INVALID_FORMAT"
             err_msg = "Email không hợp lệ hoặc không phải email trường (.edu / .edu.vn)"
         elif email in existing_emails:

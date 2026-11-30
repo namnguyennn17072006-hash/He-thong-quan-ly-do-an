@@ -11,7 +11,17 @@
 
 ## Chạy hệ thống local
 
-### 1. Khởi động MySQL (Docker)
+### Cách nhanh (1 lệnh)
+
+```bash
+./run-demo.sh
+```
+
+Script tự kiểm tra `backend/.env` và `backend/.venv`, bật MySQL Docker, chờ database `healthy` rồi khởi chạy FastAPI kèm giao diện web. Hỗ trợ thêm `./run-demo.sh --reset-db` (nạp lại schema/seed mới), `./run-demo.sh --tools` (bật kèm Adminer), `./run-demo.sh --help`.
+
+### Cách chạy thủ công
+
+#### 1. Khởi động MySQL (Docker)
 
 ```bash
 cd database
@@ -35,7 +45,7 @@ cd database
 docker compose --profile tools up -d
 ```
 
-### 2. Chạy Backend (kèm Frontend)
+#### 2. Chạy Backend (kèm Frontend)
 
 ```bash
 cd backend

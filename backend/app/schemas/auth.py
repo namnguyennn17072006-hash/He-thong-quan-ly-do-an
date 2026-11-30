@@ -6,7 +6,9 @@ PASSWORD_POLICY_ERROR = "Mật khẩu phải có ít nhất 8 ký tự, gồm c�
 
 
 def validate_password_strength(value: str) -> str:
-    """Ensure password has at least 8 characters with both letters and digits."""
+    """Ensure password has at least 8 characters, fits bcrypt's 72-byte limit, and has letters and digits."""
+    if len(value.encode("utf-8")) > 72:
+        raise ValueError("Mật khẩu tối đa 72 byte")
     if len(value) < 8 or not re.search(r"[A-Za-z]", value) or not re.search(r"\d", value):
         raise ValueError(PASSWORD_POLICY_ERROR)
     return value

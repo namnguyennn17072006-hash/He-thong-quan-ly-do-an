@@ -420,6 +420,29 @@ class BackendSprint2Tests(unittest.TestCase):
         code, _, _ = self.client.request("GET", "/api/auth/admin-check", headers=self._auth_header(admin_token))
         self.assertEqual(code, 200)
 
+        # Change-password rejections (wrong current, same password, >72 UTF-8 bytes)
+        code, _, _ = self.client.request(
+            "POST", "/api/auth/change-password", headers=self._auth_header(sv02_token),
+            json_body={"current_password": "wrong", "new_password": "AnotherPassword1"},
+        )
+        self.assertEqual(code, 400)
+        code, _, _ = self.client.request(
+            "POST", "/api/auth/change-password", headers=self._auth_header(sv02_token),
+            json_body={"current_password": "NewPassword123", "new_password": "NewPassword123"},
+        )
+        self.assertEqual(code, 400)
+        code, _, _ = self.client.request(
+            "POST", "/api/auth/change-password", headers=self._auth_header(sv02_token),
+            json_body={"current_password": "NewPassword123", "new_password": "á" * 40 + "1a"},
+        )
+        self.assertEqual(code, 422)
+
+        # Unauthenticated / invalid bearer token rejected
+        code, _, _ = self.client.request("GET", "/api/auth/me")
+        self.assertEqual(code, 401)
+        code, _, _ = self.client.request("GET", "/api/auth/me", headers={"Authorization": "Bearer bad-token"})
+        self.assertEqual(code, 401)
+
     def test_users_crud_unlock_and_import(self):
         sv_token = self._login("sv01@sis.demo.edu.vn")
         code, _, _ = self.client.request("GET", "/api/users", headers=self._auth_header(sv_token))
@@ -482,11 +505,31 @@ class BackendSprint2Tests(unittest.TestCase):
         self.assertTrue(updated["is_active"])
         self._login("newsv@sis.hust.edu.vn", "ResetPass123")
 
-        # Filter users by role and query
+        # Filter users by role and query (including whitespace role query)
         code, filtered, _ = self.client.request("GET", "/api/users", headers=headers, query={"role": "LECTURER", "q": "An"})
         self.assertEqual(code, 200)
         self.assertEqual(len(filtered), 1)
         self.assertEqual(filtered[0]["email"], "an.tran@demo.edu.vn")
+
+        code, all_users, _ = self.client.request("GET", "/api/users", headers=headers, query={"role": "   "})
+        self.assertEqual(code, 200)
+        self.assertEqual(len(all_users), 10)
+
+        # Validation edge cases on user creation (>72 byte UTF-8 password, non-edu email, 404 update)
+        code, _, _ = self.client.request("POST", "/api/users", headers=headers, json_body={
+            "full_name": "UTF8 PW", "email": "utf8@hust.edu.vn", "roles": ["STUDENT"], "password": "á" * 40 + "1a",
+        })
+        self.assertEqual(code, 422)
+        code, _, _ = self.client.request("POST", "/api/users", headers=headers, json_body={
+            "full_name": "Non Edu", "email": "user@gmail.com", "roles": ["STUDENT"], "password": "InitPass123",
+        })
+        self.assertEqual(code, 422)
+        code, _, _ = self.client.request("PUT", "/api/users/99999", headers=headers, json_body={"full_name": "Missing"})
+        self.assertEqual(code, 404)
+
+        # Removing user_code on student who already has projects/registrations returns 409 cleanly
+        code, _, _ = self.client.request("PUT", "/api/users/9", headers=headers, json_body={"user_code": None})
+        self.assertEqual(code, 409)
 
         # Role switch STUDENT -> LECTURER updates profile tables
         code, switched, _ = self.client.request("PUT", f"/api/users/{created['id']}", headers=headers, json_body={
@@ -514,7 +557,8 @@ class BackendSprint2Tests(unittest.TestCase):
         self.assertIsNone(unlocked["locked_until"])
         self._login("sv03@sis.demo.edu.vn")
 
-        # Bulk import
+        # Bulk import (including intra-batch duplicates and >255 char email)
+        long_email = ("a" * 250) + "@hust.edu.vn"
         code, imp, _ = self.client.request("POST", "/api/users/import", headers=headers, json_body={
             "rows": [
                 {"line": 2, "email": "imp1@sis.hust.edu.vn", "full_name": "SV Import 1", "user_code": "20227001", "phone": None, "roles": ["STUDENT"]},
@@ -523,20 +567,26 @@ class BackendSprint2Tests(unittest.TestCase):
                 {"line": 5, "email": "imp3@sis.hust.edu.vn", "full_name": "Dup Code", "user_code": "20226001", "phone": None, "roles": ["STUDENT"]},
                 {"line": 6, "email": "bad@gmail.com", "full_name": "Bad Email", "user_code": None, "phone": None, "roles": ["STUDENT"]},
                 {"line": 7, "email": "adm@hust.edu.vn", "full_name": "No Admin Import", "user_code": None, "phone": None, "roles": ["ADMIN"]},
+                {"line": 8, "email": "imp1@sis.hust.edu.vn", "full_name": "Intra-batch Dup Email", "user_code": "20227099", "phone": None, "roles": ["STUDENT"]},
+                {"line": 9, "email": "imp4@sis.hust.edu.vn", "full_name": "Intra-batch Dup Code", "user_code": "20227001", "phone": None, "roles": ["STUDENT"]},
+                {"line": 10, "email": long_email, "full_name": "Long Email", "user_code": None, "phone": None, "roles": ["STUDENT"]},
             ],
         })
         self.assertEqual(code, 200, imp)
-        self.assertEqual(imp["total"], 6)
+        self.assertEqual(imp["total"], 9)
         self.assertEqual(imp["success"], 2)
-        self.assertEqual(len(imp["errors"]), 4)
-        self.assertEqual([e["code"] for e in imp["errors"]], ["DUPLICATE_EMAIL", "DUPLICATE_CODE", "INVALID_FORMAT", "OTHER"])
+        self.assertEqual(len(imp["errors"]), 7)
+        self.assertEqual(
+            [e["code"] for e in imp["errors"]],
+            ["DUPLICATE_EMAIL", "DUPLICATE_CODE", "INVALID_FORMAT", "OTHER", "DUPLICATE_EMAIL", "DUPLICATE_CODE", "INVALID_FORMAT"],
+        )
 
         with self.SessionLocal() as db:
             batch = db.execute(text("SELECT total_rows, success_rows, error_rows FROM user_import_batches")).mappings().first()
             err_count = db.execute(text("SELECT COUNT(*) FROM user_import_errors")).scalar()
             imp_user = db.execute(text("SELECT must_change_password FROM users WHERE email = 'imp1@sis.hust.edu.vn'")).scalar()
-            self.assertEqual(dict(batch), {"total_rows": 6, "success_rows": 2, "error_rows": 4})
-            self.assertEqual(err_count, 4)
+            self.assertEqual(dict(batch), {"total_rows": 9, "success_rows": 2, "error_rows": 7})
+            self.assertEqual(err_count, 7)
             self.assertEqual(imp_user, 1)
 
     def test_semesters_periods_topics_and_archive(self):
@@ -602,7 +652,7 @@ class BackendSprint2Tests(unittest.TestCase):
         self.assertEqual(code, 200, updated_period)
         self.assertEqual(len(updated_period["milestones"]), 3)
 
-        # Invalid milestone ordering rejected
+        # Invalid milestone ordering rejected (adjacent and skipped pairs)
         code, _, _ = self.client.request(
             "PUT",
             f"/api/periods/{period['id']}",
@@ -617,6 +667,33 @@ class BackendSprint2Tests(unittest.TestCase):
             },
         )
         self.assertEqual(code, 422)
+        code, _, _ = self.client.request(
+            "PUT",
+            f"/api/periods/{period['id']}",
+            headers=self._auth_header(staff_token),
+            json_body={
+                "name": "Sai thứ tự nhảy cóc",
+                "description": None,
+                "milestones": [
+                    {"type": "TOPIC_PROPOSAL", "start_at": "2027-05-01T00:00", "end_at": "2027-05-10T23:59"},
+                    {"type": "DEFENSE", "start_at": "2027-02-18T00:00", "end_at": "2027-02-28T23:59"},
+                ],
+            },
+        )
+        self.assertEqual(code, 422)
+        code, _, _ = self.client.request(
+            "PUT",
+            f"/api/periods/{period['id']}",
+            headers=self._auth_header(staff_token),
+            json_body={
+                "name": "Ngoài học kỳ",
+                "description": None,
+                "milestones": [
+                    {"type": "TOPIC_PROPOSAL", "start_at": "2027-01-01T00:00", "end_at": "2027-02-10T23:59"},
+                ],
+            },
+        )
+        self.assertEqual(code, 400)
 
         # Out-of-bounds semester shrink blocked
         code, _, _ = self.client.request("PUT", f"/api/semesters/{created_sem['id']}", headers=self._auth_header(staff_token), json_body={

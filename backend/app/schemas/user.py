@@ -29,6 +29,8 @@ def normalize_role_codes(roles: list[str]) -> list[str]:
 def validate_edu_email(email: str) -> str:
     """Validate school-issued .edu/.edu.vn email format and normalize lowercase."""
     cleaned = email.strip().lower()
+    if len(cleaned) > 255:
+        raise ValueError("Email tối đa 255 ký tự")
     if not EDU_EMAIL_RE.match(cleaned):
         raise ValueError("Phải là email trường cấp, đuôi .edu hoặc .edu.vn")
     return cleaned

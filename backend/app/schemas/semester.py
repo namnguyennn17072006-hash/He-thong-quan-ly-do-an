@@ -109,16 +109,24 @@ class PeriodSaveRequest(BaseModel):
                     raise ValueError(f"Mốc {item.type} bị trùng lặp trong đợt")
                 by_type[item.type] = item
 
-        order_checks = [
-            ("TOPIC_PROPOSAL", "TOPIC_REGISTRATION", "Đăng ký chỉ bắt đầu sau khi hết hạn đề xuất đề tài"),
-            ("TOPIC_REGISTRATION", "REPORT_SUBMISSION", "Nộp báo cáo phải sau khi hết hạn đăng ký"),
-            ("REPORT_SUBMISSION", "DEFENSE", "Bảo vệ phải sau khi hết hạn nộp báo cáo"),
+        ordered = [
+            ("TOPIC_PROPOSAL", "GV đề xuất đề tài"),
+            ("TOPIC_REGISTRATION", "Đăng ký"),
+            ("REPORT_SUBMISSION", "Nộp báo cáo"),
+            ("DEFENSE", "Bảo vệ"),
         ]
-        for first_type, second_type, message in order_checks:
-            first = by_type.get(first_type)
-            second = by_type.get(second_type)
-            if first and second and second.start_at < first.end_at:
-                raise ValueError(message)
+        pair_messages = {
+            ("TOPIC_PROPOSAL", "TOPIC_REGISTRATION"): "Đăng ký chỉ bắt đầu sau khi hết hạn đề xuất đề tài",
+            ("TOPIC_REGISTRATION", "REPORT_SUBMISSION"): "Nộp báo cáo phải sau khi hết hạn đăng ký",
+            ("REPORT_SUBMISSION", "DEFENSE"): "Bảo vệ phải sau khi hết hạn nộp báo cáo",
+        }
+        for i in range(len(ordered)):
+            for j in range(i + 1, len(ordered)):
+                t1, label1 = ordered[i]
+                t2, label2 = ordered[j]
+                if t1 in by_type and t2 in by_type and by_type[t2].start_at < by_type[t1].end_at:
+                    msg = pair_messages.get((t1, t2), f"{label2} phải bắt đầu sau khi kết thúc {label1}")
+                    raise ValueError(msg)
         return self
 
 

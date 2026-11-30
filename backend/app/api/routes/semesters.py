@@ -147,7 +147,14 @@ def _get_period_or_404(db: Session, period_id: int) -> dict:
         "semester_id": row["semester_id"],
         "name": row["name"],
         "description": row["description"],
-        "milestones": [dict(m) for m in milestones],
+        "milestones": [
+            {
+                **dict(m),
+                "start_at": _as_datetime(m["start_at"]),
+                "end_at": _as_datetime(m["end_at"]),
+            }
+            for m in milestones
+        ],
     }
 
 
