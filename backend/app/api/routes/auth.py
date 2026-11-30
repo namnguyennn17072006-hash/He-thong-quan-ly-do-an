@@ -5,9 +5,9 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.api.dependencies import get_current_user, require_roles
-from app.core.security import create_access_token, verify_password
+from app.core.security import create_access_token, hash_password, verify_password
 from app.db.session import get_db
-from app.schemas.auth import LoginRequest, TokenOut, UserOut
+from app.schemas.auth import ChangePasswordRequest, LoginRequest, TokenOut, UserOut
 
 router = APIRouter(prefix="/auth", tags=["Xác thực & phân quyền"])
 
@@ -25,13 +25,15 @@ def login(payload: LoginRequest, db: Session = Depends(get_db)):
     if user is None:
         raise invalid
     now = datetime.now()
-    if user["status"] != "ACTIVE":
-        # Keep the response generic to reduce account enumeration.
-        raise invalid
-    if user["locked_until"] is not None and user["locked_until"] > now:
+    locked_until = user["locked_until"]
+    if isinstance(locked_until, str):
+        locked_until = datetime.fromisoformat(locked_until)
+    if locked_until is not None and locked_until > now:
         raise HTTPException(status_code=423, detail="Tài khoản tạm khóa do đăng nhập sai nhiều lần")
 
     if not verify_password(payload.password, user["password_hash"]):
+        if user["status"] != "ACTIVE":
+            raise invalid
         failures = int(user["failed_login_count"]) + 1
         lock_until = now + timedelta(minutes=15) if failures >= 3 else None
         db.execute(text("""
@@ -42,6 +44,12 @@ def login(payload: LoginRequest, db: Session = Depends(get_db)):
         if lock_until:
             raise HTTPException(status_code=423, detail="Tài khoản tạm khóa 15 phút do đăng nhập sai nhiều lần")
         raise invalid
+
+    if user["status"] != "ACTIVE":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Tài khoản đã bị vô hiệu hoá. Liên hệ Giáo vụ khoa hoặc quản trị hệ thống",
+        )
 
     roles = db.execute(text("""
         SELECT r.code FROM user_roles ur JOIN roles r ON r.id = ur.role_id
@@ -65,6 +73,34 @@ def login(payload: LoginRequest, db: Session = Depends(get_db)):
 @router.get("/me", response_model=UserOut)
 def get_me(user: dict = Depends(get_current_user)):
     return user
+
+
+@router.post("/change-password")
+def change_password(
+    payload: ChangePasswordRequest,
+    user: dict = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    row = db.execute(
+        text("SELECT password_hash FROM users WHERE id = :id"),
+        {"id": user["id"]},
+    ).mappings().first()
+    if row is None or not verify_password(payload.current_password, row["password_hash"]):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Mật khẩu hiện tại không đúng")
+
+    if payload.current_password == payload.new_password:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Mật khẩu mới phải khác mật khẩu hiện tại")
+
+    db.execute(
+        text("""
+            UPDATE users
+            SET password_hash = :password_hash, must_change_password = 0
+            WHERE id = :id
+        """),
+        {"password_hash": hash_password(payload.new_password), "id": user["id"]},
+    )
+    db.commit()
+    return {"detail": "Đã đổi mật khẩu thành công"}
 
 
 @router.get("/admin-check")

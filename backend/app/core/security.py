@@ -1,4 +1,5 @@
 from datetime import datetime, timedelta, timezone
+import secrets
 
 import bcrypt
 import jwt
@@ -6,6 +7,22 @@ import jwt
 from app.core.config import settings
 
 ALGORITHM = "HS256"
+_TEMP_LETTERS = "abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ"
+_TEMP_DIGITS = "23456789"
+
+
+def hash_password(plain_password: str) -> str:
+    """Hash a plaintext password with bcrypt."""
+    return bcrypt.hashpw(plain_password.encode("utf-8"), bcrypt.gensalt()).decode("utf-8")
+
+
+def generate_temp_password(length: int = 10) -> str:
+    """Generate a random temporary password containing letters and digits."""
+    alphabet = _TEMP_LETTERS + _TEMP_DIGITS
+    chars = [secrets.choice(alphabet) for _ in range(max(length, 8))]
+    chars[0] = secrets.choice(_TEMP_LETTERS)
+    chars[-1] = secrets.choice(_TEMP_DIGITS)
+    return "".join(chars)
 
 
 def verify_password(plain_password: str, password_hash: str) -> bool:
