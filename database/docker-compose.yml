@@ -1,0 +1,48 @@
+# MySQL cho Hệ thống quản lý đồ án tốt nghiệp
+#   docker compose up -d                      -> chỉ chạy MySQL
+#   docker compose --profile tools up -d      -> chạy thêm Adminer (giao diện web quản lý DB)
+name: thesis-mgmt
+
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: thesis_mysql
+    restart: unless-stopped
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_0900_ai_ci
+      - --default-time-zone=+07:00
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root_dev_pass}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-thesis_mgmt}
+      MYSQL_USER: ${MYSQL_USER:-thesis_app}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-thesis_dev_pass}
+      TZ: Asia/Ho_Chi_Minh
+    ports:
+      - "${MYSQL_PORT:-3306}:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      # Các file .sql trong thư mục này chạy THEO THỨ TỰ TÊN, chỉ ở lần khởi tạo đầu tiên (volume trống)
+      - ./db/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 40s
+
+  adminer:
+    image: adminer:latest
+    container_name: thesis_adminer
+    profiles: ["tools"]
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      ADMINER_DEFAULT_SERVER: mysql
+    ports:
+      - "${ADMINER_PORT:-8081}:8080"
+
+volumes:
+  mysql_data:
