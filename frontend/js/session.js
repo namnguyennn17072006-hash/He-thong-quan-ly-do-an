@@ -123,11 +123,11 @@
     };
 
     /*
-      Backend đặt API dưới /api/v1 (FastAPI, nhánh feature/backend). Trong code frontend
-      vẫn viết "/api/users"...; GPM.api tự đổi thành "/api/v1/users". Đổi phiên bản API
-      thì chỉ sửa dòng này.
+      Backend đặt API dưới /api (FastAPI, nhánh feature/backend; /api/v1 chỉ còn là bí danh cũ
+      cho auth và semesters). Trong code frontend viết "/api/users"...; GPM.api đổi tiền tố
+      "/api/" thành GPM.API_BASE. Backend đổi tiền tố thì chỉ sửa dòng này.
     */
-    GPM.API_BASE = "/api/v1";
+    GPM.API_BASE = "/api";
     const toApiUrl = (path) => path.replace(/^\/api\//, `${GPM.API_BASE}/`);
 
     /* FastAPI trả {"detail": "Not Found"} khi đường dẫn chưa có: coi là backend chưa làm chức năng này */
@@ -150,7 +150,7 @@
         return `Yêu cầu không thành công (mã ${status}).`;
     }
 
-    /** GPM.api("/api/users", { method: "POST", body: {...}, query: {q: "an"} }) -> gọi /api/v1/users */
+    /** GPM.api("/api/users", { method: "POST", body: {...}, query: {q: "an"} }) -> gọi GPM.API_BASE + "/users" */
     GPM.api = async function (path, { method = "GET", body, query } = {}) {
         let url = toApiUrl(path);
         if (query) {

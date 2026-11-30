@@ -183,21 +183,9 @@
         },
 
         /* ---------- Hồ sơ của người đang xem thử ---------- */
-        // Người xem thử không có trong danh sách tài khoản mẫu thì giữ hồ sơ riêng trong db.profiles
         async getProfile(me) {
-            const user = db.users.find((u) => u.email === me.email) || (db.profiles || {})[me.email];
+            const user = db.users.find((u) => u.email === me.email);
             return delay({ must_change_password: false, phone: null, ...me, ...user, roles: me.roles });
-        },
-
-        async updateProfile(me, data) {
-            let user = db.users.find((u) => u.email === me.email);
-            if (!user) {
-                db.profiles = db.profiles || {};
-                user = db.profiles[me.email] = db.profiles[me.email] || {};
-            }
-            user.phone = data.phone || null;
-            save();
-            return delay({ ...me, ...user, roles: me.roles });
         },
 
         /* Mật khẩu mẫu của mọi tài khoản giống seed: Password@123 */
