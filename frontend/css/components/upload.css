@@ -1,0 +1,126 @@
+/* Kéo thả file + các bước (dùng ở màn hình Nhập danh sách) */
+.dropzone {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-10) var(--space-6);
+    border: 1.5px dashed rgba(55, 53, 47, 0.25);
+    border-radius: var(--radius-lg);
+    background: var(--color-sidebar);
+    text-align: center;
+    cursor: pointer;
+    transition: border-color var(--dur-fast) var(--ease), background-color var(--dur-fast) var(--ease);
+}
+
+.dropzone:hover,
+.dropzone.is-dragover {
+    border-color: var(--color-primary);
+    background: var(--color-primary-soft);
+}
+
+.dropzone:focus-within {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+}
+
+.dropzone > .icon {
+    width: 28px;
+    height: 28px;
+    color: var(--color-text-muted);
+}
+
+.dropzone-title {
+    font-weight: var(--weight-medium);
+    color: var(--color-text);
+}
+
+.dropzone input[type="file"] {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+}
+
+/* File đã chọn */
+.file-chip {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--color-hairline);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+}
+
+.file-chip .icon { color: var(--color-text-muted); }
+.file-chip-name { flex: 1; min-width: 0; font-weight: var(--weight-medium); overflow-wrap: anywhere; }
+
+/* Các bước 1 → 2 → 3 */
+.steps {
+    display: flex;
+    gap: var(--space-2);
+    counter-reset: step;
+}
+
+.step {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding-top: var(--space-3);
+    border-top: 3px solid var(--color-raised);
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+    font-weight: var(--weight-medium);
+    counter-increment: step;
+}
+
+.step::before {
+    content: counter(step);
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: var(--color-raised);
+    color: var(--color-text-secondary);
+    font-size: var(--text-xs);
+}
+
+.step.is-done { border-top-color: var(--color-text-muted); color: var(--color-text-secondary); }
+.step.is-current { border-top-color: var(--color-primary); color: var(--color-text); }
+.step.is-current::before { background: var(--color-primary); color: var(--color-on-primary); }
+
+/* Tổng kết số dòng hợp lệ / lỗi */
+.summary {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    border: 1px solid var(--color-hairline);
+    border-radius: var(--radius-lg);
+    background: var(--color-surface);
+}
+
+.summary > div {
+    padding: var(--space-4) var(--space-5);
+}
+
+.summary > div + div { border-left: 1px solid var(--color-hairline); }
+
+.summary-value {
+    margin-top: var(--space-1);
+    font-size: var(--text-2xl);
+    font-weight: var(--weight-medium);
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+}
+
+.summary-ok { color: var(--color-success); }
+.summary-error { color: var(--color-danger); }
+
+@media (max-width: 640px) {
+    .steps .step span { display: none; }
+    .summary-value { font-size: var(--text-md); }
+    .summary > div { padding: var(--space-3); }
+}

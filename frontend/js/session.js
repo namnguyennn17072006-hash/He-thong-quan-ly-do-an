@@ -1,0 +1,162 @@
+/*
+  Phiên đăng nhập + vai trò + gọi API.
+  Hợp đồng API đang theo nhánh demo-fastapi-html:
+    POST /api/auth/login {email, password} -> {access_token, user: {id, full_name, email, roles[]}}
+  Xem thử giao diện không cần backend: thêm ?preview=ADMIN (hoặc STUDENT, LECTURER,
+  HEAD_OF_DEPT, ACADEMIC_STAFF) vào URL của trang trong app. Chỉ có tác dụng trên localhost.
+*/
+(function () {
+    const GPM = (window.GPM = window.GPM || {});
+    const TOKEN_KEY = "gpm_token";
+    const USER_KEY = "gpm_user";
+
+    /* Hai bộ mã vai trò đang tồn tại (schema main / nhánh demo) — quy về một */
+    const ROLE_ALIASES = {
+        HEAD_OF_DEPARTMENT: "HEAD_OF_DEPT",
+        SYSTEM_ADMIN: "ADMIN",
+    };
+
+    GPM.ROLE_LABELS = {
+        STUDENT: "Sinh viên",
+        LECTURER: "Giảng viên",
+        HEAD_OF_DEPT: "Chủ nhiệm bộ môn",
+        ACADEMIC_STAFF: "Giáo vụ khoa",
+        ADMIN: "Quản trị hệ thống",
+    };
+
+    /* Thứ tự ưu tiên khi hiển thị vai trò chính của người có nhiều vai trò */
+    const ROLE_ORDER = ["ADMIN", "ACADEMIC_STAFF", "HEAD_OF_DEPT", "LECTURER", "STUDENT"];
+
+    const PREVIEW_USERS = {
+        STUDENT: { id: 0, full_name: "Nguyễn Minh Đức", email: "sv01@sis.hust.edu.vn", roles: ["STUDENT"] },
+        LECTURER: { id: 0, full_name: "Lê Thị Bình", email: "binh.le@hust.edu.vn", roles: ["LECTURER"] },
+        HEAD_OF_DEPT: { id: 0, full_name: "Trần Văn An", email: "an.tran@hust.edu.vn", roles: ["LECTURER", "HEAD_OF_DEPT"] },
+        ACADEMIC_STAFF: { id: 0, full_name: "Nguyễn Thu Hà", email: "ha.nguyen@hust.edu.vn", roles: ["ACADEMIC_STAFF"] },
+        ADMIN: { id: 0, full_name: "Quản trị hệ thống", email: "admin@hust.edu.vn", roles: ["ADMIN"] },
+    };
+
+    function normalizeRoles(roles) {
+        return [...new Set((roles || []).map((r) => ROLE_ALIASES[r] || r))];
+    }
+
+    function readStorage(key) {
+        try { return localStorage.getItem(key); } catch { return null; }
+    }
+
+    function writeStorage(key, value) {
+        try {
+            if (value === null) localStorage.removeItem(key);
+            else localStorage.setItem(key, value);
+        } catch { /* trình duyệt chặn lưu trữ */ }
+    }
+
+    /* Chế độ xem thử chỉ bật khi chạy trên máy (localhost), không bật trên máy chủ thật */
+    const LOCAL_HOSTS = ["localhost", "127.0.0.1", "[::1]"];
+    function isLocalHost() {
+        const host = location.hostname;
+        return LOCAL_HOSTS.includes(host) || host.endsWith(".localhost");
+    }
+
+    GPM.previewRole = function () {
+        if (!isLocalHost()) return null;
+        const role = new URLSearchParams(location.search).get("preview");
+        return role && PREVIEW_USERS[role] ? role : null;
+    };
+
+    /** Người dùng hiện tại, hoặc null nếu chưa đăng nhập. */
+    GPM.currentUser = function () {
+        const preview = GPM.previewRole();
+        if (preview) return { ...PREVIEW_USERS[preview], preview: true };
+        try {
+            const user = JSON.parse(readStorage(USER_KEY) || "null");
+            if (!user || !readStorage(TOKEN_KEY)) return null;
+            return { ...user, roles: normalizeRoles(user.roles) };
+        } catch {
+            return null;
+        }
+    };
+
+    GPM.hasRole = function (user, ...roles) {
+        return !!user && user.roles.some((r) => roles.includes(r));
+    };
+
+    GPM.primaryRole = function (user) {
+        return ROLE_ORDER.find((r) => user.roles.includes(r)) || user.roles[0];
+    };
+
+    GPM.saveSession = function (token, user) {
+        writeStorage(TOKEN_KEY, token);
+        writeStorage(USER_KEY, JSON.stringify({ ...user, roles: normalizeRoles(user.roles) }));
+    };
+
+    GPM.logout = function () {
+        writeStorage(TOKEN_KEY, null);
+        writeStorage(USER_KEY, null);
+        location.href = "login.html";
+    };
+
+    /** Trang trong app gọi hàm này đầu tiên: chưa đăng nhập thì chuyển về login. */
+    GPM.requireUser = function () {
+        const user = GPM.currentUser();
+        if (!user) {
+            location.replace("login.html");
+            return null;
+        }
+        return user;
+    };
+
+    /* ---------- API ---------- */
+    GPM.ApiError = class extends Error {
+        constructor(status, message) {
+            super(message);
+            this.status = status;
+        }
+    };
+
+    /* Ưu tiên thông báo backend gửi về; không có thì dùng câu dễ hiểu theo mã lỗi */
+    function errorMessage(data, status) {
+        const detail = data && data.detail;
+        if (typeof detail === "string") return detail;
+        if (Array.isArray(detail)) return detail.map((e) => (e.msg || "").replace(/^Value error, /, "")).join("; ");
+        if (status === 403) return "Bạn không có quyền thực hiện thao tác này.";
+        if (status === 404 || status === 405 || status === 501 || status === 502 || status === 503 || status === 504) {
+            return `Máy chủ chưa sẵn sàng (mã ${status}). Thử lại sau hoặc báo cho nhóm backend.`;
+        }
+        if (status >= 500) return `Máy chủ gặp lỗi (mã ${status}). Thử lại sau.`;
+        return `Yêu cầu không thành công (mã ${status}).`;
+    }
+
+    /** GPM.api("/api/users", { method: "POST", body: {...}, query: {q: "an"} }) */
+    GPM.api = async function (path, { method = "GET", body, query } = {}) {
+        let url = path;
+        if (query) {
+            const params = new URLSearchParams();
+            Object.entries(query).forEach(([k, v]) => {
+                if (v !== undefined && v !== null && v !== "") params.append(k, v);
+            });
+            if (params.toString()) url += `?${params}`;
+        }
+
+        const headers = { Accept: "application/json" };
+        if (body !== undefined) headers["Content-Type"] = "application/json";
+        const token = readStorage(TOKEN_KEY);
+        if (token) headers.Authorization = `Bearer ${token}`;
+
+        let response;
+        try {
+            response = await fetch(url, { method, headers, body: body !== undefined ? JSON.stringify(body) : undefined });
+        } catch {
+            throw new GPM.ApiError(0, "Không kết nối được máy chủ. Kiểm tra backend đã chạy chưa.");
+        }
+
+        if (response.status === 401 && !path.startsWith("/api/auth/login")) {
+            GPM.logout();
+            throw new GPM.ApiError(401, "Phiên đăng nhập đã hết hạn");
+        }
+        if (response.status === 204) return null;
+
+        const data = await response.json().catch(() => null);
+        if (!response.ok) throw new GPM.ApiError(response.status, errorMessage(data, response.status));
+        return data;
+    };
+})();

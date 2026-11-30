@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Đang phát triển · Quản lý Đồ án</title>
+    <link rel="stylesheet" href="css/main.css?v=20261125">
+</head>
+<body>
+    <!-- Trang tạm cho các mục menu chưa làm (ready: false trong js/layout.js) -->
+    <main class="app-main">
+        <div class="page">
+            <header class="page-header"><div><h1 id="page-title"></h1></div></header>
+            <section class="card empty">
+                <svg data-icon="clock"></svg>
+                <h3>Màn hình này đang được phát triển</h3>
+                <p id="page-note"></p>
+                <a class="btn btn-sm btn-secondary" id="back-link">Về trang tổng quan</a>
+            </section>
+        </div>
+    </main>
+
+    <script src="js/icons.js?v=20261125"></script>
+    <script src="js/ui.js?v=20261125"></script>
+    <script src="js/session.js?v=20261125"></script>
+    <script src="js/layout.js?v=20261125"></script>
+    <script>
+        (function () {
+            const id = new URLSearchParams(location.search).get("page");
+            const page = Object.prototype.hasOwnProperty.call(GPM.PAGES, id) ? GPM.PAGES[id] : null;
+            const label = page ? page.label : "Đang phát triển";
+            const user = GPM.mountShell({ active: page ? id : null, title: label });
+            if (!user) return;
+
+            document.getElementById("page-title").textContent = label;
+            document.getElementById("page-note").textContent = page && page.task
+                ? `Thuộc task ${page.task} trong kế hoạch Sprint ${page.task.charAt(1)}.`
+                : "Tính năng sẽ có trong các sprint tới.";
+            document.getElementById("back-link").href = GPM.pageHref("dashboard");
+        })();
+    </script>
+</body>
+</html>

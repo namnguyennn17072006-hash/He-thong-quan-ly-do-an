@@ -1,0 +1,120 @@
+/* Trang đăng nhập: form bên trái, ảnh khuôn viên bên phải */
+.login {
+    display: grid;
+    grid-template-columns: minmax(400px, 520px) 1fr;
+    min-height: 100vh;
+    background: var(--color-surface);
+}
+
+.login-panel {
+    display: flex;
+    flex-direction: column;
+    padding: var(--space-10) var(--space-12);
+}
+
+.login-brand {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+}
+
+.login-brand img {
+    width: auto;
+    height: 44px;
+}
+
+.login-brand .brand-name {
+    display: block;
+    font-size: var(--text-base);
+    font-weight: var(--weight-semibold);
+    line-height: 1.2;
+}
+
+.login-brand .brand-sub {
+    display: block;
+    font-size: var(--text-xs);
+    color: var(--color-text-muted);
+}
+
+.login-form-wrap {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    width: 100%;
+    max-width: 380px;
+    padding: var(--space-12) 0;
+}
+
+.login-form-wrap h1 {
+    font-size: var(--text-xl);
+}
+
+.login-form-wrap > p {
+    margin-top: var(--space-2);
+}
+
+.login-form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-5);
+    margin-top: var(--space-8);
+}
+
+.login-form .btn {
+    margin-top: var(--space-2);
+}
+
+.login-help {
+    margin-top: var(--space-6);
+    font-size: var(--text-sm);
+}
+
+.login-footer {
+    font-size: var(--text-xs);
+    color: var(--color-text-muted);
+}
+
+/* ---------- Ảnh ---------- */
+.login-visual {
+    position: relative;
+    overflow: hidden;
+    background: #2a2522 url("../../assets/image/background.webp") 72% 55% / cover no-repeat;
+}
+
+/* Phủ tối phía dưới để chữ trên ảnh đọc được */
+.login-visual::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(15, 23, 42, 0) 45%, rgba(15, 23, 42, 0.78) 100%);
+}
+
+.login-caption {
+    position: absolute;
+    left: var(--space-12);
+    right: var(--space-12);
+    bottom: var(--space-12);
+    z-index: 1;
+    max-width: 520px;
+    color: var(--color-text-inverse);
+}
+
+.login-caption h2 {
+    color: inherit;
+    font-size: 32px;
+    font-weight: var(--weight-medium);
+}
+
+.login-caption p {
+    margin-top: var(--space-3);
+    color: rgba(255, 255, 255, 0.85);
+    font-size: var(--text-md);
+}
+
+@media (max-width: 960px) {
+    .login { grid-template-columns: 1fr; }
+    .login-visual { display: none; }
+    .login-panel { padding: var(--space-8) var(--space-5); }
+    .login-form-wrap { margin: 0 auto; }
+}

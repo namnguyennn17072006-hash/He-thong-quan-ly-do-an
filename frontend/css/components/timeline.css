@@ -1,0 +1,46 @@
+/* Dòng thời gian các mốc của đợt đồ án (dùng ở Tổng quan, Học kỳ & đợt, Học kỳ cũ) */
+.timeline {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: var(--space-4);
+}
+
+.milestone {
+    position: relative;
+    padding-top: var(--space-5);
+}
+
+/* Thanh tiến trình phía trên mỗi mốc */
+.milestone::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--color-raised);
+}
+
+.milestone.is-done::before { background: var(--color-text-muted); }
+.milestone.is-current::before { background: var(--color-primary); }
+
+.milestone-name {
+    font-weight: var(--weight-medium);
+    color: var(--color-text);
+}
+
+.milestone-date {
+    margin-top: var(--space-1);
+    font-size: var(--text-sm);
+    color: var(--color-text-secondary);
+    font-variant-numeric: tabular-nums;
+}
+
+.milestone .badge {
+    margin-top: var(--space-2);
+}
+
+@media (max-width: 640px) {
+    .timeline { grid-template-columns: 1fr; gap: var(--space-3); }
+}

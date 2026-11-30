@@ -1,0 +1,369 @@
+/* Trang tổng quan theo vai trò (bố cục kiểu Notion Home) */
+(function () {
+    const user = GPM.mountShell({ active: "dashboard", title: "Tổng quan" });
+    if (!user) return;
+    const { esc, icon } = GPM;
+    const now = new Date();
+    const DAY = 24 * 60 * 60 * 1000;
+    const has = (...roles) => GPM.hasRole(user, ...roles);
+    const daysUntil = (d) => Math.max(0, Math.ceil((GPM.toDate(d) - now) / DAY));
+    const WEEKDAYS = ["Chủ nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy"];
+
+    /* ---------- Dòng thuộc tính dưới tiêu đề ---------- */
+    const props = [
+        `<span class="prop">${icon("calendar")}${WEEKDAYS[now.getDay()]}, ${GPM.fmtDate(now)}</span>`,
+        `<span class="prop">${icon("user")}${esc(GPM.ROLE_LABELS[GPM.primaryRole(user)])}</span>`,
+    ];
+    function renderProps(extra = []) {
+        document.getElementById("props").innerHTML = [...props, ...extra].join("");
+    }
+    renderProps();
+
+    /* ---------- Truy cập gần đây ---------- */
+    const SUGGESTED = ["registration", "myTopics", "topicReview", "reviewRegistrations", "users", "semesters", "archive", "import", "profile"];
+    const PAGE_DESC = {
+        registration: "Chọn nguyện vọng 1-2-3",
+        myTopics: "Đề xuất, sửa đề tài",
+        topicReview: "Duyệt đề tài của bộ môn",
+        reviewRegistrations: "Nhận sinh viên vào đề tài",
+        users: "Thêm, sửa, khoá tài khoản",
+        import: "Tạo tài khoản từ Excel",
+        semesters: "Học kỳ, đợt và mốc thời gian",
+        archive: "Đề tài, đồ án kỳ trước",
+        profile: "Thông tin, đổi mật khẩu",
+        topics: "Đề tài kỳ hiện tại",
+    };
+    function renderRecent() {
+        const recent = GPM.recentPages().filter((r) => GPM.canSee(user, r.id));
+        const ids = recent.map((r) => r.id);
+        // Chưa mở trang nào thì gợi ý theo vai trò
+        SUGGESTED.forEach((id) => { if (ids.length < 4 && !ids.includes(id) && GPM.canSee(user, id)) ids.push(id); });
+        const when = Object.fromEntries(recent.map((r) => [r.id, r.at]));
+        document.getElementById("recent").innerHTML = ids.slice(0, 4).map((id) => {
+            const page = GPM.PAGES[id];
+            const meta = when[id] ? `Đã mở ${GPM.fmtDate(when[id])}` : PAGE_DESC[id] || "";
+            return `<a class="tile" href="${GPM.pageHref(id)}">
+                <span class="tile-icon">${icon(page.icon)}</span>
+                <span class="tile-title">${esc(page.label)}</span>
+                <span class="tile-meta">${esc(meta)}</span>
+            </a>`;
+        }).join("");
+    }
+
+    /* ---------- Việc của bạn: sinh từ các mốc của đợt theo vai trò ---------- */
+    const TASKS = {
+        STUDENT: {
+            TOPIC_REGISTRATION: "Đăng ký nguyện vọng đề tài",
+            REPORT_SUBMISSION: "Nộp báo cáo cuối kỳ",
+            DEFENSE: "Bảo vệ trước hội đồng",
+        },
+        LECTURER: {
+            TOPIC_PROPOSAL: "Đề xuất đề tài cho đợt",
+            TOPIC_REGISTRATION: "Xét duyệt sinh viên đăng ký",
+            REPORT_SUBMISSION: "Nhận báo cáo của sinh viên hướng dẫn",
+            DEFENSE: "Tham gia hội đồng, chấm điểm",
+        },
+        HEAD_OF_DEPT: {
+            TOPIC_PROPOSAL: "Duyệt đề tài của bộ môn",
+            DEFENSE: "Chốt danh sách hội đồng",
+        },
+        ACADEMIC_STAFF: {
+            TOPIC_PROPOSAL: "Theo dõi giảng viên đề xuất đề tài",
+            TOPIC_REGISTRATION: "Theo dõi sinh viên đăng ký",
+            REPORT_SUBMISSION: "Tổ chức hội đồng và xếp lịch bảo vệ",
+            DEFENSE: "Điều phối buổi bảo vệ",
+        },
+        ADMIN: {
+            TOPIC_REGISTRATION: "Hỗ trợ tài khoản trong đợt đăng ký",
+        },
+    };
+
+    function tasksFor(milestones) {
+        return milestones
+            .map((m) => ({ ...m, label: user.roles.map((r) => TASKS[r] && TASKS[r][m.type]).find(Boolean) }))
+            .filter((t) => t.label)
+            .sort((a, b) => GPM.toDate(a.start_at) - GPM.toDate(b.start_at));
+    }
+
+    function renderTodo(current, extra = []) {
+        const box = document.getElementById("todo");
+        const tasks = current && current.periods[0] ? tasksFor(current.periods[0].milestones) : [];
+        const items = extra.map((x) => `<li class="todo-item is-open">
+                <span class="todo-check" aria-hidden="true"></span>
+                <div class="todo-text">
+                    <a class="todo-label todo-link" href="${x.href}">${esc(x.label)}</a>
+                    <p class="todo-date">${esc(x.note)}</p>
+                </div>
+            </li>`);
+        tasks.forEach((t) => {
+            const start = GPM.toDate(t.start_at);
+            const end = GPM.toDate(t.end_at);
+            let state;
+            let badge;
+            if (end < now) { state = "done"; badge = ""; }
+            else if (start <= now) { state = "open"; badge = `<span class="badge badge-success">Còn ${daysUntil(t.end_at)} ngày</span>`; }
+            else { state = "next"; badge = `<span class="badge">Sau ${daysUntil(t.start_at)} ngày</span>`; }
+            items.push(`<li class="todo-item is-${state}">
+                <span class="todo-check" aria-hidden="true">${state === "done" ? icon("check") : ""}</span>
+                <div class="todo-text">
+                    <p class="todo-label">${esc(t.label)}<span class="sr-only">${state === "done" ? " (đã qua)" : ""}</span></p>
+                    <p class="todo-date num">${GPM.fmtRange(t.start_at, t.end_at)}</p>
+                </div>
+                ${badge}
+            </li>`);
+        });
+        box.innerHTML = items.length ? items.join("") : '<li class="muted text-sm">Không có việc nào theo mốc của đợt hiện tại.</li>';
+    }
+
+    /* ---------- Giai đoạn hiện tại (callout) ---------- */
+    function phaseInfo(milestones) {
+        const sorted = [...milestones].sort((a, b) => GPM.toDate(a.start_at) - GPM.toDate(b.start_at));
+        const open = sorted.find((m) => GPM.toDate(m.start_at) <= now && GPM.toDate(m.end_at) >= now);
+        const next = sorted.find((m) => GPM.toDate(m.start_at) > now);
+        const name = (m) => GPM.MILESTONE_TYPES[m.type] || m.type;
+        if (open) {
+            return { tone: "success", title: `${name(open)} đang mở`, detail: `Hạn chót ${GPM.fmtDateTime(open.end_at)}.`, count: daysUntil(open.end_at), unit: "ngày còn lại" };
+        }
+        if (next) {
+            const regDone = sorted.some((m) => m.type === "TOPIC_REGISTRATION" && GPM.toDate(m.end_at) < now);
+            return {
+                tone: "info",
+                title: regDone ? "Giai đoạn thực hiện đồ án" : "Chuẩn bị cho đợt đồ án",
+                detail: `Mốc tiếp theo: ${name(next)}, bắt đầu ${GPM.fmtDate(next.start_at)}.`,
+                count: daysUntil(next.start_at),
+                unit: `ngày nữa`,
+            };
+        }
+        if (sorted.length) return { tone: "", title: "Đợt đồ án đã kết thúc", detail: "Các mốc của đợt đều đã qua.", count: null };
+        return { tone: "warning", title: "Đợt đồ án chưa có mốc thời gian", detail: "Giáo vụ khoa cần đặt mốc đề xuất đề tài và đăng ký cho đợt.", count: null };
+    }
+
+    function renderPhase(semester) {
+        const box = document.getElementById("phase");
+        if (!semester) {
+            box.innerHTML = `<div class="callout callout-warning">${icon("alert")}<div class="callout-body">
+                <p><strong>Chưa có học kỳ hiện tại.</strong> Giáo vụ khoa cần tạo học kỳ và đặt mốc thời gian cho đợt đồ án.</p>
+                ${GPM.canSee(user, "semesters") ? `<a class="link" href="${GPM.pageHref("semesters")}">Tạo học kỳ</a>` : ""}</div></div>`;
+            return;
+        }
+        const period = semester.periods[0] || { name: semester.name, milestones: [] };
+        const info = phaseInfo(period.milestones);
+        const start = GPM.toDate(semester.start_date);
+        const end = GPM.toDate(semester.end_date);
+        const progress = Math.min(100, Math.max(0, Math.round(((now - start) / (end - start)) * 100)));
+
+        box.innerHTML = `<div class="callout phase${info.tone ? ` callout-${info.tone}` : ""}">
+            ${icon("flag")}
+            <div class="callout-body">
+                <p class="phase-eyebrow">${esc(period.name)}</p>
+                <p class="phase-title">${esc(info.title)}</p>
+                <p class="phase-detail">${esc(info.detail)}</p>
+                <div class="phase-progress">
+                    <div class="progress" role="progressbar" aria-valuenow="${progress}" aria-valuemin="0" aria-valuemax="100" aria-label="Tiến độ học kỳ">
+                        <span style="width: ${progress}%"></span>
+                    </div>
+                    <span class="text-sm num">Đã qua ${progress}% học kỳ · kết thúc ${GPM.fmtDate(semester.end_date)}</span>
+                </div>
+            </div>
+            ${info.count !== null ? `<div class="phase-count"><span class="phase-count-value num">${info.count}</span><span class="phase-count-unit">${esc(info.unit)}</span></div>` : ""}
+        </div>`;
+
+        const ms = document.getElementById("milestones-section");
+        ms.hidden = !period.milestones.length;
+        document.getElementById("milestones").innerHTML = GPM.renderTimeline(period.milestones, now);
+    }
+
+    /* ---------- Thông báo ---------- */
+    async function renderNews() {
+        const box = document.getElementById("news");
+        try {
+            const list = await GPM.data.announcements.list(user.roles);
+            if (!list.length) {
+                box.innerHTML = '<li class="muted text-sm">Chưa có thông báo.</li>';
+                return;
+            }
+            box.innerHTML = list.slice(0, 4).map((a) => {
+                const d = GPM.toDate(a.created_at);
+                const isNew = now - d < 7 * DAY;
+                return `<li class="news-item">
+                    <p class="news-title">${a.pinned ? `<span class="news-pin" title="Đã ghim">${icon("flag", "icon-sm")}</span>` : ""}${esc(a.title)}
+                        ${isNew && !a.pinned ? '<span class="badge badge-info">Mới</span>' : ""}</p>
+                    <p class="news-text">${esc(a.body)}</p>
+                    <p class="news-meta">${esc(a.source)} · <time datetime="${esc(a.created_at)}">${GPM.fmtDate(d)}</time></p>
+                </li>`;
+            }).join("");
+        } catch (err) {
+            box.innerHTML = `<li><div class="alert alert-danger" role="alert">${icon("alert")}<p>${esc(err.message)}</p></div></li>`;
+        }
+    }
+
+    /* ---------- Trọng tâm theo vai trò ---------- */
+    const focusBox = document.getElementById("focus");
+    const role = user.roles[0];
+
+    function setFocusHead(title, { preview = false, link = null } = {}) {
+        document.getElementById("focus-title").textContent = title;
+        document.getElementById("focus-actions").innerHTML = `
+            ${preview ? '<span class="badge badge-info" title="Dữ liệu mẫu, chức năng thuộc Sprint 3">Xem trước Sprint 3</span>' : ""}
+            ${link ? `<a class="btn btn-ghost btn-sm" href="${link.href}">${esc(link.label)}${icon("chevronRight", "icon-sm")}</a>` : ""}`;
+    }
+
+    /* Chưa có API (ngoài chế độ xem thử): báo rõ chức năng thuộc Sprint 3 */
+    function sprint3Placeholder(text) {
+        focusBox.innerHTML = `<div class="callout">${icon("clock")}<div class="callout-body"><p>${esc(text)}</p></div></div>`;
+    }
+
+    async function renderStudentFocus() {
+        setFocusHead("Đề tài của bạn", { link: { href: GPM.pageHref("registration"), label: "Đăng ký nguyện vọng" } });
+        const d = GPM.data.focus ? await GPM.data.focus.student() : null;
+        if (!d) return sprint3Placeholder("Đề tài, nguyện vọng và giảng viên hướng dẫn của bạn sẽ hiện ở đây khi chức năng đăng ký đề tài (Sprint 3) hoàn thành.");
+        setFocusHead("Đề tài của bạn", { preview: true, link: { href: GPM.pageHref("registration"), label: "Đăng ký nguyện vọng" } });
+        const main = d.topic
+            ? `<div class="focus-hero">
+                    <p class="focus-hero-title">${esc(d.topic.title)}</p>
+                    <div class="props">
+                        ${GPM.badge(GPM.PREFERENCE_STATUS, d.status)}
+                        <span class="prop">${icon("user")}<span class="prop-label">GVHD</span> ${esc(d.topic.advisor)}</span>
+                        ${d.teammates.length ? `<span class="prop">${icon("users")}<span class="prop-label">Cùng nhóm</span> ${d.teammates.map(esc).join(", ")}</span>` : ""}
+                        <span class="prop">${icon("mail")}<a class="link" href="mailto:${esc(d.topic.advisor_email)}">${esc(d.topic.advisor_email)}</a></span>
+                    </div>
+               </div>`
+            : '<p class="muted">Bạn chưa được nhận vào đề tài nào.</p>';
+        focusBox.innerHTML = `${main}
+            <p class="focus-sub">Nguyện vọng đã đăng ký · ${esc(d.period)}</p>
+            <ul class="focus-list">${d.preferences.map((p) => `<li>
+                <span class="focus-rank num">NV${p.priority}</span>
+                <span class="focus-main"><span class="focus-title">${esc(p.title)}</span><span class="focus-meta">${esc(p.lecturer)}</span></span>
+                ${GPM.badge(GPM.PREFERENCE_STATUS, p.status)}
+            </li>`).join("")}</ul>`;
+    }
+
+    async function renderLecturerFocus() {
+        const link = { href: GPM.pageHref("myTopics"), label: "Quản lý đề tài" };
+        setFocusHead("Đề tài của bạn", { link });
+        const d = GPM.data.focus ? await GPM.data.focus.lecturer() : null;
+        if (!d) return sprint3Placeholder("Các đề tài bạn đề xuất và sinh viên đăng ký sẽ hiện ở đây khi chức năng đề tài (Sprint 3) hoàn thành.");
+        setFocusHead("Đề tài của bạn", { preview: true, link });
+        const taken = d.topics.reduce((n, t) => n + t.students.length, 0);
+        const slots = d.topics.filter((t) => t.status === "APPROVED").reduce((n, t) => n + t.max_students, 0);
+        focusBox.innerHTML = `
+            <div class="props focus-props">
+                <span class="prop"><span class="num">${d.topics.length}</span> đề tài</span>
+                <span class="prop"><span class="prop-label">Đang hướng dẫn</span> <span class="num">${taken} / ${slots}</span> sinh viên</span>
+            </div>
+            <ul class="focus-list">${d.topics.map((t) => `<li>
+                <span class="focus-main">
+                    <span class="focus-title">${esc(t.title)}</span>
+                    <span class="focus-meta">${t.students.length ? esc(t.students.join(", ")) : esc(t.note || "Chưa có sinh viên")}</span>
+                </span>
+                <span class="focus-count num">${t.students.length}/${t.max_students}</span>
+                ${GPM.badge(GPM.TOPIC_STATUS, t.status)}
+            </li>`).join("")}</ul>`;
+    }
+
+    async function renderHeadFocus() {
+        const link = { href: GPM.pageHref("topicReview"), label: "Duyệt ngay" };
+        setFocusHead("Đề tài chờ bạn duyệt", { link });
+        const d = GPM.data.focus ? await GPM.data.focus.head() : null;
+        if (!d) return sprint3Placeholder("Đề tài giảng viên gửi lên chờ bộ môn duyệt sẽ hiện ở đây khi chức năng duyệt đề tài (Sprint 3) hoàn thành.");
+        setFocusHead("Đề tài chờ bạn duyệt", { preview: true, link });
+        focusBox.innerHTML = `
+            <div class="focus-hero focus-hero-row">
+                <span class="focus-big num">${d.pending.length}</span>
+                <div>
+                    <p class="focus-hero-title">đề tài đang chờ duyệt</p>
+                    <div class="props"><span class="prop"><span class="prop-label">Đã duyệt</span> <span class="num">${d.approved}</span></span>
+                        <span class="prop"><span class="prop-label">Từ chối</span> <span class="num">${d.rejected}</span></span></div>
+                </div>
+            </div>
+            <ul class="focus-list">${d.pending.map((t) => `<li>
+                <span class="focus-main"><span class="focus-title">${esc(t.title)}</span><span class="focus-meta">${esc(t.lecturer)} · gửi ${GPM.fmtDate(t.submitted_at)}</span></span>
+                ${GPM.badge(GPM.TOPIC_STATUS, "PENDING_APPROVAL")}
+            </li>`).join("")}</ul>`;
+    }
+
+    function renderStaffFocus(current) {
+        setFocusHead("Tình hình đợt đồ án", { link: { href: GPM.pageHref("semesters"), label: "Học kỳ & đợt" } });
+        if (!current) {
+            focusBox.innerHTML = `<div class="callout callout-warning">${icon("alert")}<div class="callout-body"><p><strong>Chưa có học kỳ hiện tại.</strong> Tạo học kỳ và đợt đồ án để giảng viên bắt đầu đề xuất đề tài.</p></div></div>`;
+            return;
+        }
+        const ALL = Object.keys(GPM.MILESTONE_TYPES);
+        focusBox.innerHTML = current.periods.length ? `<ul class="focus-list">${current.periods.map((p) => {
+            const have = p.milestones.map((m) => m.type);
+            const missing = ALL.filter((t) => !have.includes(t));
+            const next = [...p.milestones].sort((a, b) => GPM.toDate(a.start_at) - GPM.toDate(b.start_at)).find((m) => GPM.toDate(m.end_at) >= now);
+            return `<li>
+                <span class="focus-main">
+                    <span class="focus-title">${esc(p.name)}</span>
+                    <span class="focus-meta">${missing.length ? `Chưa đặt: ${missing.map((t) => GPM.MILESTONE_TYPES[t]).join(", ")}` : "Đã đặt đủ 4 mốc"}${next ? ` · Mốc tới: ${esc(GPM.MILESTONE_TYPES[next.type])} (${GPM.fmtDate(next.start_at)})` : ""}</span>
+                </span>
+                <span class="badge ${missing.length ? "badge-warning" : "badge-success"}">${have.length}/4 mốc</span>
+            </li>`;
+        }).join("")}</ul>`
+            : `<div class="callout callout-warning">${icon("alert")}<div class="callout-body"><p><strong>${esc(current.name)} chưa có đợt đồ án.</strong> Thêm đợt và đặt mốc đề xuất, đăng ký.</p></div></div>`;
+    }
+
+    function renderAdminFocus(users) {
+        setFocusHead("Tài khoản cần chú ý", { link: { href: GPM.pageHref("users"), label: "Tất cả tài khoản" } });
+        if (!users) { focusBox.innerHTML = '<p class="muted text-sm">Không tải được danh sách tài khoản.</p>'; return; }
+        const flagged = users.filter((u) => !u.is_active || (u.locked_until && GPM.toDate(u.locked_until) > now));
+        const recent = [...users].sort((a, b) => GPM.toDate(b.created_at) - GPM.toDate(a.created_at)).slice(0, 3);
+        const row = (u, badge) => `<li>
+            <span class="focus-main"><span class="focus-title">${esc(u.full_name)}</span><span class="focus-meta">${esc(u.email)}</span></span>
+            ${badge}
+        </li>`;
+        focusBox.innerHTML = `
+            ${flagged.length
+                ? `<ul class="focus-list">${flagged.slice(0, 4).map((u) => row(u, u.is_active
+                    ? '<span class="badge badge-warning">Khoá tạm thời</span>'
+                    : '<span class="badge badge-danger">Vô hiệu hoá</span>')).join("")}</ul>`
+                : '<p class="muted text-sm">Không có tài khoản nào bị khoá hoặc vô hiệu hoá.</p>'}
+            <p class="focus-sub">Tạo gần đây</p>
+            <ul class="focus-list">${recent.map((u) => row(u, `<span class="focus-meta">${GPM.fmtDate(u.created_at)}</span>`)).join("")}</ul>`;
+    }
+
+    function renderFocusError(err) {
+        focusBox.innerHTML = `<div class="alert alert-danger" role="alert">${icon("alert")}<p>${esc(err.message)}</p></div>`;
+    }
+
+    if (role === "STUDENT") renderStudentFocus().catch(renderFocusError);
+    else if (role === "LECTURER") renderLecturerFocus().catch(renderFocusError);
+    else if (role === "HEAD_OF_DEPT") renderHeadFocus().catch(renderFocusError);
+    // Giáo vụ và Admin cần dữ liệu học kỳ / tài khoản -> vẽ trong phần tải dữ liệu bên dưới
+
+    /* ---------- Tải dữ liệu ---------- */
+    renderRecent();
+    renderNews();
+
+    GPM.data.semesters.list().then(async (semesters) => {
+        const current = semesters.find((s) => s.is_current);
+        if (current) props.push(`<span class="prop">${icon("book")}${esc(current.name)}</span>`);
+        renderProps();
+        renderPhase(current);
+        if (role === "ACADEMIC_STAFF") renderStaffFocus(current);
+
+        const extraTasks = [];
+        if (has("ADMIN")) {
+            let users = null;
+            try {
+                users = await GPM.data.users.list();
+                const count = (role) => users.filter((u) => u.roles.includes(role)).length;
+                const issues = users.filter((u) => !u.is_active || (u.locked_until && GPM.toDate(u.locked_until) > now)).length;
+                // Số liệu admin đặt gọn trong dòng thuộc tính, không dùng thẻ số to
+                renderProps([
+                    `<span class="prop">${icon("users")}<span class="num">${users.length}</span> tài khoản</span>`,
+                    `<span class="prop"><span class="prop-label">Sinh viên</span> <span class="num">${count("STUDENT")}</span></span>`,
+                    `<span class="prop"><span class="prop-label">Giảng viên</span> <span class="num">${count("LECTURER")}</span></span>`,
+                ]);
+                if (issues) extraTasks.push({ label: `Xử lý ${issues} tài khoản bị khoá hoặc vô hiệu hoá`, note: "Mở khoá hoặc kích hoạt lại nếu cần", href: GPM.pageHref("users") });
+            } catch { /* không lấy được số liệu: bỏ qua */ }
+            renderAdminFocus(users);
+        }
+        renderTodo(current, extraTasks);
+    }).catch((err) => {
+        document.getElementById("phase").innerHTML = `<div class="alert alert-danger" role="alert">${icon("alert")}<p>${esc(err.message)}</p></div>`;
+        if (role === "ACADEMIC_STAFF" || role === "ADMIN") renderFocusError(err);
+        renderTodo(null);
+    });
+})();
