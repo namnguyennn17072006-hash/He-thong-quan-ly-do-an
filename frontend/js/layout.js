@@ -23,11 +23,13 @@
     const PAGES = {
         dashboard: { label: "Tổng quan", href: "dashboard.html", icon: "dashboard", roles: null, ready: true },
         // Sprint 3 — đề tài & đăng ký
-        topics: { label: "Danh sách đề tài", href: "topics.html", icon: "book", roles: null, ready: false, task: "S3.2" },
-        registration: { label: "Đăng ký nguyện vọng", href: "registration.html", icon: "listChecks", roles: ["STUDENT"], ready: false, task: "S3.2" },
-        myTopics: { label: "Đề tài của tôi", href: "my-topics.html", icon: "pencil", roles: ["LECTURER"], ready: false, task: "S3.1" },
-        reviewRegistrations: { label: "Duyệt đăng ký", href: "review-registrations.html", icon: "users", roles: ["LECTURER"], ready: false, task: "S3.3" },
-        topicReview: { label: "Duyệt đề tài", href: "topic-review.html", icon: "check", roles: ["HEAD_OF_DEPT"], ready: false, task: "S3.1" },
+        topics: { label: "Danh sách đề tài", href: "topics.html", icon: "book", roles: null, ready: true, task: "S3.2" },
+        registration: { label: "Đăng ký nguyện vọng", href: "registration.html", icon: "listChecks", roles: ["STUDENT"], ready: true, task: "S3.2" },
+        myTopics: { label: "Đề tài của tôi", href: "my-topics.html", icon: "pencil", roles: ["LECTURER"], ready: true, task: "S3.1" },
+        reviewRegistrations: { label: "Duyệt đăng ký", href: "review-registrations.html", icon: "users", roles: ["LECTURER"], ready: true, task: "S3.3" },
+        topicReview: { label: "Duyệt đề tài", href: "topic-review.html", icon: "check", roles: ["HEAD_OF_DEPT"], ready: true, task: "S3.1" },
+        // CNBM phân công; Giáo vụ chỉ xem danh sách sinh viên chưa có đề tài
+        assign: { label: "Phân công đề tài", href: "assign.html", icon: "flag", roles: ["HEAD_OF_DEPT", "ACADEMIC_STAFF"], ready: true, task: "S3.3" },
         // Sprint 2
         semesters: { label: "Học kỳ & đợt đồ án", href: "semesters.html", icon: "calendar", roles: ["ACADEMIC_STAFF", "ADMIN"], ready: true, task: "S2.3" },
         archive: { label: "Học kỳ cũ", href: "archive.html", icon: "archive", roles: null, ready: true, task: "S2.4" },
@@ -39,7 +41,7 @@
     /* Thứ tự và nhóm trong sidebar */
     const NAV = [
         { section: null, items: ["dashboard"] },
-        { section: "Đề tài", items: ["topics", "registration", "myTopics", "reviewRegistrations", "topicReview"] },
+        { section: "Đề tài", items: ["topics", "registration", "myTopics", "reviewRegistrations", "topicReview", "assign"] },
         { section: "Đào tạo", items: ["semesters", "archive"] },
         { section: "Quản trị", items: ["users", "import"] },
     ];

@@ -64,6 +64,35 @@ uvicorn app.main:app --reload
 - `GET /api/semesters/{semester_id}/projects`
 - `GET /api/semesters/{semester_id}/archive` (ẩn `final_score` với tài khoản chỉ có vai trò `STUDENT`)
 
+### Sprint 3 — Đề tài & nguyện vọng 1-2-3 (`app/api/routes/topics.py`)
+
+Mọi endpoint làm việc trên đợt đồ án (đầu tiên) của học kỳ hiện tại. Kết quả danh sách kèm `period: {id, name, semester_name, proposal, registration}`, trong đó `proposal` / `registration` là mốc `{type, name, start_at, end_at, state: upcoming|open|closed}` hoặc `null`.
+
+| Endpoint | Vai trò | Ghi chú |
+|---|---|---|
+| `GET /api/topics` | Mọi vai trò | Đề tài đã duyệt; sinh viên có thêm `my_registration` cho đề tài đã chọn |
+| `GET /api/topics/mine` | `LECTURER` | Đề tài của mình (mọi trạng thái), kèm `reviews[]`, `students[]` |
+| `GET /api/topics/review` | `HEAD_OF_DEPT` | Đề tài thuộc bộ môn của mình + `stats` (`seats_total` / `seats_taken`: chỗ trong đề tài của khoa; `students_unassigned`: sinh viên toàn trường chưa có đề tài) |
+| `POST /api/topics` | `LECTURER` | `{title, description, required_skills, max_students (1-5)}` — chỉ trong mốc đề xuất; trạng thái `PENDING_APPROVAL` |
+| `PUT /api/topics/{id}` | `LECTURER` (chủ đề tài) | Sửa đề tài chờ duyệt (trong mốc đề xuất) hoặc cần chỉnh sửa (tới hết mốc đăng ký); sửa xong quay về `PENDING_APPROVAL` |
+| `DELETE /api/topics/{id}` | `LECTURER` (chủ đề tài) | Chỉ đề tài chưa được duyệt và chưa có đăng ký |
+| `POST /api/topics/{id}/review` | `HEAD_OF_DEPT` cùng bộ môn | `{decision: APPROVED \| REJECTED \| REVISION_REQUESTED, note}` — từ chối / yêu cầu sửa bắt buộc `note`; lưu vào `topic_reviews` |
+| `GET /api/registrations/me` | `STUDENT` | `{registrations[], accepted, can_edit, blocked_reason}` |
+| `PUT /api/registrations/me` | `STUDENT` | `{preferences: [{topic_id, message}]}` theo thứ tự NV1..NV3 (1-3 đề tài); thay toàn bộ nguyện vọng đang chờ; chỉ trong mốc đăng ký |
+| `POST /api/registrations/{id}/cancel` | `STUDENT` | Huỷ nguyện vọng đang chờ, trong mốc đăng ký |
+| `GET /api/registrations/incoming` | `LECTURER` | Nguyện vọng vào các đề tài đã duyệt của mình (NV1 trước, ai đăng ký trước xếp trước) |
+| `POST /api/registrations/{id}/decision` | `LECTURER` (chủ đề tài) | `{decision: APPROVED \| REJECTED, note}` — từ chối bắt buộc `note` |
+| `GET /api/assignments` | `HEAD_OF_DEPT`, `ACADEMIC_STAFF` | Sinh viên **toàn trường** chưa có đề tài trong đợt (`registration_state`: `NONE` / `PENDING` / `NO_RESULT`) + đề tài còn chỗ (CNBM: của khoa mình, `scope = HEAD`; giáo vụ: toàn trường, `scope = STAFF`, chỉ xem) |
+| `POST /api/assignments` | `HEAD_OF_DEPT` | `{student_id, topic_id, note}` — chỉ sau khi hết mốc đăng ký; sinh viên bất kỳ (không xét khoa của sinh viên vì nhiều chương trình không gắn với một khoa); đề tài phải của khoa CNBM, đã duyệt, còn chỗ; ghi nguyện vọng `APPROVED` ("Chủ nhiệm bộ môn phân công") rồi xếp vào nhóm như khi giảng viên nhận. Sinh viên đã có đề tài → 409 nói rõ đề tài / người / thời điểm |
+
+Khi giảng viên **chấp nhận** một nguyện vọng (một transaction, khoá dòng đề tài bằng `FOR UPDATE`):
+1. Kiểm tra đề tài còn chỗ, sinh viên chưa được nhận ở đề tài khác trong đợt, và **NV trên xét trước**: nguyện vọng thứ k chỉ nhận được khi các NV 1..k-1 của sinh viên không còn `PENDING` (409 nếu vi phạm). Quy tắc chỉ áp dụng tới hết mốc đăng ký. `GET /api/registrations/incoming` trả `waiting_for_rank` (NV đang chặn, hoặc `null`) cho từng nguyện vọng.
+2. Tạo `thesis_projects` cho đề tài nếu chưa có, thêm sinh viên vào `thesis_project_members` (khoá duy nhất `(student_id, period_id)` chặn hai giảng viên nhận cùng một sinh viên).
+3. Tự huỷ (`CANCELLED`) các nguyện vọng khác đang chờ của sinh viên.
+4. Đề tài vừa đủ người: tự từ chối (`REJECTED`, ghi chú "Đề tài đã đủ số lượng sinh viên") các nguyện vọng còn chờ vào đề tài.
+
+Các thao tác duyệt / quyết định đều ghi `notifications` cho người liên quan (hiện ở khối Thông báo của trang Tổng quan).
+
 ### Thông báo & Health
 - `GET /api/announcements` (đọc từ `notifications` của người dùng hiện tại)
 - `GET /health`
@@ -79,12 +108,6 @@ cd backend
 
 ### Test đăng nhập demo
 
-Tài khoản demo trong `database/db/init/03-seed-demo.sql` dùng chung mật khẩu `Password@123` (chỉ dùng local/dev):
+Tài khoản demo: xem bảng "Tài khoản demo" trong [README ở thư mục gốc](../README.md#tài-khoản-demo) (mật khẩu chung `Password@123`, chỉ dùng local/dev).
 
-- `admin@demo.edu.vn` (`ADMIN`)
-- `ha.nguyen@demo.edu.vn` (`ACADEMIC_STAFF`)
-- `an.tran@demo.edu.vn` (`LECTURER`, `HEAD_OF_DEPT`)
-- `binh.le@demo.edu.vn` (`LECTURER`)
-- `sv01@sis.demo.edu.vn` (`STUDENT`)
-- `sv07@sis.demo.edu.vn` (`STUDENT`, `must_change_password = 1`)
-- `sv08@sis.demo.edu.vn` (`STUDENT`, đang bị khóa tạm thời 15 phút)
+Unit test (`tests/test_api.py`, `tests/test_sprint3.py`) dùng dữ liệu riêng trong SQLite, không phụ thuộc file seed.

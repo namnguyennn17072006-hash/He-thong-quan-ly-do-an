@@ -1,0 +1,368 @@
+/* Sprint 3 — đề tài, nguyện vọng, duyệt đề tài, duyệt đăng ký */
+
+/* ---------- Khối báo mốc thời gian ---------- */
+.window-callout p { font-size: var(--text-ui); }
+
+/* Chữ khớp từ khoá tìm kiếm */
+mark {
+    padding: 0 1px;
+    border-radius: 2px;
+    background: var(--tag-yellow-bg);
+    color: inherit;
+}
+
+/* ---------- Nút dạng liên kết ---------- */
+.link-btn {
+    padding: 0;
+    color: var(--color-primary);
+    font-size: var(--text-sm);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+
+.link-btn:hover { color: var(--color-primary-hover); }
+
+/* Danh sách gạch đầu dòng trong khối "Chú ý" */
+.notice-list {
+    margin-top: var(--space-1);
+    padding-left: var(--space-5);
+    list-style: disc;
+    font-size: var(--text-ui);
+}
+
+.notice-list li + li { margin-top: 2px; }
+
+/* ---------- Thanh lọc phía trên danh sách ---------- */
+.list-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+}
+
+.list-toolbar .input-icon { flex: 1 1 260px; max-width: 420px; }
+.list-toolbar .filters { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.list-toolbar .toolbar-end { margin-left: auto; }
+.list-summary { font-size: var(--text-sm); color: var(--color-text-muted); }
+
+/* ---------- Danh sách đề tài nhóm theo giảng viên ---------- */
+.lect-group + .lect-group { margin-top: var(--space-8); }
+
+.lect-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-3);
+    padding-bottom: var(--space-2);
+    border-bottom: 1px solid var(--color-hairline);
+}
+
+.lect-name { font-size: var(--text-base); font-weight: var(--weight-semibold); color: var(--color-text); }
+.lect-meta { font-size: var(--text-sm); color: var(--color-text-muted); }
+
+.topic-item {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--space-2) var(--space-6);
+    padding: var(--space-4) 0;
+    border-bottom: 1px solid var(--color-hairline);
+}
+
+.topic-item:last-child { border-bottom: 0; }
+
+.topic-title {
+    font-size: var(--text-base);
+    font-weight: var(--weight-medium);
+    color: var(--color-text);
+}
+
+.topic-desc {
+    margin-top: var(--space-1);
+    font-size: var(--text-ui);
+    white-space: pre-line;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.topic-desc.is-open { display: block; -webkit-line-clamp: unset; }
+
+.topic-item .props { margin-top: var(--space-2); }
+
+.topic-side {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: var(--space-2);
+    min-width: 150px;
+    text-align: right;
+}
+
+.slots { font-size: var(--text-sm); color: var(--color-text-secondary); white-space: nowrap; }
+.slots .num { font-weight: var(--weight-semibold); color: var(--color-text); }
+.slots.is-full .num { color: var(--color-text-muted); }
+
+.topic-item.is-full .topic-title { color: var(--color-text-secondary); }
+
+@media (max-width: 640px) {
+    .topic-item { grid-template-columns: minmax(0, 1fr); }
+    .topic-side { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: flex-start; text-align: left; min-width: 0; }
+}
+
+/* ---------- Danh sách đề tài + khung "Nguyện vọng của bạn" (sinh viên) ---------- */
+.catalog-layout { display: block; }
+
+.has-pref-panel .catalog-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 300px;
+    gap: var(--space-8);
+    align-items: start;
+}
+
+.topic-actions { display: inline-flex; align-items: center; gap: var(--space-1); flex-wrap: wrap; justify-content: flex-end; }
+.topic-item.is-picked .topic-title { color: var(--color-primary); }
+
+.pref-panel {
+    position: sticky;
+    top: calc(var(--topbar-h) + var(--space-4));
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    padding: var(--space-4);
+    border: 1px solid var(--color-hairline);
+    border-radius: var(--radius-lg);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-md);
+}
+
+.pref-panel-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.pref-panel-head h2 { font-size: var(--text-ui); font-weight: var(--weight-semibold); }
+
+.pp-list { display: flex; flex-direction: column; }
+.pp-row {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-2);
+    padding: var(--space-2) 0;
+    border-bottom: 1px solid var(--color-hairline);
+}
+.pp-row:last-child { border-bottom: 0; }
+.pp-row .nv-badge { flex-shrink: 0; }
+.pp-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.pp-title { font-size: var(--text-sm); color: var(--color-text); line-height: var(--leading-tight); }
+.pp-meta { font-size: var(--text-xs); color: var(--color-text-muted); }
+.pp-empty { font-size: var(--text-sm); color: var(--color-text-muted); align-self: center; }
+.pp-actions { display: flex; flex-shrink: 0; }
+.pp-actions .btn-icon { width: 26px; height: 26px; }
+.pp-warn { color: var(--color-warning); }
+.pp-compact { display: none; }
+
+/* Màn hẹp: khung dính đáy màn hình, chỉ hiện tóm tắt + nút */
+@media (max-width: 1100px) {
+    .has-pref-panel .catalog-layout { grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
+    .pref-panel {
+        top: auto;
+        bottom: var(--space-3);
+        gap: var(--space-2);
+        padding: var(--space-3) var(--space-4);
+    }
+    .pref-panel .pp-list { display: none; }
+    .pref-panel .pp-compact { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+
+/* Chấm vàng trên tab "Đăng ký nguyện vọng" khi có thay đổi chưa gửi */
+.tab-dot[hidden] { display: none; }
+.tab-dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--color-warning);
+}
+
+.list-notice { margin-bottom: var(--space-4); }
+.list-notice .btn { margin-top: var(--space-2); }
+
+/* ---------- Đăng ký nguyện vọng: ô NV1 / NV2 / NV3 ---------- */
+.pref-list { display: flex; flex-direction: column; gap: var(--space-3); }
+
+.pref-slot {
+    display: grid;
+    grid-template-columns: 48px minmax(0, 1fr) auto;
+    gap: var(--space-3);
+    align-items: start;
+    padding: var(--space-4);
+    border: 1px solid var(--color-hairline);
+    border-radius: var(--radius-lg);
+    background: var(--color-surface);
+}
+
+.pref-rank {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: var(--control-h);
+    border-radius: var(--radius-md);
+    background: var(--color-primary-soft);
+    color: var(--color-primary);
+    font-size: var(--text-sm);
+    font-weight: var(--weight-semibold);
+}
+
+.pref-body { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
+.pref-title { font-weight: var(--weight-medium); color: var(--color-text); padding-top: 6px; }
+.pref-slot.has-problem { border-color: var(--color-danger); }
+.pref-slot.has-problem .pref-title { color: var(--color-text-secondary); }
+.pref-topic-meta { font-size: var(--text-sm); color: var(--color-text-muted); }
+.pref-actions { display: flex; gap: var(--space-1); }
+.pref-actions .btn-icon { width: 30px; height: 30px; }
+
+.pref-add {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    height: 48px;
+    border: 1px dashed var(--color-border);
+    border-radius: var(--radius-lg);
+    color: var(--color-text-secondary);
+    font-size: var(--text-ui);
+}
+
+.pref-add:hover { background: var(--color-sunken); color: var(--color-text); }
+
+.field-foot { display: flex; justify-content: space-between; gap: var(--space-3); }
+.counter { font-size: var(--text-xs); color: var(--color-text-muted); font-variant-numeric: tabular-nums; margin-left: auto; }
+
+.form-bar {
+    display: flex;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+}
+
+@media (max-width: 640px) {
+    .pref-slot { grid-template-columns: 40px minmax(0, 1fr); }
+    .pref-actions { grid-column: 1 / -1; justify-content: flex-end; }
+}
+
+/* ---------- Đề tài đã được nhận ---------- */
+.accepted-hero {
+    padding: var(--space-5);
+    border-radius: var(--radius-lg);
+    background: var(--color-success-soft);
+}
+
+.accepted-hero .eyebrow { font-size: var(--text-sm); color: var(--color-success); font-weight: var(--weight-semibold); }
+.accepted-hero .hero-title { margin-top: var(--space-1); font-size: var(--text-md); font-weight: var(--weight-semibold); color: var(--color-text); }
+
+/* ---------- Thẻ đề tài (Đề tài của tôi, Duyệt đề tài) ---------- */
+.topic-card {
+    padding: var(--space-5) var(--space-6);
+    border: 1px solid var(--color-hairline);
+    border-radius: var(--radius-lg);
+    background: var(--color-surface);
+}
+
+.topic-card-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--space-3);
+    flex-wrap: wrap;
+}
+
+.topic-card-title { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
+.topic-card-actions { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+.topic-card .callout { margin-top: var(--space-3); }
+.topic-card .topic-desc { margin-top: var(--space-3); }
+
+.topic-card details { margin-top: var(--space-3); }
+.topic-card summary {
+    cursor: pointer;
+    font-size: var(--text-sm);
+    color: var(--color-text-secondary);
+    width: fit-content;
+}
+.topic-card summary:hover { color: var(--color-text); }
+
+.review-list { display: flex; flex-direction: column; gap: var(--space-3); margin-top: var(--space-3); padding-left: var(--space-4); border-left: 2px solid var(--color-hairline); }
+.review-head { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); }
+.review-note { margin-top: var(--space-1); font-size: var(--text-ui); color: var(--color-text); }
+
+/* ---------- Duyệt đăng ký: một mục mỗi đề tài ---------- */
+.reg-section + .reg-section { margin-top: var(--space-10); }
+
+.reg-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    flex-wrap: wrap;
+    padding-bottom: var(--space-2);
+    border-bottom: 1px solid var(--color-hairline);
+}
+
+.reg-head h2 { font-size: var(--text-base); font-weight: var(--weight-semibold); }
+
+.reg-row {
+    display: grid;
+    grid-template-columns: 56px minmax(0, 1fr) auto;
+    gap: var(--space-2) var(--space-4);
+    align-items: start;
+    padding: var(--space-4) 0;
+    border-bottom: 1px solid var(--color-hairline);
+}
+
+.reg-row:last-child { border-bottom: 0; }
+.reg-row.is-done { opacity: 0.85; }
+
+.nv-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 40px;
+    height: 26px;
+    padding: 0 6px;
+    border-radius: var(--radius-sm);
+    background: var(--color-sunken);
+    color: var(--color-text-secondary);
+    font-size: var(--text-xs);
+    font-weight: var(--weight-semibold);
+}
+
+.nv-badge.is-first { background: var(--color-primary-soft); color: var(--color-primary); }
+
+.reg-student { font-weight: var(--weight-medium); color: var(--color-text); }
+.reg-meta { font-size: var(--text-sm); color: var(--color-text-muted); }
+.reg-message {
+    margin-top: var(--space-2);
+    padding: var(--space-2) var(--space-3);
+    border-left: 2px solid var(--color-border);
+    font-size: var(--text-ui);
+    color: var(--color-text);
+}
+
+.reg-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); justify-content: flex-end; align-items: center; }
+.reg-accepted { margin-top: var(--space-2); }
+.reg-wait {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: var(--space-2);
+    font-size: var(--text-sm);
+    color: var(--color-warning);
+}
+.reg-empty { padding: var(--space-4) 0; }
+.topic-students { margin-top: var(--space-3); }
+.reg-note { margin-top: var(--space-1); font-size: var(--text-sm); color: var(--color-text-secondary); }
+
+@media (max-width: 640px) {
+    .reg-row { grid-template-columns: 48px minmax(0, 1fr); }
+    .reg-actions { grid-column: 1 / -1; justify-content: flex-start; }
+}
+
+/* Nút chọn trong hộp thoại duyệt đề tài */
+.decision-group { display: flex; flex-wrap: wrap; gap: var(--space-2); border: 0; }

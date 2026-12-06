@@ -119,18 +119,37 @@ CREATE TABLE topics (
     required_skills TEXT,
     max_students INTEGER NOT NULL DEFAULT 1,
     status TEXT NOT NULL DEFAULT 'PENDING_APPROVAL',
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (period_id) REFERENCES thesis_periods (id),
     FOREIGN KEY (department_id) REFERENCES departments (id),
     FOREIGN KEY (lecturer_id) REFERENCES lecturer_profiles (user_id)
+);
+CREATE TABLE topic_reviews (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    topic_id INTEGER NOT NULL,
+    reviewer_id INTEGER NOT NULL,
+    decision TEXT NOT NULL,
+    note TEXT,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (topic_id) REFERENCES topics (id) ON DELETE CASCADE,
+    FOREIGN KEY (reviewer_id) REFERENCES users (id)
 );
 CREATE TABLE topic_registrations (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     topic_id INTEGER NOT NULL,
     student_id INTEGER NOT NULL,
     preference_rank INTEGER NOT NULL,
+    message TEXT,
     status TEXT NOT NULL DEFAULT 'PENDING',
+    decided_by INTEGER,
+    decision_note TEXT,
+    decided_at DATETIME,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (topic_id) REFERENCES topics (id),
-    FOREIGN KEY (student_id) REFERENCES student_profiles (user_id)
+    FOREIGN KEY (student_id) REFERENCES student_profiles (user_id),
+    FOREIGN KEY (decided_by) REFERENCES users (id)
 );
 CREATE TABLE thesis_projects (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -147,6 +166,7 @@ CREATE TABLE thesis_project_members (
     student_id INTEGER NOT NULL,
     period_id INTEGER NOT NULL,
     PRIMARY KEY (project_id, student_id),
+    UNIQUE (student_id, period_id),
     FOREIGN KEY (project_id) REFERENCES thesis_projects (id) ON DELETE CASCADE,
     FOREIGN KEY (student_id) REFERENCES student_profiles (user_id)
 );
