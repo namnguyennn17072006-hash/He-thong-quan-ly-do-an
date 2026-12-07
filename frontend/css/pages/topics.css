@@ -46,8 +46,10 @@ mark {
 .list-summary { font-size: var(--text-sm); color: var(--color-text-muted); }
 
 /* ---------- Danh sách đề tài nhóm theo giảng viên ---------- */
-.lect-group + .lect-group { margin-top: var(--space-8); }
-
+.lect-group + .lect-group {   margin-top: var(--space-8); }
+.lect-group{
+    border-bottom: 1px solid var(--color-brand);
+}
 .lect-head {
     display: flex;
     align-items: baseline;
@@ -58,7 +60,7 @@ mark {
     border-bottom: 1px solid var(--color-hairline);
 }
 
-.lect-name { font-size: var(--text-base); font-weight: var(--weight-semibold); color: var(--color-text); }
+.lect-name { font-size: var(--text-base); font-weight: var(--weight-semibold); color: var(--color-name); }
 .lect-meta { font-size: var(--text-sm); color: var(--color-text-muted); }
 
 .topic-item {

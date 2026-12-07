@@ -16,6 +16,7 @@
     --color-hairline: rgba(55, 53, 47, 0.09);   /* đường kẻ mảnh giữa các khối */
 
     /* ---------- Chữ ---------- */
+    --color-name: var(--color-brand);
     --color-text: #37352F;                      /* chữ chính (đen ấm) */
     --color-text-secondary: #5F5E5B;           /* mô tả, nhãn */
     --color-text-muted: #6F6E69;                /* chú thích, icon (≥ 4.5:1 trên nền trắng và nền sidebar) */

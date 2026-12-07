@@ -54,6 +54,10 @@
     margin-top: var(--space-2);
 }
 
+.login-form-wrap .input-action #toggle-password {
+    margin-top: 0;
+}
+
 .login-form {
     display: flex;
     flex-direction: column;
