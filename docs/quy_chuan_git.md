@@ -76,11 +76,14 @@ Tiêu đề PR sử dụng thẻ vuông phân loại **Sprint** và **Phân hệ
 
 ### B. Quy trình dành cho Người làm (Author)
 
-1. **Đẩy nhánh lên GitHub:**
+1. **Checklist bắt buộc trước khi tạo PR:**
+   * Chạy `git status` kiểm tra kỹ các file chuẩn bị commit, đảm bảo **không dính file `.env`, thư mục `.venv/`** hoặc các file cấu hình/thư mục tạm cá nhân.
+   * Với nhánh có thay đổi code Backend, chạy lại toàn bộ bộ test (`python -m unittest`) đảm bảo tất cả test case đều xanh trước khi đẩy lên và gắn Reviewer.
+2. **Đẩy nhánh lên GitHub:**
    ```bash
    git push -u origin <ten-nhanh>
    ```
-2. **Tạo PR trên GitHub:**
+3. **Tạo PR trên GitHub:**
    * Chọn `base: main` <- `compare: <ten-nhanh>`.
    * Nhập **Tiêu đề PR** theo đúng mẫu `[Sprint X][Phân hệ] ...`.
    * Điền **Mô tả PR** gồm 3 ý ngắn gọn:
@@ -88,11 +91,21 @@ Tiêu đề PR sử dụng thẻ vuông phân loại **Sprint** và **Phân hệ
      2. *Các file nằm ở thư mục nào?* (ví dụ: `docs/diagrams/`, `backend/app/api/`...)
      3. *Người review cần kiểm tra những gì?*
    * Cột bên phải mục **Reviewers**: gắn đúng tên người được phân công review, bấm **Create pull request** và nhắn lên nhóm chat.
-3. **Xử lý khi có góp ý sửa:**
-   * Sửa trực tiếp trên máy **tại đúng nhánh đang mở PR**, sau đó `git add .` -> `git commit` -> `git push` (PR sẽ tự cập nhật, **không mở PR mới**).
+4. **Xử lý khi có góp ý sửa:**
+   * Sửa trực tiếp trên máy **tại đúng nhánh đang mở PR**, sau đó `git add <file>` -> `git commit` -> `git push` (PR sẽ tự cập nhật, **không mở PR mới**).
    * Phản hồi `"Đã sửa"` vào bình luận trên GitHub và báo người review kiểm tra lại.
-4. **Gộp (Merge) & Dọn dẹp sau khi được Approve:**
-   * Khi người review đã bấm **Approve**, người làm tự bấm nút mũi tên cạnh nút Merge -> chọn **`Create a merge commit`** *(không chọn Squash)* -> **Confirm merge**.
+5. **Xử lý xung đột (Conflict) với `main` trước khi Merge:**
+   * Nếu trên trang PR báo xung đột (`This branch has conflicts that must be resolved`), **Author tự kéo code mới từ `origin/main` về nhánh của mình** để xử lý conflict trên máy cục bộ rồi push lại trước khi merge:
+     ```bash
+     git fetch origin
+     git merge origin/main
+     # Mở các file báo conflict, chọn giữ lại phần code đúng, chạy test kiểm tra lại
+     git add .
+     git commit -m "Xử lý conflict với nhánh main"
+     git push
+     ```
+6. **Gộp (Merge) & Dọn dẹp sau khi được Approve:**
+   * Khi người review đã bấm **Approve** (và đã xử lý xong conflict nếu có), người làm tự bấm nút mũi tên cạnh nút Merge -> chọn **`Create a merge commit`** *(không chọn Squash)* -> **Confirm merge**.
    * Bấm **`Delete branch`** ngay trên GitHub sau khi gộp xong.
    * Nhắn vào nhóm: *"Đã gộp PR #... vào main, mọi người pull code mới về nhé"*.
    * Chạy dọn nhánh trên máy cá nhân:
@@ -114,6 +127,11 @@ Tiêu đề PR sử dụng thẻ vuông phân loại **Sprint** và **Phân hệ
      git checkout <ten-nhanh-cua-PR>
      docker compose up -d --build
      ```
+     * **Lưu ý quan trọng về Docker & Database:** Khi chuyển sang nhánh có thay đổi cấu trúc cơ sở dữ liệu hoặc script khởi tạo trong thư mục `database/db/init/`, cần chạy lệnh xóa volume DB cũ trước khi build lại để tránh lỗi schema/dữ liệu cũ không khớp:
+       ```bash
+       docker compose down -v
+       docker compose up -d --build
+       ```
      *(Mở trình duyệt / Swagger kiểm tra đúng các chức năng nêu trong mô tả PR, thử xong quay lại `git checkout main`).*
 2. **Chốt kết quả Review:**
    * Bấm nút **Review changes** ở góc trên bên phải tab **Files changed**, để lại ít nhất 1 nhận xét cụ thể (đã kiểm tra phần nào, chạy thử kết quả ra sao) và chọn:
