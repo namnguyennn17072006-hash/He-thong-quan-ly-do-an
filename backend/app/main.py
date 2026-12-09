@@ -8,7 +8,11 @@ from app.api.routes.auth import router as auth_router
 from app.api.routes.semesters import periods_router, router as semesters_router
 from app.api.routes.users import router as users_router
 
-app = FastAPI(title="Hệ thống quản lý đồ án", version="1.0.0")
+app = FastAPI(
+    title="Hệ thống quản lý đồ án",
+    description="API backend phục vụ hệ thống quản lý đồ án tốt nghiệp.",
+    version="1.0.0",
+)
 
 api_router = APIRouter(prefix="/api")
 api_router.include_router(auth_router)
@@ -27,6 +31,7 @@ app.include_router(v1_compat_router)
 
 @app.get("/health", tags=["Health"])
 def health_check():
+    """Return service liveness status."""
     return {"status": "ok"}
 
 
