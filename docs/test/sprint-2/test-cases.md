@@ -1,7 +1,7 @@
 # Test case Sprint 2
 
 **Phạm vi:** đăng nhập, phân quyền, đổi mật khẩu, tài khoản, nhập danh sách, học kỳ, học kỳ cũ, thông báo.
-**Nhánh:** `feature/backend` · **Người test:** Hùng · **Ngày test:** 09/12/2026
+**Nhánh:** `feature/backend` · **Người test:** Hùng · **Ngày test:** 09/12/2026, test lại 10/12/2026
 **Kết quả chi tiết và ảnh:** [ket-qua-kiem-thu.md](ket-qua-kiem-thu.md) · **Lỗi:** [bao-cao-loi.md](../bao-cao-loi.md)
 
 **Cách chạy:** `docker compose down -v` rồi `docker compose up -d --build`, mở http://127.0.0.1:8000/login.html.
@@ -17,7 +17,7 @@ Mật khẩu chung: `Password@123`.
 | `sv07@sis.demo.edu.vn` | Sinh viên | Phải đổi mật khẩu lần đầu |
 | `sv08@sis.demo.edu.vn` | Sinh viên | Bị khoá sẵn, chỉ trong 15 phút đầu sau khi chạy |
 
-**Tổng kết:** 43 test case (42 Đạt, 1 Không đạt) · 5 kịch bản (4 Đạt, 1 Không đạt).
+**Tổng kết:** 43/43 test case Đạt · 5/5 kịch bản Đạt (TC-S2-32 và KB-S2-05 Đạt sau khi sửa BUG-S2-01).
 
 ---
 
@@ -76,7 +76,7 @@ Mật khẩu chung: `Password@123`.
 | TC-S2-29 | File có dòng lỗi | — | Chọn file, Nhập, tải danh sách lỗi | 7 dòng, 5 lỗi | Báo đúng dòng lỗi, chỉ nhập dòng đúng | Đạt |
 | TC-S2-30 | Sai định dạng | — | Chọn file `.txt`; file thiếu cột | — | Báo sai loại file / thiếu cột | Đạt |
 | TC-S2-31 | File Excel | Có mạng | Chọn file `.xlsx`, Nhập | 1 dòng | Tạo 1 tài khoản | Đạt |
-| TC-S2-32 | Đăng nhập tài khoản vừa nhập | Đã làm TC-28 | Tìm mật khẩu ban đầu, đăng nhập | `nhap01` | Có mật khẩu ban đầu, đăng nhập được | **Không đạt** ([BUG-S2-01](../bao-cao-loi.md#bug-s2-01)) |
+| TC-S2-32 | Đăng nhập tài khoản vừa nhập | Đã làm TC-28 | Tìm mật khẩu ban đầu, đăng nhập | `nhap01` | Có mật khẩu ban đầu, đăng nhập được | Đạt (test lại 10/12, [BUG-S2-01](../bao-cao-loi.md#bug-s2-01) đã sửa) |
 
 ## 6. Học kỳ và đợt đồ án (Giáo vụ)
 
@@ -109,4 +109,4 @@ Mật khẩu chung: `Password@123`.
 | KB-S2-02 | Khoá và mở khoá | Sai 3 lần → bị khoá → Admin mở khoá → đăng nhập được | Đạt |
 | KB-S2-03 | Vô hiệu hoá | Admin vô hiệu hoá → người dùng bị đăng xuất, không vào lại được → kích hoạt lại → vào được | Đạt |
 | KB-S2-04 | Mở học kỳ mới | Giáo vụ tạo học kỳ, đặt hiện tại, tạo đợt 4 mốc → sinh viên thấy học kỳ mới | Đạt |
-| KB-S2-05 | Nhập danh sách | Admin nhập file → tài khoản được tạo → người dùng đăng nhập | **Không đạt** (bước cuối, [BUG-S2-01](../bao-cao-loi.md#bug-s2-01)) |
+| KB-S2-05 | Nhập danh sách | Admin nhập file → tài khoản được tạo → người dùng đăng nhập | Đạt (test lại 10/12, [BUG-S2-01](../bao-cao-loi.md#bug-s2-01) đã sửa) |

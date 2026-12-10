@@ -1,6 +1,7 @@
 # Kết quả kiểm thử Sprint 2
 
 **Nhánh:** `feature/backend` (commit `ad7fff3`) · **Người test:** Hùng · **Ngày:** 09/12/2026
+**Test lại:** 10/12/2026 trên commit `4140ba6` (sửa BUG-S2-01)
 **Môi trường:** Docker (MySQL 8.4 + backend), trình duyệt Edge, dữ liệu mẫu ban đầu.
 **Test case:** [test-cases.md](test-cases.md) · **Lỗi:** [bao-cao-loi.md](../bao-cao-loi.md) · **Ảnh:** [anh-chup/](../anh-chup/)
 
@@ -8,11 +9,11 @@
 
 | | Tổng | Đạt | Không đạt |
 |---|---:|---:|---:|
-| Test case | 43 | 42 | 1 |
-| Kịch bản đầu cuối | 5 | 4 | 1 |
+| Test case | 43 | 43 | 0 |
+| Kịch bản đầu cuối | 5 | 5 | 0 |
 | Unit test backend | 5 | 5 | 0 |
 
-**Lỗi phát hiện:** [BUG-S2-01](../bao-cao-loi.md#bug-s2-01) — nhập danh sách tạo được tài khoản nhưng không hiện mật khẩu, nên người dùng không đăng nhập được (TC-S2-32, KB-S2-05).
+**Lỗi phát hiện:** [BUG-S2-01](../bao-cao-loi.md#bug-s2-01) — nhập danh sách tạo được tài khoản nhưng không hiện mật khẩu, nên người dùng không đăng nhập được (TC-S2-32, KB-S2-05). **Đã sửa**, test lại 10/12: Đạt.
 
 ## Kết quả từng test case
 
@@ -71,7 +72,7 @@
 | TC-S2-29 | File có dòng lỗi | Đạt | [1](../anh-chup/TC-S2-29a.jpg), [2](../anh-chup/TC-S2-29b.jpg), [3](../anh-chup/TC-S2-29-loi_nhap_danh_sach.csv) |
 | TC-S2-30 | Sai định dạng | Đạt | [1](../anh-chup/TC-S2-30a.jpg), [2](../anh-chup/TC-S2-30b.jpg) |
 | TC-S2-31 | File Excel | Đạt | [1](../anh-chup/TC-S2-31a.jpg), [2](../anh-chup/TC-S2-31b.jpg) |
-| TC-S2-32 | Đăng nhập tài khoản vừa nhập | **Không đạt** ([BUG-S2-01](../bao-cao-loi.md#bug-s2-01)) | [1](../anh-chup/TC-S2-28b.jpg), [2](../anh-chup/TC-S2-32.jpg) |
+| TC-S2-32 | Đăng nhập tài khoản vừa nhập | Đạt (test lại 10/12, [BUG-S2-01](../bao-cao-loi.md#bug-s2-01) đã sửa) | [3](../anh-chup/RT-S2-32a.jpg), [4](../anh-chup/RT-S2-32b.jpg) |
 
 ### Học kỳ và đợt đồ án
 
@@ -102,4 +103,4 @@
 | KB-S2-02 | Khoá và mở khoá | Đạt | [1](../anh-chup/KB-S2-02a.jpg), [2](../anh-chup/KB-S2-02b.jpg), [3](../anh-chup/KB-S2-02c.jpg) |
 | KB-S2-03 | Vô hiệu hoá | Đạt | [1](../anh-chup/KB-S2-03a.jpg), [2](../anh-chup/KB-S2-03b.jpg), [3](../anh-chup/KB-S2-03c.jpg), [4](../anh-chup/KB-S2-03d.jpg) |
 | KB-S2-04 | Mở học kỳ mới | Đạt | [1](../anh-chup/KB-S2-04a.jpg), [2](../anh-chup/KB-S2-04b.jpg), [3](../anh-chup/KB-S2-04c.jpg) |
-| KB-S2-05 | Nhập danh sách | **Không đạt** ([BUG-S2-01](../bao-cao-loi.md#bug-s2-01)) | [1](../anh-chup/KB-S2-05a.jpg), [2](../anh-chup/KB-S2-05b.jpg), [3](../anh-chup/KB-S2-05c.jpg) |
+| KB-S2-05 | Nhập danh sách | Đạt (test lại 10/12, [BUG-S2-01](../bao-cao-loi.md#bug-s2-01) đã sửa) | [1](../anh-chup/RT-S2-32a.jpg), [2](../anh-chup/RT-S2-32b.jpg) |
