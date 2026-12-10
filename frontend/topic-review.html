@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Duyệt đề tài · Quản lý Đồ án</title>
+    <link rel="stylesheet" href="css/main.css?v=20261210s3">
+    <link rel="stylesheet" href="css/pages/topics.css?v=20261210s3">
+</head>
+<body>
+    <!-- S3.1 Chủ nhiệm bộ môn duyệt / từ chối / yêu cầu chỉnh sửa đề tài của giảng viên trong bộ môn -->
+    <main class="app-main">
+        <div class="page page-narrow">
+            <header class="page-header">
+                <div>
+                    <h1>Duyệt đề tài</h1>
+                    <p id="subtitle">Đề tài giảng viên trong bộ môn gửi lên. Đề tài được duyệt sẽ hiện ngay cho sinh viên đăng ký.</p>
+                    <div class="props" id="props"></div>
+                </div>
+            </header>
+            <section class="card" id="panel-card" hidden>
+                <div class="tabs" role="tablist" aria-label="Trạng thái đề tài" id="tabs"></div>
+                <div class="toolbar">
+                    <div class="input-icon"><svg data-icon="search"></svg>
+                        <input class="input" id="q" type="search" placeholder="Tìm theo tên đề tài, giảng viên" aria-label="Tìm đề tài">
+                    </div>
+                </div>
+                <div class="card-body stack" id="panel" role="tabpanel" aria-live="polite"></div>
+            </section>
+            <div id="status"></div>
+        </div>
+    </main>
+
+    <script src="js/icons.js?v=20261210s3"></script>
+    <script src="js/ui.js?v=20261210s3"></script>
+    <script src="js/session.js?v=20261210s3"></script>
+    <script src="js/mock.js?v=20261210s3"></script>
+    <script src="js/data.js?v=20261210s3"></script>
+    <script src="js/layout.js?v=20261210s3"></script>
+    <script src="js/topic-ui.js?v=20261210s3"></script>
+    <script src="js/pages/topic-review.js?v=20261210s3"></script>
+</body>
+</html>

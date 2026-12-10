@@ -6,6 +6,7 @@ from fastapi.staticfiles import StaticFiles
 from app.api.routes.announcements import router as announcements_router
 from app.api.routes.auth import router as auth_router
 from app.api.routes.semesters import periods_router, router as semesters_router
+from app.api.routes.topics import assignments_router, registrations_router, topics_router
 from app.api.routes.users import router as users_router
 
 app = FastAPI(
@@ -20,6 +21,9 @@ api_router.include_router(users_router)
 api_router.include_router(semesters_router)
 api_router.include_router(periods_router)
 api_router.include_router(announcements_router)
+api_router.include_router(topics_router)          # Sprint 3: đề tài (S3.1, S3.2)
+api_router.include_router(registrations_router)   # Sprint 3: nguyện vọng (S3.2, S3.3)
+api_router.include_router(assignments_router)     # Sprint 3: CNBM phân công SV chưa có đề tài (PB-09)
 app.include_router(api_router)
 
 # Keep /api/v1 aliases hidden from docs for backwards compatibility.

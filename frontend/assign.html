@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Phân công đề tài · Quản lý Đồ án</title>
+    <link rel="stylesheet" href="css/main.css?v=20261210s3">
+    <link rel="stylesheet" href="css/pages/topics.css?v=20261210s3">
+</head>
+<body>
+    <!-- PB-09 CNBM phân công sinh viên (toàn trường) chưa có đề tài vào đề tài còn chỗ của khoa mình, sau khi hết mốc đăng ký. Giáo vụ chỉ xem. -->
+    <main class="app-main">
+        <div class="page page-narrow">
+            <header class="page-header">
+                <div>
+                    <h1>Phân công đề tài</h1>
+                    <p id="subtitle">Sinh viên toàn trường chưa có đề tài sau đợt đăng ký. Chủ nhiệm bộ môn xếp sinh viên vào đề tài còn chỗ của khoa mình.</p>
+                    <div class="props" id="props"></div>
+                </div>
+            </header>
+            <div id="window"></div>
+            <section class="card" id="panel-card" hidden>
+                <div class="toolbar">
+                    <div class="input-icon"><svg data-icon="search"></svg>
+                        <input class="input" id="q" type="search" placeholder="Tìm theo tên, MSSV, lớp, email" aria-label="Tìm sinh viên">
+                    </div>
+                    <div class="filters" id="filters"></div>
+                </div>
+                <div id="list" aria-live="polite"></div>
+            </section>
+            <div id="status"></div>
+        </div>
+    </main>
+
+    <script src="js/icons.js?v=20261210s3"></script>
+    <script src="js/ui.js?v=20261210s3"></script>
+    <script src="js/session.js?v=20261210s3"></script>
+    <script src="js/mock.js?v=20261210s3"></script>
+    <script src="js/data.js?v=20261210s3"></script>
+    <script src="js/layout.js?v=20261210s3"></script>
+    <script src="js/topic-ui.js?v=20261210s3"></script>
+    <script src="js/pages/assign.js?v=20261210s3"></script>
+</body>
+</html>

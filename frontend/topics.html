@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Danh sách đề tài · Quản lý Đồ án</title>
+    <link rel="stylesheet" href="css/main.css?v=20261210s3">
+    <link rel="stylesheet" href="css/pages/topics.css?v=20261210s3">
+</head>
+<body>
+    <!-- S3.2 Sinh viên xem danh sách đề tài đã duyệt của học kỳ hiện tại (mọi vai trò xem được) -->
+    <main class="app-main">
+        <div class="page">
+            <header class="page-header">
+                <div>
+                    <h1>Danh sách đề tài</h1>
+                    <p id="subtitle">Đề tài đã được bộ môn duyệt trong đợt đồ án hiện tại, nhóm theo giảng viên hướng dẫn.</p>
+                </div>
+            </header>
+            <div id="window"></div>
+            <div class="catalog-layout">
+                <div class="catalog-main stack">
+                    <div class="list-toolbar" id="toolbar" hidden>
+                        <div class="input-icon"><svg data-icon="search"></svg>
+                            <input class="input" id="q" type="search" placeholder="Tìm theo tên đề tài, kỹ năng, giảng viên" aria-label="Tìm đề tài">
+                        </div>
+                        <div class="filters" id="filters"></div>
+                        <p class="list-summary toolbar-end" id="summary" aria-live="polite"></p>
+                    </div>
+                    <div id="list" aria-live="polite"></div>
+                </div>
+                <!-- Sinh viên: nguyện vọng đang chọn (bản nháp) — dính bên phải, màn hẹp thì dính đáy -->
+                <aside class="pref-panel" id="pref-panel" aria-label="Nguyện vọng của bạn" aria-live="polite" hidden></aside>
+            </div>
+        </div>
+    </main>
+
+    <script src="js/icons.js?v=20261210s3"></script>
+    <script src="js/ui.js?v=20261210s3"></script>
+    <script src="js/session.js?v=20261210s3"></script>
+    <script src="js/mock.js?v=20261210s3"></script>
+    <script src="js/data.js?v=20261210s3"></script>
+    <script src="js/layout.js?v=20261210s3"></script>
+    <script src="js/topic-ui.js?v=20261210s3"></script>
+    <script src="js/pages/topics.js?v=20261210s3"></script>
+</body>
+</html>

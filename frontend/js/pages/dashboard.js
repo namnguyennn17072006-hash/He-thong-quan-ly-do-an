@@ -20,8 +20,9 @@
     renderProps();
 
     /* ---------- Truy cập gần đây ---------- */
-    const SUGGESTED = ["registration", "myTopics", "topicReview", "reviewRegistrations", "users", "semesters", "archive", "import", "profile"];
+    const SUGGESTED = ["registration", "myTopics", "topicReview", "reviewRegistrations", "assign", "users", "semesters", "archive", "import", "profile"];
     const PAGE_DESC = {
+        assign: "Xếp sinh viên chưa có đề tài",
         registration: "Chọn nguyện vọng 1-2-3",
         myTopics: "Đề xuất, sửa đề tài",
         topicReview: "Duyệt đề tài của bộ môn",
@@ -206,22 +207,21 @@
     function setFocusHead(title, { preview = false, link = null } = {}) {
         document.getElementById("focus-title").textContent = title;
         document.getElementById("focus-actions").innerHTML = `
-            ${preview ? '<span class="badge badge-info" title="Dữ liệu mẫu, chức năng thuộc Sprint 3">Xem trước Sprint 3</span>' : ""}
+            ${preview ? '<span class="badge badge-info" title="Chế độ xem thử: dữ liệu mẫu">Dữ liệu mẫu</span>' : ""}
             ${link ? `<a class="btn btn-ghost btn-sm" href="${link.href}">${esc(link.label)}${icon("chevronRight", "icon-sm")}</a>` : ""}`;
     }
 
-    /* Chưa có API (ngoài chế độ xem thử): báo rõ chức năng thuộc Sprint 3 */
-    function sprint3Placeholder(text) {
-        focusBox.innerHTML = `<div class="callout">${icon("clock")}<div class="callout-body"><p>${esc(text)}</p></div></div>`;
-    }
+    const isPreview = !!GPM.previewRole();
 
     async function renderStudentFocus() {
-        setFocusHead("Đề tài của bạn", { link: { href: GPM.pageHref("registration"), label: "Đăng ký nguyện vọng" } });
-        const d = GPM.data.focus ? await GPM.data.focus.student() : null;
-        if (!d) return sprint3Placeholder("Đề tài, nguyện vọng và giảng viên hướng dẫn của bạn sẽ hiện ở đây khi chức năng đăng ký đề tài (Sprint 3) hoàn thành.");
-        setFocusHead("Đề tài của bạn", { preview: true, link: { href: GPM.pageHref("registration"), label: "Đăng ký nguyện vọng" } });
-        const main = d.topic
-            ? `<div class="focus-hero">
+        const link = { href: GPM.pageHref("registration"), label: "Đăng ký nguyện vọng" };
+        setFocusHead("Đề tài của bạn", { link });
+        const d = await GPM.data.focus.student();
+        setFocusHead("Đề tài của bạn", { preview: isPreview, link });
+        const reg = d.registration;
+        let main;
+        if (d.topic) {
+            main = `<div class="focus-hero">
                     <p class="focus-hero-title">${esc(d.topic.title)}</p>
                     <div class="props">
                         ${GPM.badge(GPM.PREFERENCE_STATUS, d.status)}
@@ -229,34 +229,60 @@
                         ${d.teammates.length ? `<span class="prop">${icon("users")}<span class="prop-label">Cùng nhóm</span> ${d.teammates.map(esc).join(", ")}</span>` : ""}
                         <span class="prop">${icon("mail")}<a class="link" href="mailto:${esc(d.topic.advisor_email)}">${esc(d.topic.advisor_email)}</a></span>
                     </div>
-               </div>`
-            : '<p class="muted">Bạn chưa được nhận vào đề tài nào.</p>';
-        focusBox.innerHTML = `${main}
-            <p class="focus-sub">Nguyện vọng đã đăng ký · ${esc(d.period)}</p>
-            <ul class="focus-list">${d.preferences.map((p) => `<li>
+               </div>`;
+        } else if (reg && reg.state === "open") {
+            // Đếm ngược tới hạn đăng ký (PB-10)
+            main = `<div class="focus-hero focus-hero-row">
+                <span class="focus-big num">${daysUntil(reg.end_at)}</span>
+                <div><p class="focus-hero-title">ngày còn lại để đăng ký nguyện vọng</p>
+                    <div class="props"><span class="prop">Hạn chót ${GPM.fmtDateTime(reg.end_at)}</span></div></div>
+            </div>`;
+        } else {
+            main = '<p class="muted">Bạn chưa được nhận vào đề tài nào.</p>';
+        }
+        const prefs = d.preferences.length
+            ? `<ul class="focus-list">${d.preferences.map((p) => `<li>
                 <span class="focus-rank num">NV${p.priority}</span>
                 <span class="focus-main"><span class="focus-title">${esc(p.title)}</span><span class="focus-meta">${esc(p.lecturer)}</span></span>
                 ${GPM.badge(GPM.PREFERENCE_STATUS, p.status)}
-            </li>`).join("")}</ul>`;
+            </li>`).join("")}</ul>`
+            : '<p class="muted text-sm">Bạn chưa đăng ký nguyện vọng nào.</p>';
+        // Có bản nháp nguyện vọng chưa gửi (chọn ở Danh sách đề tài nhưng chưa bấm Gửi) -> nhắc
+        let reminder = "";
+        if (d.canEdit && GPM.prefDraft) {
+            const draft = GPM.prefDraft.load(user.email, d.periodId);
+            if (draft && !GPM.prefDraft.same(draft, d.submitted)) {
+                reminder = `<div class="callout callout-warning">${icon("alert")}<div class="callout-body">
+                    <p><strong>Bạn có ${draft.length} nguyện vọng chưa gửi.</strong> Giảng viên chỉ thấy sau khi bạn gửi.</p>
+                    <a class="link" href="${GPM.pageHref("registration", "gui")}">Xem lại &amp; gửi</a></div></div>`;
+            }
+        }
+        focusBox.innerHTML = `${reminder}${main}
+            <p class="focus-sub">Nguyện vọng đã gửi · ${esc(d.period)}</p>${prefs}`;
     }
 
     async function renderLecturerFocus() {
         const link = { href: GPM.pageHref("myTopics"), label: "Quản lý đề tài" };
         setFocusHead("Đề tài của bạn", { link });
-        const d = GPM.data.focus ? await GPM.data.focus.lecturer() : null;
-        if (!d) return sprint3Placeholder("Các đề tài bạn đề xuất và sinh viên đăng ký sẽ hiện ở đây khi chức năng đề tài (Sprint 3) hoàn thành.");
-        setFocusHead("Đề tài của bạn", { preview: true, link });
+        const d = await GPM.data.focus.lecturer();
+        setFocusHead("Đề tài của bạn", { preview: isPreview, link });
+        if (!d.topics.length) {
+            focusBox.innerHTML = '<p class="muted text-sm">Bạn chưa đề xuất đề tài nào trong đợt này.</p>';
+            return;
+        }
         const taken = d.topics.reduce((n, t) => n + t.students.length, 0);
         const slots = d.topics.filter((t) => t.status === "APPROVED").reduce((n, t) => n + t.max_students, 0);
+        const waiting = d.topics.reduce((n, t) => n + (t.pending || 0), 0);
         focusBox.innerHTML = `
             <div class="props focus-props">
                 <span class="prop"><span class="num">${d.topics.length}</span> đề tài</span>
                 <span class="prop"><span class="prop-label">Đang hướng dẫn</span> <span class="num">${taken} / ${slots}</span> sinh viên</span>
+                ${waiting ? `<a class="prop link" href="${GPM.pageHref("reviewRegistrations")}"><span class="num">${waiting}</span> nguyện vọng chờ duyệt</a>` : ""}
             </div>
             <ul class="focus-list">${d.topics.map((t) => `<li>
                 <span class="focus-main">
                     <span class="focus-title">${esc(t.title)}</span>
-                    <span class="focus-meta">${t.students.length ? esc(t.students.join(", ")) : esc(t.note || "Chưa có sinh viên")}</span>
+                    <span class="focus-meta">${t.students.length ? esc(t.students.join(", ")) : esc(t.note || (t.pending ? `${t.pending} nguyện vọng chờ duyệt` : "Chưa có sinh viên"))}</span>
                 </span>
                 <span class="focus-count num">${t.students.length}/${t.max_students}</span>
                 ${GPM.badge(GPM.TOPIC_STATUS, t.status)}
@@ -266,22 +292,25 @@
     async function renderHeadFocus() {
         const link = { href: GPM.pageHref("topicReview"), label: "Duyệt ngay" };
         setFocusHead("Đề tài chờ bạn duyệt", { link });
-        const d = GPM.data.focus ? await GPM.data.focus.head() : null;
-        if (!d) return sprint3Placeholder("Đề tài giảng viên gửi lên chờ bộ môn duyệt sẽ hiện ở đây khi chức năng duyệt đề tài (Sprint 3) hoàn thành.");
-        setFocusHead("Đề tài chờ bạn duyệt", { preview: true, link });
+        const d = await GPM.data.focus.head();
+        setFocusHead("Đề tài chờ bạn duyệt", { preview: isPreview, link });
+        const st = d.seats;
         focusBox.innerHTML = `
             <div class="focus-hero focus-hero-row">
                 <span class="focus-big num">${d.pending.length}</span>
                 <div>
                     <p class="focus-hero-title">đề tài đang chờ duyệt</p>
                     <div class="props"><span class="prop"><span class="prop-label">Đã duyệt</span> <span class="num">${d.approved}</span></span>
-                        <span class="prop"><span class="prop-label">Từ chối</span> <span class="num">${d.rejected}</span></span></div>
+                        ${d.revision ? `<span class="prop"><span class="prop-label">Cần chỉnh sửa</span> <span class="num">${d.revision}</span></span>` : ""}
+                        <span class="prop"><span class="prop-label">Từ chối</span> <span class="num">${d.rejected}</span></span>
+                        ${st ? `<span class="prop"><span class="prop-label">Chỗ đã có sinh viên</span> <span class="num">${st.taken} / ${st.total}</span></span>` : ""}
+                        ${st && st.unassigned ? `<a class="prop link" href="${GPM.pageHref("assign")}"><span class="num">${st.unassigned}</span> sinh viên (toàn trường) chưa có đề tài</a>` : ""}</div>
                 </div>
             </div>
-            <ul class="focus-list">${d.pending.map((t) => `<li>
+            ${d.pending.length ? `<ul class="focus-list">${d.pending.map((t) => `<li>
                 <span class="focus-main"><span class="focus-title">${esc(t.title)}</span><span class="focus-meta">${esc(t.lecturer)} · gửi ${GPM.fmtDate(t.submitted_at)}</span></span>
                 ${GPM.badge(GPM.TOPIC_STATUS, "PENDING_APPROVAL")}
-            </li>`).join("")}</ul>`;
+            </li>`).join("")}</ul>` : '<p class="muted text-sm">Không có đề tài nào chờ duyệt.</p>'}`;
     }
 
     function renderStaffFocus(current) {

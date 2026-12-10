@@ -59,7 +59,7 @@ js/
 </script>
 ```
 
-Link CSS / JS có đuôi `?v=...` để trình duyệt không dùng bản cũ đã lưu. Khi sửa file mà trình duyệt vẫn chạy bản cũ, đổi số này (hiện là `20261130`) ở mọi trang HTML và trong `css/main.css` (thay hàng loạt một chuỗi).
+Link CSS / JS có đuôi `?v=...` để trình duyệt không dùng bản cũ đã lưu. Khi sửa file mà trình duyệt vẫn chạy bản cũ, đổi số này (hiện là `20261206` ở các trang HTML; `css/main.css` vẫn nạp component bằng `20261130` vì các file đó chưa đổi) — thay hàng loạt một chuỗi.
 
 Khai báo trang trong `PAGES` ở `js/layout.js` (và thêm id vào `NAV` nếu cần hiện ở sidebar). Trang có `ready: false` sẽ tạm trỏ tới `soon.html` ("Đang phát triển"); làm xong thì đổi thành `ready: true`. Link giữa các trang nên dùng `GPM.pageHref("id")`.
 
@@ -76,12 +76,26 @@ Khai báo trang trong `PAGES` ở `js/layout.js` (và thêm id vào `NAV` nếu 
 
 Với `?preview=...`, các trang dùng dữ liệu mẫu trong `js/mock.js` (thêm / sửa được, giữ trong tab cho tới khi đóng; nút "Khôi phục dữ liệu mẫu" ở `styleguide.html` đưa về ban đầu). Bỏ `?preview` thì gọi API thật.
 
+## Màn hình Sprint 3
+
+Năm trang dùng chung `css/pages/topics.css` và `js/topic-ui.js` (khối báo mốc thời gian, số chỗ, lịch sử duyệt, mô tả thu gọn). Các trang này chỉ chạy với API thật (chưa có dữ liệu xem thử).
+
+| Trang | Task | Vai trò | Chức năng |
+|---|---|---|---|
+| `topics.html` | S3.2 | Tất cả | Đề tài đã duyệt của đợt hiện tại, nhóm theo giảng viên (kiểu trang "Định hướng đề tài"); tìm kiếm có xếp hạng + tô chữ khớp; lọc theo khoa, giảng viên, còn chỗ / đã đủ, đề tài đã chọn. Sinh viên: nút **Thêm vào NV** đưa đề tài vào khung "Nguyện vọng của bạn" (bản nháp, sắp thứ tự / bỏ được), nút **Xem lại & gửi** |
+| `registration.html` | S3.2 | Sinh viên | Bước xem lại & gửi + xem kết quả (không chọn đề tài ở đây — chọn ở `topics.html`). Tab "Đăng ký nguyện vọng" hiện bản nháp dạng thẻ: đổi thứ tự, bỏ, ghi chú / đề xuất cho giảng viên ≤ 250 ký tự, báo nguyện vọng không gửi được (đề tài vừa đủ / bị từ chối), **Gửi nguyện vọng**; tab "Nguyện vọng đã đăng ký" (trạng thái, phản hồi của giảng viên, huỷ). Khoá ngoài mốc đăng ký hoặc khi đã được nhận |
+
+**Bản nháp nguyện vọng** (`GPM.prefDraft` trong `js/topic-ui.js`): lưu trên trình duyệt theo tài khoản + đợt (`localStorage`, khoá `gpm_pref_draft:<email>:<period_id>`), chỉ gửi lên backend khi bấm **Gửi nguyện vọng** (`PUT /api/registrations/me`). Bản nháp khác bản đã gửi thì Danh sách đề tài, Đăng ký nguyện vọng và Tổng quan hiện nhắc "chưa gửi". Đổi máy / trình duyệt thì bản nháp không đi theo (bản đã gửi thì có).
+| `my-topics.html` | S3.1 | Giảng viên | Đề xuất đề tài (trong mốc đề xuất), sửa / xoá đề tài chưa duyệt, "Sửa và gửi lại" khi bộ môn yêu cầu, xem lịch sử duyệt và sinh viên đã nhận |
+| `review-registrations.html` | S3.3 | Giảng viên | Nguyện vọng theo từng đề tài (nhận được ngay xếp trước, NV1 trước, ai đăng ký trước xếp trước); nguyện vọng đang chờ NV trên của sinh viên (`waiting_for_rank`) có nút Nhận mờ và ghi lý do; Nhận (hộp thoại nói rõ NV khác tự huỷ, đề tài đủ thì tự từ chối phần còn lại) / Từ chối (bắt buộc lý do) |
+| `assign.html` | PB-09 | CNBM, Giáo vụ (chỉ xem) | Sinh viên toàn trường chưa có đề tài (chương trình / lớp, tình trạng nguyện vọng), lọc theo chương trình; CNBM **Phân công** vào đề tài còn chỗ của khoa mình — chỉ sau khi hết mốc đăng ký; tự tải lại khi quay lại tab |
+| `topic-review.html` | S3.1 | Chủ nhiệm bộ môn | Tab theo trạng thái; Duyệt / Yêu cầu sửa / Từ chối (hai lựa chọn sau bắt buộc lý do); đánh dấu đề tài gửi lại sau chỉnh sửa; tỷ lệ chỗ trong đề tài của khoa đã có sinh viên, số sinh viên toàn trường chưa có đề tài |
+
 ## Theo vai trò
 
 - **Vai trò đang dùng:** người có nhiều vai trò (vd giảng viên kiêm chủ nhiệm bộ môn) chọn một vai trò ở nút "Vai trò" trên thanh trên. Menu, quyền xem trang và trang Tổng quan đổi theo vai trò đang chọn. `GPM.mountShell()` trả về người dùng với `roles = [vai trò đang dùng]`, `allRoles` = mọi vai trò.
-- **Trang Tổng quan** có khối "trọng tâm" riêng: Sinh viên – đề tài & nguyện vọng; Giảng viên – đề tài của tôi; Chủ nhiệm bộ môn – đề tài chờ duyệt; Giáo vụ – tình hình các đợt; Admin – tài khoản cần chú ý.
-- Khối của Sinh viên / Giảng viên / Chủ nhiệm bộ môn dùng dữ liệu Sprint 3. Ở chế độ xem thử hiện dữ liệu mẫu kèm nhãn "Xem trước Sprint 3"; ngoài chế độ xem thử hiện thông báo "có ở Sprint 3" cho tới khi nối API (`GPM.data.focus` trong `js/data.js`).
-- Các trang Sprint 3 đã có trong menu với nhãn "Sắp có" (`ready: false` trong `PAGES`).
+- **Trang Tổng quan** có khối "trọng tâm" riêng: Sinh viên – đề tài & nguyện vọng (đếm ngược hạn đăng ký khi chưa có đề tài); Giảng viên – đề tài của tôi và số nguyện vọng chờ duyệt; Chủ nhiệm bộ môn – đề tài chờ duyệt và số sinh viên đã có đề tài; Giáo vụ – tình hình các đợt; Admin – tài khoản cần chú ý.
+- Khối của Sinh viên / Giảng viên / Chủ nhiệm bộ môn lấy dữ liệu API Sprint 3 (`GPM.data.focus` trong `js/data.js` đổi dữ liệu về dạng trang Tổng quan vẽ). Ở chế độ xem thử vẫn dùng dữ liệu mẫu, kèm nhãn "Dữ liệu mẫu".
 
 ## API frontend đang gọi
 
@@ -89,7 +103,7 @@ Mọi lời gọi nằm trong `js/data.js`. Trong code viết `/api/...`; `GPM.a
 
 Chạy cùng backend: `uvicorn app.main:app` trong `backend/` rồi mở http://127.0.0.1:8000. Backend tự phục vụ thư mục `frontend/` nên không cần chạy server riêng.
 
-Backend đã có đủ API cho các màn hình Sprint 2:
+Backend đã có đủ API cho các màn hình Sprint 2 và Sprint 3:
 
 | Phương thức & đường dẫn | Dùng ở | Gửi | Nhận |
 |---|---|---|---|
@@ -106,6 +120,19 @@ Backend đã có đủ API cho các màn hình Sprint 2:
 | `POST /api/semesters/{id}/periods`, `PUT /api/periods/{id}` | Học kỳ | `{name, description, milestones: [...]}` | period |
 | `GET /api/semesters/{id}/archive` | Học kỳ cũ | | `{topics: [{id, title, lecturer, max_students, registered, status}], projects: [{id, topic, advisor, students[], status, final_score}]}` — gồm cả đề tài `CLOSED`; ẩn điểm với tài khoản chỉ là sinh viên |
 | `GET /api/announcements` | Tổng quan | | `[{id, source, title, body, pinned, created_at}]` — thông báo của người đang đăng nhập |
+| `GET /api/topics` | Danh sách đề tài, Đăng ký nguyện vọng | | `{period, topics: [{id, title, description, required_skills, max_students, approved_count, pending_count, is_full, lecturer: {...}, department_name, my_registration}]}` |
+| `GET /api/topics/mine` | Đề tài của tôi, Tổng quan | | như trên, mọi trạng thái, kèm `reviews[]`, `students[]` |
+| `GET /api/topics/review` | Duyệt đề tài, Tổng quan | | như trên + `stats: [{students_total, students_with_topic}]` |
+| `POST /api/topics`, `PUT /api/topics/{id}` | Đề tài của tôi | `{title, description, required_skills, max_students}` | topic |
+| `DELETE /api/topics/{id}` | Đề tài của tôi | | 204 |
+| `POST /api/topics/{id}/review` | Duyệt đề tài | `{decision, note}` | topic (kèm `reviews[]`) |
+| `GET /api/registrations/me` | Đăng ký nguyện vọng, Tổng quan | | `{period, registrations[], accepted, can_edit, blocked_reason}` |
+| `PUT /api/registrations/me` | Đăng ký nguyện vọng | `{preferences: [{topic_id, message}]}` | như GET |
+| `POST /api/registrations/{id}/cancel` | Đăng ký nguyện vọng | | như GET |
+| `GET /api/registrations/incoming` | Duyệt đăng ký | | `{period, topics: [{id, title, max_students, approved_count, is_full, registrations[]}]}` |
+| `POST /api/registrations/{id}/decision` | Duyệt đăng ký | `{decision, note}` | như GET incoming |
+
+`period` = `{id, name, semester_name, proposal, registration}`; mỗi mốc `{start_at, end_at, state: upcoming | open | closed}` hoặc `null`. Chi tiết quy tắc xem `backend/README.md`.
 
 Trang Hồ sơ chỉ hiện mã số khi `/auth/me` có trả `user_code` (hiện chưa trả nên dòng này ẩn).
 

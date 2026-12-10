@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Đề tài của tôi · Quản lý Đồ án</title>
+    <link rel="stylesheet" href="css/main.css?v=20261210s3">
+    <link rel="stylesheet" href="css/pages/topics.css?v=20261210s3">
+</head>
+<body>
+    <!-- S3.1 Giảng viên đề xuất đề tài theo học kỳ, sửa và gửi lại khi bộ môn yêu cầu -->
+    <main class="app-main">
+        <div class="page page-narrow">
+            <header class="page-header">
+                <div>
+                    <h1>Đề tài của tôi</h1>
+                    <p id="subtitle">Đề xuất đề tài cho đợt đồ án hiện tại. Đề tài được Chủ nhiệm bộ môn duyệt thì sinh viên mới thấy và đăng ký được.</p>
+                    <div class="props" id="props"></div>
+                </div>
+                <button type="button" class="btn" id="create-btn" hidden><svg data-icon="plus"></svg>Đề xuất đề tài</button>
+            </header>
+            <div id="window"></div>
+            <div id="list" class="stack" aria-live="polite"></div>
+        </div>
+    </main>
+
+    <script src="js/icons.js?v=20261210s3"></script>
+    <script src="js/ui.js?v=20261210s3"></script>
+    <script src="js/session.js?v=20261210s3"></script>
+    <script src="js/mock.js?v=20261210s3"></script>
+    <script src="js/data.js?v=20261210s3"></script>
+    <script src="js/layout.js?v=20261210s3"></script>
+    <script src="js/topic-ui.js?v=20261210s3"></script>
+    <script src="js/pages/my-topics.js?v=20261210s3"></script>
+</body>
+</html>

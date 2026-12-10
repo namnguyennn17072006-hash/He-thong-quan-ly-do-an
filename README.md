@@ -8,6 +8,7 @@
 - [`frontend/`](frontend/README.md) — Giao diện HTML/CSS/JS thuần, không cần bước build.
 - [`database/`](database/docs/ERD.md) — Docker Compose (MySQL 8.4 + Adminer), script khởi tạo schema/seed và tài liệu ERD.
 - [`docs/`](docs/product_backlog.md) — Đặc tả yêu cầu và Product Backlog.
+  - Sprint 3: [báo cáo công việc](docs/sprint3_bao_cao_cong_viec.md) · [luồng hoạt động & kiểm thử](docs/sprint3_luong_hoat_dong_va_kiem_thu.md)
 
 ## Chạy hệ thống local
 
@@ -100,14 +101,29 @@ cd backend
 
 ## Tài khoản demo
 
-Dữ liệu mẫu trong `database/db/init/03-seed-demo.sql` dùng chung mật khẩu **`Password@123`** (chỉ dùng cho môi trường dev/local):
+Dữ liệu mẫu trong `database/db/init/03-seed-demo.sql` dùng chung mật khẩu **`Password@123`** (chỉ dùng cho môi trường dev/local).
+
+Quy ước email: giảng viên `<tên>.<chữ cái đầu họ + tên đệm>@demo.edu.vn` (vd `duc.tv`); sinh viên thêm 6 số cuối MSSV, đuôi `@sis.demo.edu.vn` (vd `duc.nm224012`). Đề tài của đợt hiện tại lấy theo trang "Định hướng đề tài" của 7 giảng viên.
 
 | Email | Vai trò | Ghi chú |
 |---|---|---|
 | `admin@demo.edu.vn` | `ADMIN` | Quản trị hệ thống |
 | `ha.nguyen@demo.edu.vn` | `ACADEMIC_STAFF` | Giáo vụ khoa |
-| `an.tran@demo.edu.vn` | `LECTURER`, `HEAD_OF_DEPT` | Giảng viên kiêm Chủ nhiệm bộ môn |
-| `binh.le@demo.edu.vn` | `LECTURER` | Giảng viên |
-| `sv01@sis.demo.edu.vn` | `STUDENT` | Sinh viên |
-| `sv07@sis.demo.edu.vn` | `STUDENT` | Bắt buộc đổi mật khẩu lần đầu |
-| `sv08@sis.demo.edu.vn` | `STUDENT` | Đang bị khóa tạm thời 15 phút |
+| `duc.tv@demo.edu.vn` | `LECTURER`, `HEAD_OF_DEPT` | Trần Vĩnh Đức — Chủ nhiệm bộ môn Khoa Khoa học Máy tính |
+| `ngoc.tn@demo.edu.vn` | `LECTURER`, `HEAD_OF_DEPT` | Trần Nguyên Ngọc — Chủ nhiệm bộ môn Khoa Kỹ thuật Máy tính |
+| `thanh.nt@demo.edu.vn` | `LECTURER` | Nguyễn Tiến Thành (KHMT) — có nguyện vọng chờ duyệt |
+| `oanh.nt@demo.edu.vn` | `LECTURER` | Nguyễn Thị Oanh (KHMT) — có đề tài bị yêu cầu chỉnh sửa và bị từ chối |
+| `trung.tt@demo.edu.vn` | `LECTURER` | Trịnh Thành Trung (KHMT) — có đề tài chờ duyệt |
+| `lan.nth@demo.edu.vn`, `vui.lb@demo.edu.vn` | `LECTURER` | Khoa Kỹ thuật Máy tính |
+| `quan.lm234906@sis.demo.edu.vn` | `STUDENT` | Chưa đăng ký nguyện vọng nào (demo đăng ký từ đầu) |
+| `nam.lh224388@sis.demo.edu.vn` | `STUDENT` | Đang chờ duyệt NV1 + NV2 |
+| `uyen.mp235218@sis.demo.edu.vn` | `STUDENT` | Đã được nhận vào đề tài |
+| `duc.nm224012@sis.demo.edu.vn` | `STUDENT` | Nhóm đồ án đã có tiến độ, lịch bảo vệ, điểm (dữ liệu Sprint 4–5) |
+| `thao.dp225036@sis.demo.edu.vn` | `STUDENT` | Bắt buộc đổi mật khẩu lần đầu |
+| `kien.hv225172@sis.demo.edu.vn` | `STUDENT` | Đang bị khóa tạm thời 15 phút |
+
+### Mốc thời gian của đợt hiện tại (HK 2026.1)
+
+- Đề xuất đề tài: 23/11 – 05/12/2026 (đã đóng) · Đăng ký đề tài: **06/12 – 20/12/2026 (đang mở)**.
+- Sprint 2 không cho hai mốc chồng nhau, nên giảng viên chỉ tạo đề tài **mới** trong mốc đề xuất (đề tài bị yêu cầu chỉnh sửa vẫn sửa được tới hết mốc đăng ký). Muốn demo tạo đề tài mới: đăng nhập giáo vụ, vào **Học kỳ & đợt đồ án**, dời mốc đề xuất sang ngày hiện tại (và mốc đăng ký ra sau).
+- Sau khi demo, đưa dữ liệu về ban đầu: `docker compose down -v && docker compose up -d --build`.
