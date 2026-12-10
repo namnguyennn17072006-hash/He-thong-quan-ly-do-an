@@ -52,7 +52,7 @@ sequenceDiagram
       end
       UI->>UI: showError(message)
     else Đúng mật khẩu nhưng status != ACTIVE
-      AS-->>AC: 403 Tài khoản đã bị vô hiệu hóa
+      AS-->>AC: 403 Tài khoản bị vô hiệu hóa — liên hệ Giáo vụ hoặc Admin
       AC-->>UI: 403 Forbidden
       UI->>UI: showError(message)
     else Đúng mật khẩu và ACTIVE

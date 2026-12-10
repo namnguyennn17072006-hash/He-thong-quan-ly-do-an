@@ -18,9 +18,11 @@ classDiagram
     +status: TopicStatus
     +created_at: datetime
     +updated_at: datetime
+    +isDraft() bool
     +isApproved() bool
     +isEditableByLecturer() bool
     +isDeletableByLecturer() bool
+    +canShrinkMaxStudents(newMax: int, approvedCount: int) bool
     +hasAvailableSlots(approvedCount: int) bool
   }
 
@@ -113,8 +115,10 @@ classDiagram
 classDiagram
   class MyTopicsPage {
     <<UI>>
+    +saveDraft(form: TopicSaveRequest) void
     +submitTopic(form: TopicSaveRequest) void
     +submitRevision(topicId: bigint, form: TopicSaveRequest) void
+    +deleteTopic(topicId: bigint) void
     +renderTopics(topics: list~TopicItemOut~) void
     +showError(message: string) void
   }
@@ -294,3 +298,4 @@ classDiagram
 2. **Bản nháp nguyện vọng trên trình duyệt (`TopicsCatalogPage` / `topic-ui.js`):** Trước khi sinh viên bấm gửi (`PUT /api/registrations/me`), danh sách NV1–NV3 được lưu tạm ở `localStorage` phía trình duyệt để tránh giảng viên nhìn thấy các lựa chọn chưa hoàn tất.
 3. **Phạm vi khoa khi sinh viên đăng ký vs. CNBM phân công (PB-09):** Sinh viên được chọn đề tài thuộc bất kỳ khoa nào; sau khi hết mốc đăng ký, mọi CNBM đều nhìn thấy toàn bộ sinh viên toàn trường chưa có đề tài nhưng chỉ phân công được vào đề tài đã duyệt và còn chỗ **của khoa mình** (không cần giảng viên đồng ý).
 4. **Giới hạn khóa dòng trong môi trường kiểm thử:** Khi chạy MySQL thật, `findByIdForUpdate` / `findByStudentPeriodForUpdate` dùng `SELECT ... FOR UPDATE`; khi chạy unit test trên SQLite in-memory, mệnh đề `FOR UPDATE` được bỏ qua.
+5. **Trạng thái Nháp (`DRAFT`) và `REVISION_REQUIRED` theo `PB-04`/`PB-05`:** Theo thống nhất mới của nhóm, vòng đời đề tài bổ sung trạng thái `DRAFT` (cho phép giảng viên lưu nháp trước khi gửi duyệt) và dùng tên trạng thái `REVISION_REQUIRED` (thay cho `REVISION_REQUESTED`), đồng thời áp dụng ràng buộc không xóa hoặc giảm `max_students` thấp hơn số SV đã được duyệt khi đề tài đã `APPROVED`. Khi triển khai đồng bộ với DB, cần cập nhật lại ENUM `topics.status` và `topic_reviews.decision` trong `01-schema.sql` cùng `topics.py` (hiện đang dùng `REVISION_REQUESTED` và tạo mới đi thẳng vào `PENDING_APPROVAL`).

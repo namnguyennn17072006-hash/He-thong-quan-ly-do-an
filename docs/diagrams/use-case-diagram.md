@@ -6,7 +6,7 @@
 |---|---|---|
 | Sinh viên | `STUDENT` | Đăng ký nguyện vọng đề tài, thực hiện task, nộp báo cáo tiến độ, đặt lịch họp, xem lịch bảo vệ, xem điểm |
 | Giảng viên | `LECTURER` | Đề xuất đề tài, duyệt nguyện vọng sinh viên, giao task, duyệt báo cáo, mở slot họp, chấm điểm (theo ngữ cảnh: GV hướng dẫn / phản biện / thành viên hội đồng) |
-| Chủ nhiệm bộ môn | `HEAD_OF_DEPT` | Duyệt đề tài, xem nguyện vọng đăng ký, chốt hội đồng, duyệt điểm bảo vệ |
+| Chủ nhiệm bộ môn | `HEAD_OF_DEPT` | Duyệt đề tài, xem nguyện vọng đăng ký, phân công sinh viên chưa có đề tài (sau mốc ĐK), chốt hội đồng, duyệt điểm bảo vệ, xem thống kê |
 | Giáo vụ Khoa | `ACADEMIC_STAFF` | Quản lý học kỳ/đợt đồ án, lập hội đồng, xếp phòng, lên lịch bảo vệ, cấu hình barem, điều chỉnh điểm bảo vệ |
 | System Admin | `ADMIN` | Cấp tài khoản, import người dùng, phân quyền |
 | Dịch vụ Email, Google Meet / Teams | (hệ thống ngoài) | Gửi mật khẩu mặc định; tạo link họp trực tuyến |
@@ -70,6 +70,8 @@ flowchart LR
   GVU["👤 Giáo vụ Khoa"]:::actor
   SV["👤 Sinh viên"]:::actor
   GV["👤 Giảng viên"]:::actor
+  CNBM["👤 Chủ nhiệm<br/>bộ môn"]:::actor
+  ADM["👤 System Admin"]:::actor
   subgraph SYS["Hệ thống quản lý đồ án — Học kỳ và đợt đồ án"]
     B1(["B1. Quản lý học kỳ và đợt đồ án"]):::uc
     B2(["B2. Thiết lập mốc thời gian của đợt"]):::uc
@@ -79,13 +81,16 @@ flowchart LR
   GVU --- B2
   SV --- B3
   GV --- B3
+  CNBM --- B3
+  GVU --- B3
+  ADM --- B3
   classDef actor fill:#FFF3E0,stroke:#EF6C00,color:#000
   classDef ext fill:#ECEFF1,stroke:#546E7A,stroke-dasharray: 4 3,color:#000
   classDef uc fill:#E3F2FD,stroke:#1E88E5,color:#000
   classDef sub fill:#FFFFFF,stroke:#90A4AE,stroke-dasharray: 3 3,color:#000
 ```
 
-### 2.3 Đề tài và đăng ký (EP2)
+### 2.3 Đề tài và đăng ký (EP2 & PB-09)
 
 ```mermaid
 flowchart LR
@@ -95,8 +100,9 @@ flowchart LR
   GVU["👤 Giáo vụ Khoa"]:::actor
   ADM["👤 System Admin"]:::actor
   subgraph SYS["Hệ thống quản lý đồ án — Đề tài và đăng ký"]
-    C1(["C1. Tạo, sửa, xóa đề tài"]):::uc
-    C1_i1(["Gửi bộ môn duyệt (trạng thái Chờ bộ môn duyệt)"]):::sub
+    C1a(["C1a. Tạo, sửa đề tài (Nháp / Cần chỉnh sửa)"]):::uc
+    C1_x1(["Gửi bộ môn duyệt (Chờ bộ môn duyệt)"]):::sub
+    C1b(["C1b. Xóa đề tài chưa duyệt"]):::uc
     C2(["C2. Duyệt đề tài"]):::uc
     C2_x1(["Từ chối (bắt buộc lý do)"]):::sub
     C2_x2(["Yêu cầu sửa (bắt buộc lý do)"]):::sub
@@ -104,14 +110,18 @@ flowchart LR
     C4(["C4. Đăng ký đề tài theo nguyện vọng 1–3"]):::uc
     C4_i1(["Kiểm tra trong mốc đăng ký, 1–3 NV không trùng, đề tài đã duyệt và còn chỗ"]):::sub
     C5(["C5. Hủy nguyện vọng đăng ký"]):::uc
-    C6(["C6. Duyệt nguyện vọng của sinh viên"]):::uc
+    C6a(["C6a. Chấp nhận nguyện vọng của sinh viên"]):::uc
     C6_i1(["Kiểm tra còn chỗ và NV trên đã xét xong (trong mốc ĐK)"]):::sub
     C6_i2(["Tạo đồ án, thêm SV vào nhóm và tự hủy NV khác"]):::sub
-    C6_x1(["Từ chối (bắt buộc lý do)"]):::sub
-    C7(["C7. Xem nguyện vọng đăng ký"]):::uc
+    C6b(["C6b. Từ chối nguyện vọng của sinh viên"]):::uc
+    C6_i3(["Bắt buộc nhập lý do từ chối"]):::sub
+    C7(["C7. Xem nguyện vọng đăng ký và danh sách chưa có đề tài"]):::uc
+    C8(["C8. Phân công sinh viên chưa có đề tài (sau mốc ĐK)"]):::uc
+    C8_i1(["Kiểm tra hết mốc ĐK, đề tài của khoa còn chỗ và thêm SV vào nhóm"]):::sub
   end
-  GV --- C1
-  C1 -.->|"«include»"| C1_i1
+  GV --- C1a
+  C1_x1 -.->|"«extend»"| C1a
+  GV --- C1b
   CNBM --- C2
   C2_x1 -.->|"«extend»"| C2
   C2_x2 -.->|"«extend»"| C2
@@ -123,12 +133,15 @@ flowchart LR
   SV --- C4
   C4 -.->|"«include»"| C4_i1
   SV --- C5
-  GV --- C6
-  C6 -.->|"«include»"| C6_i1
-  C6 -.->|"«include»"| C6_i2
-  C6_x1 -.->|"«extend»"| C6
+  GV --- C6a
+  C6a -.->|"«include»"| C6_i1
+  C6a -.->|"«include»"| C6_i2
+  GV --- C6b
+  C6b -.->|"«include»"| C6_i3
   GVU --- C7
   CNBM --- C7
+  CNBM --- C8
+  C8 -.->|"«include»"| C8_i1
   classDef actor fill:#FFF3E0,stroke:#EF6C00,color:#000
   classDef ext fill:#ECEFF1,stroke:#546E7A,stroke-dasharray: 4 3,color:#000
   classDef uc fill:#E3F2FD,stroke:#1E88E5,color:#000
@@ -150,8 +163,8 @@ flowchart LR
     D3(["D3. Xem mốc tiến độ và task"]):::uc
     D4(["D4. Cập nhật trạng thái task"]):::uc
     D5(["D5. Nộp báo cáo tiến độ theo mốc"]):::uc
-    D5_i1(["Đính kèm file PDF/DOCX tối đa 20MB"]):::sub
-    D5_x1(["Đính kèm link GitHub/Figma"]):::sub
+    D5_x1(["Đính kèm file PDF/DOCX tối đa 20MB"]):::sub
+    D5_x2(["Đính kèm link GitHub/Figma"]):::sub
     D6(["D6. Xem báo cáo tiến độ"]):::uc
     D7(["D7. Nhận xét, duyệt hoặc yêu cầu sửa báo cáo"]):::uc
   end
@@ -159,12 +172,13 @@ flowchart LR
   GV --- D2
   D2 -.->|"«include»"| D2_i1
   SV --- D3
+  GV --- D3
   GVU --- D3
   CNBM --- D3
   SV --- D4
   SV --- D5
-  D5 -.->|"«include»"| D5_i1
   D5_x1 -.->|"«extend»"| D5
+  D5_x2 -.->|"«extend»"| D5
   GV --- D6
   GVU --- D6
   CNBM --- D6
@@ -234,6 +248,7 @@ flowchart LR
   SV --- F5
   GV --- F5
   CNBM --- F5
+  GVU --- F5
   classDef actor fill:#FFF3E0,stroke:#EF6C00,color:#000
   classDef ext fill:#ECEFF1,stroke:#546E7A,stroke-dasharray: 4 3,color:#000
   classDef uc fill:#E3F2FD,stroke:#1E88E5,color:#000
@@ -273,11 +288,35 @@ flowchart LR
   classDef sub fill:#FFFFFF,stroke:#90A4AE,stroke-dasharray: 3 3,color:#000
 ```
 
+### 2.8 Tổng quan và Thống kê (PB-10)
+
+```mermaid
+flowchart LR
+  SV["👤 Sinh viên"]:::actor
+  GV["👤 Giảng viên"]:::actor
+  CNBM["👤 Chủ nhiệm<br/>bộ môn"]:::actor
+  GVU["👤 Giáo vụ Khoa"]:::actor
+  ADM["👤 System Admin"]:::actor
+  subgraph SYS["Hệ thống quản lý đồ án — Tổng quan và Thống kê"]
+    H1(["H1. Xem Dashboard tổng quan và KPI theo vai trò"]):::uc
+    H2(["H2. Xem thống kê đề tài, đăng ký và phân bố điểm"]):::uc
+  end
+  SV --- H1
+  GV --- H1
+  CNBM --- H1
+  GVU --- H1
+  ADM --- H1
+  CNBM --- H2
+  GVU --- H2
+  classDef actor fill:#FFF3E0,stroke:#EF6C00,color:#000
+  classDef uc fill:#E3F2FD,stroke:#1E88E5,color:#000
+```
+
 ## 3. Bảng truy vết: Use Case ↔ Quyền ↔ Bảng dữ liệu
 
 | ID | Use case | Actor | Quyền (resource: thao tác) | Bảng/cột DB | Ghi chú |
 |---|---|---|---|---|---|
-| A1 | Đăng nhập | Mọi vai trò | Xác thực tài khoản | `users` (`failed_login_count`, `locked_until`, `must_change_password`, `last_login_at`), `user_roles`, `roles` | Khóa tạm 15 phút sau 3 lần sai, cấp JWT |
+| A1 | Đăng nhập | Mọi vai trò | Xác thực tài khoản | `users` (`failed_login_count`, `locked_until`, `must_change_password`, `last_login_at`), `user_roles`, `roles` | Khóa tạm 15 phút sau 3 lần sai, cấp Access JWT |
 | A2 | Xem và cập nhật hồ sơ cá nhân | Mọi vai trò | `PROFILE`: R,U (Admin: C,R,U,D) | `users`, `student_profiles`, `lecturer_profiles` |  |
 | A3 | Xem danh sách người dùng | GV, Giáo vụ, CNBM, Admin | `USER_LIST`: R | `users`, `user_roles`, hồ sơ SV/GV |  |
 | A4 | Quản lý tài khoản (tạo, sửa, khóa, xóa) | Admin | `USER_LIST`: C,R,U,D | `users` (`status`), hồ sơ SV/GV |  |
@@ -286,21 +325,24 @@ flowchart LR
 | A7 | Xem thông báo | Mọi vai trò | Thông báo cá nhân | `notifications` (`is_read`, `ref_type`, `ref_id`) | Mọi use case có thông báo đều ghi vào bảng này |
 | B1 | Quản lý học kỳ và đợt đồ án | Giáo vụ | `ACADEMIC_STAFF` | `semesters` (`is_current`), `thesis_periods` |  |
 | B2 | Thiết lập mốc thời gian của đợt | Giáo vụ | `ACADEMIC_STAFF` | `period_milestones` |  |
-| B3 | Xem học kỳ, mốc thời gian, đề tài/đồ án các học kỳ | SV, GV | `TOPIC_CATALOG`: R | `semesters`, `thesis_periods`, `period_milestones`, `topics`, `thesis_projects` |  |
-| C1 | Tạo, sửa, xóa đề tài | GV | `TOPIC_CATALOG`: C,R,U,D | `topics` (`status = PENDING_APPROVAL`) |  |
+| B3 | Xem học kỳ, mốc thời gian, đề tài/đồ án các học kỳ | SV, GV, CNBM, Giáo vụ, Admin | `TOPIC_CATALOG`: R | `semesters`, `thesis_periods`, `period_milestones`, `topics`, `thesis_projects` |  |
+| C1a | Tạo, sửa đề tài (Nháp / Cần chỉnh sửa) | GV | `TOPIC_CATALOG`: C,R,U | `topics` (`status = DRAFT / PENDING_APPROVAL / REVISION_REQUIRED`) | Chặn giảm `max_students < approved_count` khi đã `APPROVED` |
+| C1b | Xóa đề tài chưa duyệt | GV | `TOPIC_CATALOG`: D | `topics`, `topic_reviews` | Chỉ xóa khi ở `DRAFT` / `REVISION_REQUIRED` / chưa có SV đăng ký |
 | C2 | Duyệt đề tài | CNBM | `TOPIC_CATALOG`: R,A | `topic_reviews` (`decision`, `note`), `topics.status` | CHECK `chk_topic_reviews_note` |
 | C3 | Xem danh mục đề tài | SV, GV, Giáo vụ, CNBM, Admin | `TOPIC_CATALOG`: R | `topics`, `v_topic_availability` |  |
 | C4 | Đăng ký đề tài theo nguyện vọng 1–3 | SV | `TOPIC_REGISTRATION`: C | `topic_registrations` (`preference_rank` 1–3, `status = PENDING`) | Trigger `trg_topic_reg_bi`, CHECK `chk_reg_rank`, UNIQUE `uq_reg_student_pending_rank`, `uq_reg_student_pending_topic` |
 | C5 | Hủy nguyện vọng đăng ký | SV | `TOPIC_REGISTRATION`: U,D | `topic_registrations` (`status = CANCELLED`, `decision_note`) |  |
-| C6 | Duyệt nguyện vọng của sinh viên | GV | `TOPIC_REGISTRATION`: R,A | `topic_registrations`, `thesis_projects`, `thesis_project_members` | Trigger `trg_topic_reg_bu`; kiểm tra NV trên (trong mốc ĐK), tự hủy NV khác của SV, tự từ chối NV chờ nếu đề tài vừa đủ |
-| C7 | Xem nguyện vọng đăng ký | Giáo vụ, CNBM | `TOPIC_REGISTRATION`: R | `topic_registrations` |  |
+| C6a | Chấp nhận nguyện vọng của sinh viên | GV | `TOPIC_REGISTRATION`: R,A | `topic_registrations`, `thesis_projects`, `thesis_project_members` | Trigger `trg_topic_reg_bu`; kiểm tra NV trên (trong mốc ĐK), tự hủy NV khác của SV, tự từ chối NV chờ nếu đề tài vừa đủ |
+| C6b | Từ chối nguyện vọng của sinh viên | GV | `TOPIC_REGISTRATION`: R,A | `topic_registrations` (`status = REJECTED`, `decision_note`, `decided_by`) | Bắt buộc nhập lý do từ chối |
+| C7 | Xem nguyện vọng đăng ký và danh sách chưa có đề tài | Giáo vụ, CNBM | `TOPIC_REGISTRATION`: R | `topic_registrations`, `thesis_project_members` |  |
+| C8 | Phân công sinh viên chưa có đề tài (sau mốc ĐK) | CNBM | `TOPIC_REGISTRATION`: A (phân công sau mốc ĐK) | `topic_registrations`, `thesis_projects`, `thesis_project_members`, `notifications` | CNBM xếp SV toàn trường chưa có đề tài vào đề tài còn chỗ của khoa mình |
 | D1 | Tạo mốc tiến độ theo tuần/tháng | GV | `PROJECT_MILESTONE`: C,U,D | `project_milestones` (`milestone_type`, `due_date`) | Hỗ trợ theo dõi tuần/tháng |
 | D2 | Giao và quản lý task | GV | `PROJECT_MILESTONE`: C,U,D | `tasks`, `notifications` |  |
-| D3 | Xem mốc tiến độ và task | SV, Giáo vụ, CNBM | `PROJECT_MILESTONE`: R | `project_milestones`, `tasks` |  |
-| D4 | Cập nhật trạng thái task | SV | `STUDENT` (task được giao) | `tasks` (`status`, `completed_at`) |  |
-| D5 | Nộp báo cáo tiến độ theo mốc | SV | `PROGRESS_REPORT`: C,R,U | `progress_reports`, `report_attachments` | CHECK `chk_attachment_shape` |
+| D3 | Xem mốc tiến độ và task | SV, GV, Giáo vụ, CNBM | `PROJECT_MILESTONE`: R | `project_milestones`, `tasks` |  |
+| D4 | Cập nhật trạng thái task | SV | `PROJECT_MILESTONE`: U (đề xuất bổ sung cho SV) | `tasks` (`status`, `completed_at`) |  |
+| D5 | Nộp báo cáo tiến độ theo mốc | SV | `PROGRESS_REPORT`: C,R,U | `progress_reports`, `report_attachments` | CHECK `chk_attachment_shape`; đính kèm file và/hoặc link là mở rộng |
 | D6 | Xem báo cáo tiến độ | GV, Giáo vụ, CNBM | `PROGRESS_REPORT`: R | `progress_reports`, `report_attachments` |  |
-| D7 | Nhận xét, duyệt hoặc yêu cầu sửa báo cáo | GV | `LECTURER` (duyệt báo cáo) | `progress_reports` (`status`, `feedback`, `reviewed_by`, `reviewed_at`) | CHECK `chk_reports_reviewed` |
+| D7 | Nhận xét, duyệt hoặc yêu cầu sửa báo cáo | GV | `PROGRESS_REPORT`: R (đề xuất bổ sung quyền A/U cho GV) | `progress_reports` (`status`, `feedback`, `reviewed_by`, `reviewed_at`) | CHECK `chk_reports_reviewed` |
 | E1 | Tạo slot lịch họp | GV | `MEETING_SLOT`: C (Tạo slot) | `meeting_slots` (`mode`, `meeting_link`, `room_id`), `rooms` |  |
 | E2 | Xem lịch họp (Calendar) | SV, GV | `MEETING_SLOT`: R | `meeting_slots` |  |
 | E3 | Đăng ký slot họp | SV | `MEETING_SLOT`: C (Đăng ký) | `meeting_slots` (`status = BOOKED`, `project_id`, `booked_by`, `booked_at`), `notifications` |  |
@@ -309,11 +351,13 @@ flowchart LR
 | F2 | Lập hội đồng, xếp phòng và giờ | Giáo vụ | `DEFENSE_COUNCIL`: C,U,D | `defense_councils` (`status = DRAFT`), `rooms` |  |
 | F3 | Phân công Chủ tịch, Thư ký, ủy viên và GV phản biện | Giáo vụ | `DEFENSE_COUNCIL`: C,U,D | `council_members`, `defense_sessions` | Trigger `trg_council_members_bi`, `trg_defense_sessions_bi` |
 | F4 | Chốt hội đồng | CNBM | `DEFENSE_COUNCIL`: R,A | `defense_councils` (`status = APPROVED`, `approved_by`, `approved_at`), `notifications` |  |
-| F5 | Xem thông tin và lịch bảo vệ | SV, GV, CNBM | `DEFENSE_COUNCIL`: R | `defense_sessions`, `defense_councils`, `council_members`, `rooms` | Đếm ngược, sơ đồ phòng (`rooms.layout_image_url`) |
+| F5 | Xem thông tin và lịch bảo vệ | SV, GV, CNBM, Giáo vụ | `DEFENSE_COUNCIL`: R | `defense_sessions`, `defense_councils`, `council_members`, `rooms` | Đếm ngược, sơ đồ phòng (`rooms.layout_image_url`) |
 | G1 | Cấu hình barem chấm điểm | Giáo vụ | `ACADEMIC_STAFF` | `grade_rubrics` (`weight`), `rubric_criteria` |  |
 | G2 | Chấm điểm và nhận xét theo vai trò | GV | `PROCESS_GRADE`, `DEFENSE_GRADE`: C,R,U | `grades`, `grade_details` | Hướng dẫn / Phản biện / Hội đồng |
 | G3 | Điều chỉnh điểm bảo vệ | Giáo vụ | `DEFENSE_GRADE`: R,U | `grades` |  |
 | G4 | Duyệt điểm bảo vệ | CNBM | `DEFENSE_GRADE`: R,A | `grades` (`status = APPROVED`, `approved_by`) |  |
 | G5 | Xem điểm và điểm tổng kết | SV, GV, Giáo vụ, CNBM | `PROCESS_GRADE`, `DEFENSE_GRADE`: R | `grades`, `v_student_final_scores` |  |
+| H1 | Xem Dashboard tổng quan và KPI theo vai trò | Mọi vai trò | Theo vai trò đăng nhập | `topics`, `topic_registrations`, `thesis_projects`, `period_milestones`, `notifications` |  |
+| H2 | Xem thống kê đề tài, đăng ký và phân bố điểm | CNBM, Giáo vụ | `TOPIC_CATALOG`, `DEFENSE_GRADE`: R | `v_topic_availability`, `v_student_final_scores`, `thesis_project_members` |  |
 
-Tổng cộng **38 use case** trong 7 nhóm.
+Tổng cộng **43 use case** trong 8 nhóm.
