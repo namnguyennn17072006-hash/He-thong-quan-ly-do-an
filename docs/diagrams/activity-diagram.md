@@ -98,35 +98,30 @@ flowchart TD
 
 ## AD3. Tạo, sửa, xóa và duyệt đề tài (Use case C1a, C1b, C2)
 
-Giảng viên tạo đề tài (có thể lưu nháp `DRAFT` hoặc gửi duyệt `PENDING_APPROVAL`), Chủ nhiệm bộ môn duyệt, yêu cầu sửa (`REVISION_REQUIRED`) hoặc từ chối (`REJECTED`); kiểm soát ràng buộc sửa/xóa khi đề tài đã công khai và có sinh viên đăng ký (US2.1, US2.2, PB-04, PB-05).
+Giảng viên tạo đề tài và gửi bộ môn duyệt (`PENDING_APPROVAL`, không có bước lưu nháp), Chủ nhiệm bộ môn cùng khoa duyệt (`APPROVED`), yêu cầu sửa (`REVISION_REQUESTED`) hoặc từ chối (`REJECTED`); GV chỉ sửa được đề tài đang chờ duyệt / cần chỉnh sửa và chỉ xóa được đề tài chưa duyệt, chưa có SV đăng ký (US2.1, US2.2).
 
 ```mermaid
 flowchart TD
-  S(["Bắt đầu"]):::term --> A["GV nhập form: tên (Việt/Anh), mô tả,<br/>kỹ năng, số SV tối đa"]:::gv
-  A --> B{"Dữ liệu hợp lệ?<br/>max_students ≥ 1"}:::dec
+  S(["Bắt đầu"]):::term --> P0{"Đang trong mốc<br/>TOPIC_PROPOSAL?"}:::dec
+  P0 -->|"Không"| P0_ERR["Chặn: ngoài thời gian đề xuất đề tài"]:::sys
+  P0_ERR --> Z(["Kết thúc"]):::term
+  P0 -->|"Có"| A["GV nhập form: tên, mô tả,<br/>kỹ năng, số SV tối đa"]:::gv
+  A --> B{"Dữ liệu hợp lệ?<br/>1 ≤ max_students ≤ 5"}:::dec
   B -->|"Không"| A
-  B -->|"Có"| ACT{"GV chọn thao tác?"}:::dec
-  ACT -->|"Lưu nháp"| D_SAVE["Lưu topics<br/>status = DRAFT"]:::sys
-  D_SAVE --> EDIT_CHK{"GV sửa hay xóa<br/>đề tài sau đó?"}:::dec
-  EDIT_CHK -->|"Sửa / Gửi duyệt"| ACT
-  EDIT_CHK -->|"Xóa đề tài"| DEL_OK{"Trạng thái thuộc DRAFT / REVISION_REQUIRED<br/>và chưa có SV đăng ký?"}:::dec
+  B -->|"Có"| C["Lưu topics<br/>status = PENDING_APPROVAL"]:::sys
+  C --> D["Thông báo CNBM cùng khoa có đề tài chờ duyệt"]:::sys
+  D --> EDIT_CHK{"GV sửa / xóa<br/>trước khi CNBM duyệt?"}:::dec
+  EDIT_CHK -->|"Sửa"| A
+  EDIT_CHK -->|"Xóa đề tài"| DEL_OK{"Trạng thái thuộc PENDING_APPROVAL /<br/>REVISION_REQUESTED / REJECTED<br/>và chưa có SV đăng ký?"}:::dec
   DEL_OK -->|"Có"| DEL_DO["Xóa topics và topic_reviews"]:::sys
-  DEL_DO --> Z(["Kết thúc"]):::term
+  DEL_DO --> Z
   DEL_OK -->|"Không"| DEL_ERR["Chặn xóa: đề tài đã duyệt<br/>hoặc đã có SV đăng ký"]:::sys
   DEL_ERR --> Z
-  ACT -->|"Gửi bộ môn duyệt"| C["Lưu topics<br/>status = PENDING_APPROVAL"]:::sys
-  C --> D["Thông báo CNBM có đề tài chờ duyệt"]:::sys
-  D --> E["CNBM xem xét đề tài"]:::cnbm
+  EDIT_CHK -->|"Không"| E["CNBM xem xét đề tài"]:::cnbm
   E --> F{"Quyết định"}:::dec
   F -->|"Chấp nhận"| G["Ghi topic_reviews = APPROVED<br/>topics.status = APPROVED"]:::sys
-  G --> H["Đề tài hiển thị công khai cho SV<br/>v_topic_availability"]:::sys
-  H --> UPD_APP{"GV cập nhật số SV<br/>sau khi đã duyệt?"}:::dec
-  UPD_APP -->|"Không"| Z
-  UPD_APP -->|"Có"| MAX_CHK{"new max_students ≥<br/>approved_count?"}:::dec
-  MAX_CHK -->|"Không"| MAX_ERR["Chặn giảm dưới số SV đã duyệt"]:::sys
-  MAX_ERR --> Z
-  MAX_CHK -->|"Có"| MAX_OK["Cập nhật topics.max_students"]:::sys
-  MAX_OK --> Z
+  G --> H["Đề tài hiển thị công khai cho SV<br/>v_topic_availability<br/>(GV không sửa / xóa được nữa)"]:::sys
+  H --> Z
   F -->|"Từ chối"| I["CNBM nhập lý do từ chối"]:::cnbm
   I --> I2{"Có lý do?"}:::dec
   I2 -->|"Không"| I
@@ -136,8 +131,9 @@ flowchart TD
   F -->|"Yêu cầu sửa"| J["CNBM nhập nội dung cần sửa"]:::cnbm
   J --> J2{"Có nội dung?"}:::dec
   J2 -->|"Không"| J
-  J2 -->|"Có"| N["Ghi topic_reviews = REVISION_REQUIRED + note<br/>topics.status = REVISION_REQUIRED"]:::sys
-  N --> N2["GV sửa đề tài và gửi lại"]:::gv
+  J2 -->|"Có"| N["Ghi topic_reviews = REVISION_REQUESTED + note<br/>topics.status = REVISION_REQUESTED"]:::sys
+  N --> N1["Thông báo GV"]:::sys
+  N1 --> N2["GV sửa đề tài và gửi lại<br/>(được sửa đến hết mốc TOPIC_REGISTRATION)"]:::gv
   N2 --> C
   classDef term fill:#263238,stroke:#263238,color:#fff
   classDef usr fill:#FFF8E1,stroke:#F9A825,color:#000
@@ -153,7 +149,7 @@ flowchart TD
 
 **Dấu vết trong DB**
 
-- `topics`: `status` đi qua `DRAFT` → `PENDING_APPROVAL` → `APPROVED` / `REJECTED` / `REVISION_REQUIRED`; khi GV sửa từ `REVISION_REQUIRED` và gửi lại, trạng thái trở về `PENDING_APPROVAL`.
+- `topics`: `status` bắt đầu ở `PENDING_APPROVAL` → `APPROVED` / `REJECTED` / `REVISION_REQUESTED`; khi GV sửa từ `REVISION_REQUESTED` và gửi lại, trạng thái trở về `PENDING_APPROVAL` (ENUM trong `01-schema.sql` không có `DRAFT`).
 - `topic_reviews`: thêm mới một dòng cho mỗi quyết định; CHECK `chk_topic_reviews_note` yêu cầu bắt buộc có `note` khi từ chối hoặc yêu cầu sửa.
 - `v_topic_availability`: view chỉ đọc phục vụ hiển thị danh mục đề tài `APPROVED` cho sinh viên.
 - Cột `department_id` của `topics` xác định CNBM phụ trách duyệt theo khoa.

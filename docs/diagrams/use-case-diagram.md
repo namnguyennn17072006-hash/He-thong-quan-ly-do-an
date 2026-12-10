@@ -100,7 +100,7 @@ flowchart LR
   GVU["👤 Giáo vụ Khoa"]:::actor
   ADM["👤 System Admin"]:::actor
   subgraph SYS["Hệ thống quản lý đồ án — Đề tài và đăng ký"]
-    C1a(["C1a. Tạo, sửa đề tài (Nháp / Cần chỉnh sửa)"]):::uc
+    C1a(["C1a. Tạo, sửa đề tài (Chờ duyệt / Cần chỉnh sửa)"]):::uc
     C1_x1(["Gửi bộ môn duyệt (Chờ bộ môn duyệt)"]):::sub
     C1b(["C1b. Xóa đề tài chưa duyệt"]):::uc
     C2(["C2. Duyệt đề tài"]):::uc
@@ -326,8 +326,8 @@ flowchart LR
 | B1 | Quản lý học kỳ và đợt đồ án | Giáo vụ | `ACADEMIC_STAFF` | `semesters` (`is_current`), `thesis_periods` |  |
 | B2 | Thiết lập mốc thời gian của đợt | Giáo vụ | `ACADEMIC_STAFF` | `period_milestones` |  |
 | B3 | Xem học kỳ, mốc thời gian, đề tài/đồ án các học kỳ | SV, GV, CNBM, Giáo vụ, Admin | `TOPIC_CATALOG`: R | `semesters`, `thesis_periods`, `period_milestones`, `topics`, `thesis_projects` |  |
-| C1a | Tạo, sửa đề tài (Nháp / Cần chỉnh sửa) | GV | `TOPIC_CATALOG`: C,R,U | `topics` (`status = DRAFT / PENDING_APPROVAL / REVISION_REQUIRED`) | Chặn giảm `max_students < approved_count` khi đã `APPROVED` |
-| C1b | Xóa đề tài chưa duyệt | GV | `TOPIC_CATALOG`: D | `topics`, `topic_reviews` | Chỉ xóa khi ở `DRAFT` / `REVISION_REQUIRED` / chưa có SV đăng ký |
+| C1a | Tạo, sửa đề tài (Chờ duyệt / Cần chỉnh sửa) | GV | `TOPIC_CATALOG`: C,R,U | `topics` (`status = PENDING_APPROVAL / REVISION_REQUESTED`) | Đề tài đã `APPROVED` không sửa được |
+| C1b | Xóa đề tài chưa duyệt | GV | `TOPIC_CATALOG`: D | `topics`, `topic_reviews` | Chỉ xóa khi ở `PENDING_APPROVAL` / `REVISION_REQUESTED` / `REJECTED` và chưa có SV đăng ký |
 | C2 | Duyệt đề tài | CNBM | `TOPIC_CATALOG`: R,A | `topic_reviews` (`decision`, `note`), `topics.status` | CHECK `chk_topic_reviews_note` |
 | C3 | Xem danh mục đề tài | SV, GV, Giáo vụ, CNBM, Admin | `TOPIC_CATALOG`: R | `topics`, `v_topic_availability` |  |
 | C4 | Đăng ký đề tài theo nguyện vọng 1–3 | SV | `TOPIC_REGISTRATION`: C | `topic_registrations` (`preference_rank` 1–3, `status = PENDING`) | Trigger `trg_topic_reg_bi`, CHECK `chk_reg_rank`, UNIQUE `uq_reg_student_pending_rank`, `uq_reg_student_pending_topic` |

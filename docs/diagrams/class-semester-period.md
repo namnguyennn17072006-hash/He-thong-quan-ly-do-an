@@ -47,97 +47,98 @@ classDiagram
     +ref_id: bigint?
     +is_read: bool
     +created_at: datetime
-    +markAsRead() void
   }
 
   Semester "1" *-- "0..*" ThesisPeriod : chứa các đợt
   ThesisPeriod "1" *-- "0..*" PeriodMilestone : thiết lập mốc
 ```
 
-## 2. Sơ đồ lớp Xử lý và Biên giao diện (UI / Controller / Service / Repository)
+**Phương thức trong sơ đồ ↔ vị trí trong code.** Backend không có lớp thực thể (dùng SQL trực tiếp, không dùng ORM); các phương thức dưới đây là quy tắc nghiệp vụ có thật, được cài bằng điều kiện / câu SQL ở vị trí ghi bên phải.
+
+| Phương thức | Vị trí trong code |
+|---|---|
+| `Semester.isValidDateRange()` | `SemesterSaveRequest.validate_dates()` (`schemas/semester.py`) |
+| `Semester.containsDatetime(dt)` | `_validate_milestones_within_semester()` (`routes/semesters.py`) |
+| `ThesisPeriod.validateMilestoneOrder()` | `PeriodSaveRequest.validate_milestones()` (`schemas/semester.py`) |
+| `ThesisPeriod.getMilestoneWindow(type, now)` | `_window(milestones, type, now)` trong `_current_period()` (`routes/topics.py`) |
+| `PeriodMilestone.getState(now)` | `_window()` tính `state` = `upcoming` / `open` / `closed` |
+| `PeriodMilestone.isOpen(now)` | `_require_open(window, label)` (`routes/topics.py`) |
+
+Đã bỏ khỏi sơ đồ vì code không có: `Notification.markAsRead()` (chưa có endpoint đánh dấu đã đọc).
+
+## 2. Sơ đồ module xử lý (khớp mã nguồn)
+
+Mỗi khối là **một file thật** trong mã nguồn (`<<module>>`), liệt kê các hàm chính đúng tên trong code. Backend không tách tầng Service/Repository: mỗi hàm endpoint tự kiểm tra nghiệp vụ và chạy SQL trực tiếp.
 
 ```mermaid
 classDiagram
-  class SemestersPage {
-    <<UI>>
-    +submitSemester(form: SemesterSaveRequest) void
-    +submitPeriod(semesterId: bigint, form: PeriodSaveRequest) void
-    +renderPeriods(semesters: list~SemesterOut~) void
-    +showError(message: string) void
+  class semesters_js["frontend/js/pages/semesters.js"] {
+    <<module>>
+    load()
+    render()
+    openSemesterForm(semester)
+    openPeriodForm(semester, period)
   }
 
-  class SemesterController {
-    <<controller>>
-    +listSemesters(currentOnly: bool) list~SemesterOut~
-    +createSemester(payload: SemesterSaveRequest) SemesterOut
-    +getCurrentSemester() SemesterOut
-    +updateSemester(semesterId: bigint, payload: SemesterSaveRequest) SemesterOut
-    +createPeriod(semesterId: bigint, payload: PeriodSaveRequest) PeriodOut
-    +updatePeriod(periodId: bigint, payload: PeriodSaveRequest) PeriodOut
-    +getSemesterArchive(semesterId: bigint, user: dict) ArchiveOut
+  class archive_js["frontend/js/pages/archive.js"] {
+    <<module>>
+    init()
+    loadSemester(id)
+    render(semester)
   }
 
-  class AnnouncementController {
-    <<controller>>
-    +listAnnouncements(user: dict) list~AnnouncementOut~
+  class semesters_py["backend/app/api/routes/semesters.py"] {
+    <<module>>
+    GET /api/semesters → list_semesters(current_only)
+    POST /api/semesters → create_semester(payload)
+    GET /api/semesters/current → get_current_semester()
+    GET /api/semesters/id → get_semester(semester_id)
+    PUT /api/semesters/id → update_semester(semester_id, payload)
+    GET /api/semesters/id/periods → list_periods(semester_id)
+    POST /api/semesters/id/periods → create_period(semester_id, payload)
+    PUT /api/periods/id → update_period(period_id, payload)
+    GET /api/semesters/id/archive → get_semester_archive(semester_id)
+    _get_semester_or_404(db, semester_id)
+    _validate_milestones_within_semester(milestones, semester)
+    _replace_period_milestones(db, period_id, milestones)
   }
 
-  class RBACGuard {
-    <<guard>>
-    +getCurrentUser(token: string) dict
-    +requireRoles(allowedRoles: list~string~, user: dict) dict
+  class schemas_semester_py["backend/app/schemas/semester.py"] {
+    <<module>>
+    SemesterSaveRequest.validate_dates()
+    MilestoneIn.validate_milestone()
+    PeriodSaveRequest.validate_milestones()
   }
 
-  class SemesterService {
-    <<service>>
-    +createSemester(payload: SemesterSaveRequest) SemesterOut
-    +updateSemester(semesterId: bigint, payload: SemesterSaveRequest) SemesterOut
-    +createPeriod(semesterId: bigint, payload: PeriodSaveRequest) PeriodOut
-    +updatePeriod(periodId: bigint, payload: PeriodSaveRequest) PeriodOut
-    +validateMilestonesWithinSemester(milestones: list~MilestoneIn~, sem: Semester) void
-    +getCurrentPeriod() dict
-    +getArchive(semesterId: bigint, canSeeScores: bool) ArchiveOut
+  class announcements_py["backend/app/api/routes/announcements.py"] {
+    <<module>>
+    GET /api/announcements → list_announcements(user)
   }
 
-  class NotificationService {
-    <<service>>
-    +notify(userId: bigint, type: string, title: string, body: string, refType: string, refId: bigint) void
-    +notifyDepartmentHeads(deptId: bigint, lecturer: dict, topicId: bigint, title: string, resubmitted: bool) void
-    +listRecent(userId: bigint) list~AnnouncementOut~
+  class dependencies_py["backend/app/api/dependencies.py"] {
+    <<module>>
+    get_current_user(token) dict
+    require_roles(*allowed_roles) Callable
   }
 
-  class SemesterRepository {
-    <<repository>>
-    +findById(semesterId: bigint) Semester?
-    +existsCode(code: string, excludeId: bigint?) bool
-    +clearCurrentFlag(excludeId: bigint?) void
-    +insertSemester(data: SemesterSaveRequest) bigint
-    +updateSemester(semesterId: bigint, data: SemesterSaveRequest) void
-    +existsPeriodName(semesterId: bigint, name: string, excludeId: bigint?) bool
-    +insertPeriod(semesterId: bigint, name: string, desc: string?) bigint
-    +replaceMilestones(periodId: bigint, milestones: list~MilestoneIn~) void
-    +findCurrentPeriodWithMilestones() dict?
-    +findArchiveTopicsAndProjects(semesterId: bigint, includeScores: bool) ArchiveOut
+  class MySQL {
+    <<database>>
+    semesters, thesis_periods, period_milestones
+    topics, thesis_projects, notifications
   }
 
-  class NotificationRepository {
-    <<repository>>
-    +insert(notification: Notification) void
-    +findTop20ByUser(userId: bigint) list~Notification~
-  }
-
-  SemestersPage ..> SemesterController : /api/semesters, /api/periods
-  SemesterController --> SemesterService
-  SemesterController ..> RBACGuard : requireRoles ACADEMIC_STAFF, ADMIN
-  AnnouncementController --> NotificationService
-  AnnouncementController ..> RBACGuard : getCurrentUser
-  SemesterService --> SemesterRepository
-  NotificationService --> NotificationRepository
+  semesters_js ..> semesters_py : HTTP JSON
+  archive_js ..> semesters_py : HTTP JSON
+  semesters_py ..> schemas_semester_py : kiểm tra dữ liệu vào (422)
+  semesters_py ..> dependencies_py : require_roles("ACADEMIC_STAFF", "ADMIN")
+  announcements_py ..> dependencies_py : get_current_user
+  semesters_py --> MySQL : SQL trực tiếp
+  announcements_py --> MySQL : SQL trực tiếp
 ```
 
 ## Giả định / Câu hỏi mở
 
-1. **Ràng buộc mỗi thời điểm chỉ có 1 học kỳ hiện tại:** CSDL sử dụng cột sinh `current_key` kèm `UNIQUE KEY uq_semesters_one_current`, do đó `SemesterService` gọi `clearCurrentFlag()` trước khi đặt `is_current = true` cho học kỳ mới.
+1. **Ràng buộc mỗi thời điểm chỉ có 1 học kỳ hiện tại:** CSDL sử dụng cột sinh `current_key` kèm `UNIQUE KEY uq_semesters_one_current`, do đó `create_semester()` / `update_semester()` chạy `UPDATE semesters SET is_current = 0` trước khi đặt `is_current = true` cho học kỳ mới.
 2. **Thứ tự và không chồng lấn 4 mốc thời gian:** `PeriodSaveRequest` / `ThesisPeriod` bắt buộc thứ tự `TOPIC_PROPOSAL` → `TOPIC_REGISTRATION` → `REPORT_SUBMISSION` → `DEFENSE` không được chồng nhau (`start_at >= end_at` của mốc trước). Riêng mốc `OTHER` có thể đặt nhiều lần trong khoảng ngày của học kỳ.
 3. **Ẩn điểm ở màn hình Lưu trữ (`archive`):** Theo logic đã cài đặt trong `semesters.py`, tài khoản chỉ có vai trò `STUDENT` bị ẩn trường `final_score` khi xem lưu trữ các học kỳ cũ (`canSeeScores = bool(set(roles) - {"STUDENT"})`).
-4. **Đánh dấu đã đọc thông báo (`is_read`):** Bảng `notifications` có cột `is_read`, nhưng `AnnouncementController` hiện mới hỗ trợ đọc 20 thông báo gần nhất (`GET /api/announcements`), chưa có endpoint cập nhật trạng thái đã đọc.
+4. **Đánh dấu đã đọc thông báo (`is_read`):** Bảng `notifications` có cột `is_read`, nhưng `announcements.py` (`list_announcements`) hiện mới hỗ trợ đọc 20 thông báo gần nhất (`GET /api/announcements`), chưa có endpoint cập nhật trạng thái đã đọc.

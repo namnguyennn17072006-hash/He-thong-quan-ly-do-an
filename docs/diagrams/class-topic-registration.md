@@ -18,11 +18,9 @@ classDiagram
     +status: TopicStatus
     +created_at: datetime
     +updated_at: datetime
-    +isDraft() bool
     +isApproved() bool
     +isEditableByLecturer() bool
     +isDeletableByLecturer() bool
-    +canShrinkMaxStudents(newMax: int, approvedCount: int) bool
     +hasAvailableSlots(approvedCount: int) bool
   }
 
@@ -109,193 +107,202 @@ classDiagram
   PeriodMilestone "0..*" ..> Topic : kiểm soát mốc đề xuất/ĐK
 ```
 
-## 2. Sơ đồ lớp Xử lý — Đề xuất và Duyệt Đề tài (US2.1, US2.2)
+**Phương thức trong sơ đồ ↔ vị trí trong code.** Backend không có lớp thực thể (dùng SQL trực tiếp, không dùng ORM); các phương thức dưới đây là quy tắc nghiệp vụ có thật, được cài bằng điều kiện / câu SQL ở vị trí ghi bên phải.
+
+| Phương thức | Vị trí trong code |
+|---|---|
+| `Topic.isApproved()` | `status == "APPROVED"` trong `save_my_registrations()`, `decide_registration()`, `assign_student()` (`routes/topics.py`) |
+| `Topic.isEditableByLecturer()` | hằng `EDITABLE_BY_LECTURER` = `PENDING_APPROVAL`, `REVISION_REQUESTED`; dùng trong `update_topic()` |
+| `Topic.isDeletableByLecturer()` | hằng `DELETABLE_BY_LECTURER` + kiểm tra chưa có `topic_registrations`; dùng trong `delete_topic()` |
+| `Topic.hasAvailableSlots(approvedCount)` | `is_full = approved_count >= max_students` (`_topic_dict()`), `approved >= max_students` → 409 trong `decide_registration()`, `assign_student()` |
+| `TopicReview.requiresNote()` | `TopicReviewRequest.validate_note()` (`schemas/topic.py`) + CHECK `chk_topic_reviews_note` (`01-schema.sql`) |
+| `TopicRegistration.isPending()` | `status != "PENDING"` → 409 trong `decide_registration()` |
+| `TopicRegistration.canCancel()` | `status == "PENDING"` + mốc đăng ký đang mở trong `cancel_registration()` |
+| `TopicRegistration.markApproved(...)` | `UPDATE topic_registrations SET status = 'APPROVED'` trong `decide_registration()`; `INSERT ... 'APPROVED'` trong `assign_student()` |
+| `TopicRegistration.markRejected(...)` | `UPDATE ... 'REJECTED'` trong `decide_registration()` và `_admit_student()` (đề tài vừa đủ người) |
+| `TopicRegistration.markCancelled(...)` | `UPDATE ... 'CANCELLED'` trong `cancel_registration()` và `_admit_student()` (tự huỷ NV khác) |
+| `ThesisProject.addMember(studentId)` | `INSERT INTO thesis_project_members` trong `_admit_student()` |
+| `PeriodMilestone.isOpen(now)` | `_require_open(window, label)` (`routes/topics.py`) |
+
+## 2. Sơ đồ module xử lý — Đề xuất và Duyệt Đề tài (US2.1, US2.2)
+
+Mỗi khối là **một file thật** trong mã nguồn (`<<module>>`), liệt kê các hàm chính đúng tên trong code. Toàn bộ nghiệp vụ đề tài, nguyện vọng và phân công nằm trong **một file** `backend/app/api/routes/topics.py` (3 router: `topics_router`, `registrations_router`, `assignments_router`); không có tầng Service/Repository riêng, các hàm tự chạy SQL qua `db.execute(text(...))`.
 
 ```mermaid
 classDiagram
-  class MyTopicsPage {
-    <<UI>>
-    +saveDraft(form: TopicSaveRequest) void
-    +submitTopic(form: TopicSaveRequest) void
-    +submitRevision(topicId: bigint, form: TopicSaveRequest) void
-    +deleteTopic(topicId: bigint) void
-    +renderTopics(topics: list~TopicItemOut~) void
-    +showError(message: string) void
+  class my_topics_js["frontend/js/pages/my-topics.js"] {
+    <<module>>
+    load()
+    render()
+    canEdit(t) bool
+    openForm(topic)
+    remove(topic)
   }
 
-  class TopicReviewPage {
-    <<UI>>
-    +submitReview(topicId: bigint, decision: string, note: string?) void
-    +renderDepartmentTopics(data: TopicListOut) void
-    +showError(message: string) void
+  class topic_review_js["frontend/js/pages/topic-review.js"] {
+    <<module>>
+    load()
+    render()
+    decide(decision, topic)
   }
 
-  class TopicController {
-    <<controller>>
-    +listCatalog(user: dict) TopicListOut
-    +listMyTopics(user: dict) TopicListOut
-    +listDepartmentTopics(user: dict) TopicListOut
-    +createTopic(payload: TopicSaveRequest, user: dict) TopicItemOut
-    +updateTopic(topicId: bigint, payload: TopicSaveRequest, user: dict) TopicItemOut
-    +deleteTopic(topicId: bigint, user: dict) void
-    +reviewTopic(topicId: bigint, payload: TopicReviewRequest, user: dict) TopicItemOut
+  class data_js["frontend/js/data.js"] {
+    <<module>>
+    GPM.data.topics.mine()
+    GPM.data.topics.review()
+    GPM.data.topics.save(id, body)
+    GPM.data.topics.remove(id)
+    GPM.data.topics.decide(id, body)
   }
 
-  class RBACGuard {
-    <<guard>>
-    +getCurrentUser(token: string) dict
-    +requireRoles(allowedRoles: list~string~, user: dict) dict
+  class topics_router["topics.py — topics_router"] {
+    <<module>>
+    GET /api/topics → list_catalog(user)
+    GET /api/topics/mine → list_my_topics(user)
+    GET /api/topics/review → list_department_topics(user)
+    POST /api/topics → create_topic(payload, user)
+    PUT /api/topics/id → update_topic(topic_id, payload, user)
+    DELETE /api/topics/id → delete_topic(topic_id, user)
+    POST /api/topics/id/review → review_topic(topic_id, payload, user)
   }
 
-  class TopicService {
-    <<service>>
-    +getCatalog(user: dict) TopicListOut
-    +createTopic(payload: TopicSaveRequest, lecturer: dict) TopicItemOut
-    +updateTopic(topicId: bigint, payload: TopicSaveRequest, lecturer: dict) TopicItemOut
-    +deleteTopic(topicId: bigint, lecturer: dict) void
-    +reviewTopic(topicId: bigint, payload: TopicReviewRequest, head: dict) TopicItemOut
+  class topics_helpers["topics.py — hàm nội bộ dùng chung"] {
+    <<module>>
+    _current_period(db) dict
+    _require_open(window, label)
+    _lecturer_department(db, user_id) int
+    _own_topic_for_update(db, topic_id, user) dict
+    _notify(db, user_id, type, title, body, ref_type, ref_id)
+    _notify_heads(db, dept, lecturer, topic_id, title, resubmitted)
+    _get_topic(db, topic_id) dict
+    _writing(db)
   }
 
-  class TopicRepository {
-    <<repository>>
-    +findApprovedByPeriod(periodId: bigint) list~TopicItemOut~
-    +findByIdForUpdate(topicId: bigint) Topic?
-    +getLecturerDepartmentId(userId: bigint) bigint?
-    +insertTopic(data: dict) bigint
-    +updateTopic(topicId: bigint, data: dict) void
-    +deleteTopicWithReviews(topicId: bigint) void
-    +insertReview(topicId: bigint, reviewerId: bigint, decision: string, note: string?, now: datetime) void
-    +updateStatus(topicId: bigint, status: string, now: datetime) void
+  class dependencies_py["backend/app/api/dependencies.py"] {
+    <<module>>
+    get_current_user(token) dict
+    require_roles(*allowed_roles) Callable
   }
 
-  class SemesterRepository {
-    <<repository>>
-    +findCurrentPeriodWithMilestones() dict?
+  class MySQL {
+    <<database>>
+    topics, topic_reviews
+    period_milestones, lecturer_profiles
+    notifications
   }
 
-  class NotificationService {
-    <<service>>
-    +notify(userId: bigint, type: string, title: string, body: string, refType: string, refId: bigint) void
-    +notifyDepartmentHeads(deptId: bigint, lecturer: dict, topicId: bigint, title: string, resubmitted: bool) void
-  }
-
-  MyTopicsPage ..> TopicController : /api/topics, /api/topics/mine
-  TopicReviewPage ..> TopicController : /api/topics/review, /review
-  TopicController --> TopicService
-  TopicController ..> RBACGuard : kiểm tra LECTURER / HEAD_OF_DEPT
-  TopicService --> TopicRepository
-  TopicService --> SemesterRepository
-  TopicService --> NotificationService
+  my_topics_js --> data_js
+  topic_review_js --> data_js
+  data_js ..> topics_router : HTTP JSON
+  topics_router --> topics_helpers
+  topics_router ..> dependencies_py : require_roles("LECTURER" / "HEAD_OF_DEPT")
+  topics_router --> MySQL : SQL trực tiếp
+  topics_helpers --> MySQL : SQL trực tiếp
 ```
 
-## 3. Sơ đồ lớp Xử lý — Đăng ký Nguyện vọng 1–3 và Phân công (US2.3, PB-09)
+## 3. Sơ đồ module xử lý — Đăng ký Nguyện vọng 1–3 và Phân công (US2.3, PB-09)
 
 ```mermaid
 classDiagram
-  class TopicsCatalogPage {
-    <<UI>>
-    +addDraftPreference(topicId: bigint) void
-    +goToReviewPreferences() void
+  class topics_js["frontend/js/pages/topics.js"] {
+    <<module>>
+    load()
+    onAction(e)
+    persist(message)
+    render()
   }
 
-  class RegistrationPage {
-    <<UI>>
-    +reorderAndEditNotes() void
-    +submitPreferences(preferences: list~PreferenceIn~) void
-    +cancelPreference(registrationId: bigint) void
-    +renderRegistrationState(state: MyRegistrationsOut) void
-    +showError(message: string) void
+  class pref_draft["frontend/js/topic-ui.js — GPM.prefDraft"] {
+    <<module>>
+    load(email, periodId)
+    save(email, periodId, list, submitted)
+    clear(email, periodId)
+    current(email, periodId, submitted)
   }
 
-  class ReviewRegistrationsPage {
-    <<UI>>
-    +loadIncomingRegistrations() void
-    +submitDecision(registrationId: bigint, decision: string, note: string?) void
-    +renderIncoming(data: IncomingOut) void
-    +showError(message: string) void
+  class registration_js["frontend/js/pages/registration.js"] {
+    <<module>>
+    load()
+    saveDraft()
+    discardDraft()
+    save(e)
+    render()
   }
 
-  class AssignPage {
-    <<UI>>
-    +loadOverview() void
-    +submitAssignment(studentId: bigint, topicId: bigint, note: string?) void
-    +renderOverview(data: AssignmentOverviewOut) void
-    +showError(message: string) void
+  class review_registrations_js["frontend/js/pages/review-registrations.js"] {
+    <<module>>
+    load()
+    accept(btn, item)
+    reject(item)
+    render()
   }
 
-  class RegistrationController {
-    <<controller>>
-    +getMyRegistrations(user: dict) MyRegistrationsOut
-    +saveMyRegistrations(payload: RegistrationSaveRequest, user: dict) MyRegistrationsOut
-    +cancelRegistration(registrationId: bigint, user: dict) MyRegistrationsOut
-    +getIncomingRegistrations(user: dict) IncomingOut
-    +decideRegistration(registrationId: bigint, payload: RegistrationDecisionRequest, user: dict) IncomingOut
+  class assign_js["frontend/js/pages/assign.js"] {
+    <<module>>
+    load()
+    openAssign(student)
+    renderList()
   }
 
-  class AssignmentController {
-    <<controller>>
-    +getAssignmentOverview(user: dict) AssignmentOverviewOut
-    +assignStudent(payload: AssignmentRequest, user: dict) AssignmentOverviewOut
+  class data_js["frontend/js/data.js"] {
+    <<module>>
+    GPM.data.registrations.mine() / save() / cancel()
+    GPM.data.registrations.incoming() / decide()
+    GPM.data.assignments.overview() / assign()
   }
 
-  class RegistrationService {
-    <<service>>
-    +getStudentState(studentId: bigint, period: dict) MyRegistrationsOut
-    +savePreferences(studentId: bigint, preferences: list~PreferenceIn~) MyRegistrationsOut
-    +cancelPreference(registrationId: bigint, studentId: bigint) MyRegistrationsOut
-    +getIncomingForLecturer(lecturerId: bigint) IncomingOut
-    +decideRegistration(registrationId: bigint, payload: RegistrationDecisionRequest, lecturer: dict) IncomingOut
-    +admitStudent(projectParams: dict) void
+  class registrations_router["topics.py — registrations_router"] {
+    <<module>>
+    GET /api/registrations/me → my_registrations(user)
+    PUT /api/registrations/me → save_my_registrations(payload, user)
+    POST /api/registrations/id/cancel → cancel_registration(registration_id, user)
+    GET /api/registrations/incoming → incoming_registrations(user)
+    POST /api/registrations/id/decision → decide_registration(registration_id, payload, user)
   }
 
-  class AssignmentService {
-    <<service>>
-    +getOverview(user: dict) AssignmentOverviewOut
-    +assignUnassignedStudent(payload: AssignmentRequest, head: dict) AssignmentOverviewOut
+  class assignments_router["topics.py — assignments_router"] {
+    <<module>>
+    GET /api/assignments → assignment_overview(user)
+    POST /api/assignments → assign_student(payload, user)
   }
 
-  class RegistrationRepository {
-    <<repository>>
-    +hasStudentProfile(studentId: bigint) bool
-    +findByStudentPeriodForUpdate(studentId: bigint, periodId: bigint) list~TopicRegistration~
-    +replacePendingPreferences(studentId: bigint, periodId: bigint, items: list~dict~, now: datetime) void
-    +findByIdForUpdate(regId: bigint) TopicRegistration?
-    +cancelById(regId: bigint, note: string, now: datetime) void
-    +countApprovedByTopic(topicId: bigint) int
-    +findHigherPendingRank(studentId: bigint, periodId: bigint, rank: int) int?
-    +updateDecision(regId: bigint, status: string, deciderId: bigint, note: string?, now: datetime) void
-    +autoCancelOtherPending(studentId: bigint, periodId: bigint, acceptedRegId: bigint, note: string, now: datetime) void
-    +findAndRejectRemainingPending(topicId: bigint, actorId: bigint, note: string, now: datetime) list~dict~
-    +insertApprovedByAssignment(topicId: bigint, studentId: bigint, headId: bigint, note: string, now: datetime) bigint
+  class topics_helpers["topics.py — hàm nội bộ dùng chung"] {
+    <<module>>
+    _current_period(db) dict
+    _require_student_profile(db, user_id)
+    _my_registration_state(db, student_id, period) dict
+    _rank_rule_active(period) bool
+    _admit_student(...)
+    _assignment_overview(db, user) dict
+    _already_assigned_message(db, student_id, period_id) str
+    _notify(db, user_id, ...)
   }
 
-  class ProjectRepository {
-    <<repository>>
-    +findIdByTopicId(topicId: bigint) bigint?
-    +createProject(topicId: bigint, periodId: bigint, advisorId: bigint) bigint
-    +addMember(projectId: bigint, studentId: bigint, periodId: bigint) void
-    +existsMemberInPeriod(studentId: bigint, periodId: bigint) bool
-    +findAssignmentDetail(studentId: bigint, periodId: bigint) string?
-    +findUnassignedStudents(periodId: bigint) list~dict~
+  class MySQL {
+    <<database>>
+    topic_registrations, topics
+    thesis_projects, thesis_project_members
+    notifications
   }
 
-  TopicsCatalogPage ..> RegistrationPage : điều hướng với bản nháp NV
-  RegistrationPage ..> RegistrationController : /api/registrations/me, /cancel
-  ReviewRegistrationsPage ..> RegistrationController : /api/registrations/incoming, /decision
-  AssignPage ..> AssignmentController : /api/assignments
-  RegistrationController --> RegistrationService
-  AssignmentController --> AssignmentService
-  AssignmentService --> RegistrationService : dùng chung admitStudent
-  RegistrationService --> RegistrationRepository
-  RegistrationService --> ProjectRepository
-  AssignmentService --> RegistrationRepository
-  AssignmentService --> ProjectRepository
+  topics_js --> pref_draft : bản nháp NV (localStorage)
+  registration_js --> pref_draft
+  topics_js --> data_js
+  registration_js --> data_js
+  review_registrations_js --> data_js
+  assign_js --> data_js
+  data_js ..> registrations_router : HTTP JSON
+  data_js ..> assignments_router : HTTP JSON
+  registrations_router --> topics_helpers
+  assignments_router --> topics_helpers : dùng chung _admit_student
+  registrations_router --> MySQL : SQL trực tiếp
+  assignments_router --> MySQL : SQL trực tiếp
 ```
 
 ## Giả định / Câu hỏi mở
 
-1. **Tách `TopicService`, `RegistrationService`, `AssignmentService` và `Repository`:** Trong mã nguồn hiện tại (`backend/app/api/routes/topics.py`), các hàm xử lý và truy vấn SQL đặt chung theo nhóm chức năng; sơ đồ tách rõ ranh giới `Controller` – `Service` – `Repository` (trong đó `AssignmentService` tái sử dụng `RegistrationService.admitStudent()` thay cho hàm dùng chung `_admit_student()`).
-2. **Bản nháp nguyện vọng trên trình duyệt (`TopicsCatalogPage` / `topic-ui.js`):** Trước khi sinh viên bấm gửi (`PUT /api/registrations/me`), danh sách NV1–NV3 được lưu tạm ở `localStorage` phía trình duyệt để tránh giảng viên nhìn thấy các lựa chọn chưa hoàn tất.
+1. **Một file `topics.py` cho cả Sprint 3:** Đề tài, nguyện vọng và phân công nằm chung trong `backend/app/api/routes/topics.py` với 3 router (`topics_router`, `registrations_router`, `assignments_router`); không có tầng Service/Repository, các hàm tự chạy SQL. Hàm `_admit_student()` được cả `decide_registration()` (GV nhận SV) và `assign_student()` (CNBM phân công) dùng chung để tạo/ghép `thesis_projects` và `thesis_project_members`.
+2. **Bản nháp nguyện vọng trên trình duyệt (`topics.js`, `registration.js` qua `GPM.prefDraft` trong `topic-ui.js`):** Trước khi sinh viên bấm gửi (`PUT /api/registrations/me`), danh sách NV1–NV3 được lưu tạm ở `localStorage` phía trình duyệt để tránh giảng viên nhìn thấy các lựa chọn chưa hoàn tất.
 3. **Phạm vi khoa khi sinh viên đăng ký vs. CNBM phân công (PB-09):** Sinh viên được chọn đề tài thuộc bất kỳ khoa nào; sau khi hết mốc đăng ký, mọi CNBM đều nhìn thấy toàn bộ sinh viên toàn trường chưa có đề tài nhưng chỉ phân công được vào đề tài đã duyệt và còn chỗ **của khoa mình** (không cần giảng viên đồng ý).
-4. **Giới hạn khóa dòng trong môi trường kiểm thử:** Khi chạy MySQL thật, `findByIdForUpdate` / `findByStudentPeriodForUpdate` dùng `SELECT ... FOR UPDATE`; khi chạy unit test trên SQLite in-memory, mệnh đề `FOR UPDATE` được bỏ qua.
-5. **Trạng thái Nháp (`DRAFT`) và `REVISION_REQUIRED` theo `PB-04`/`PB-05`:** Theo thống nhất mới của nhóm, vòng đời đề tài bổ sung trạng thái `DRAFT` (cho phép giảng viên lưu nháp trước khi gửi duyệt) và dùng tên trạng thái `REVISION_REQUIRED` (thay cho `REVISION_REQUESTED`), đồng thời áp dụng ràng buộc không xóa hoặc giảm `max_students` thấp hơn số SV đã được duyệt khi đề tài đã `APPROVED`. Khi triển khai đồng bộ với DB, cần cập nhật lại ENUM `topics.status` và `topic_reviews.decision` trong `01-schema.sql` cùng `topics.py` (hiện đang dùng `REVISION_REQUESTED` và tạo mới đi thẳng vào `PENDING_APPROVAL`).
+4. **Giới hạn khóa dòng trong môi trường kiểm thử:** Khi chạy MySQL thật, hàm `_lock(db)` thêm `FOR UPDATE` vào các câu `SELECT` đọc đề tài/nguyện vọng trước khi ghi; khi chạy unit test trên SQLite in-memory, `_lock(db)` trả chuỗi rỗng nên mệnh đề `FOR UPDATE` được bỏ qua.
+5. **Trạng thái đề tài theo CSDL:** `Topic.status` dùng đúng ENUM `topics.status` trong `01-schema.sql` (`PENDING_APPROVAL`, `APPROVED`, `REJECTED`, `REVISION_REQUESTED`, `CLOSED`). Theo chốt Sprint 3 (Q6, Q12), không có trạng thái Nháp (`DRAFT`): đề tài tạo mới vào thẳng `PENDING_APPROVAL`; GV chỉ sửa được đề tài `PENDING_APPROVAL` / `REVISION_REQUESTED` (`isEditableByLecturer`) và chỉ xóa được đề tài chưa duyệt, chưa có SV đăng ký (`isDeletableByLecturer`).

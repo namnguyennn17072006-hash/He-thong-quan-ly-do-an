@@ -31,7 +31,6 @@ classDiagram
     +class_name: string?
     +cohort: string?
     +department_id: bigint
-    +belongsToDepartment(deptId: bigint) bool
   }
 
   class LecturerProfile {
@@ -71,7 +70,6 @@ classDiagram
     +can_delete: bool
     +can_approve: bool
     +note: string?
-    +allows(action: string) bool
   }
 
   class UserImportBatch {
@@ -82,7 +80,6 @@ classDiagram
     +success_rows: int
     +error_rows: int
     +created_at: datetime
-    +summarize() void
   }
 
   class UserImportError {
@@ -105,113 +102,100 @@ classDiagram
   UserImportBatch "1" *-- "0..*" UserImportError : ghi nhận dòng lỗi
 ```
 
-## 2. Sơ đồ lớp Xử lý và Biên giao diện (UI / Controller / Service / Repository)
+**Phương thức trong sơ đồ ↔ vị trí trong code.** Backend không có lớp thực thể (dùng SQL trực tiếp, không dùng ORM); các phương thức dưới đây là quy tắc nghiệp vụ có thật, được cài bằng điều kiện / câu SQL ở vị trí ghi bên phải.
+
+| Phương thức | Vị trí trong code |
+|---|---|
+| `User.isActive()` | `status == "ACTIVE"` trong `login()` (`routes/auth.py`) và `get_current_user()` (`dependencies.py`) |
+| `User.isLocked(now)` | `locked_until > now` → 423 trong `login()` |
+| `User.recordFailedLogin(now)` | `failures = failed_login_count + 1`, khoá 15 phút khi `failures >= 3` (`UPDATE users ...`) trong `login()` |
+| `User.resetLockout(now)` | `UPDATE users SET failed_login_count = 0, locked_until = NULL` trong `login()` (đăng nhập đúng) và `unlock_user()` (`routes/users.py`) |
+| `User.hasRole(roleCode)` | `require_roles(*allowed_roles)` trong `dependencies.py` |
+| `LecturerProfile.belongsToDepartment(deptId)` | `_lecturer_department()` so với `topics.department_id` trong `review_topic()`, `assign_student()` (`routes/topics.py`) |
+
+Đã bỏ khỏi sơ đồ vì code không có: `StudentProfile.belongsToDepartment()` (SV chọn đề tài mọi khoa), `RolePermission.allows()` (chưa kiểm tra quyền theo bảng `role_permissions`), `UserImportBatch.summarize()` (số dòng được đếm ngay trong `import_users()`).
+
+## 2. Sơ đồ module xử lý (khớp mã nguồn)
+
+Mỗi khối là **một file thật** trong mã nguồn (`<<module>>`), liệt kê các hàm chính đúng tên trong code. Backend không tách tầng Service/Repository: mỗi hàm endpoint trong `routes/*.py` tự kiểm tra nghiệp vụ và chạy SQL trực tiếp qua `db.execute(text(...))`.
 
 ```mermaid
 classDiagram
-  class LoginPage {
-    <<UI>>
-    +submitCredentials(email: string, password: string) void
-    +saveSession(token: string, user: UserOut) void
-    +redirectByState(mustChangePassword: bool) void
-    +showError(message: string) void
+  class login_js["frontend/js/login.js"] {
+    <<module>>
+    validate() bool
+    submit → GPM.api("/api/auth/login")
+    showAlert(type, iconName, html)
   }
 
-  class UsersImportPage {
-    <<UI>>
-    +parseSpreadsheet(file: File) list~UserImportRowIn~
-    +submitImport(fileName: string, rows: list~UserImportRowIn~) void
-    +renderImportSummary(result: UsersImportOut) void
-    +showError(message: string) void
+  class users_import_js["frontend/js/pages/users-import.js"] {
+    <<module>>
+    handleFile(file)
+    readTable(file)
+    validate(table, existing)
+    runImport()
+    renderResult(res, skipped)
+    downloadCsv(filename, data)
   }
 
-  class AuthController {
-    <<controller>>
-    +login(payload: LoginRequest) TokenOut
-    +getMe(user: dict) UserOut
-    +changePassword(payload: ChangePasswordRequest, user: dict) dict
-    +adminAccessCheck(user: dict) dict
+  class auth_py["backend/app/api/routes/auth.py"] {
+    <<module>>
+    POST /api/auth/login → login(payload)
+    GET /api/auth/me → get_me(user)
+    POST /api/auth/change-password → change_password(payload, user)
+    GET /api/auth/admin-check → admin_access_check(user)
   }
 
-  class UserController {
-    <<controller>>
-    +listUsers(role: string?, q: string?) list~UserAdminOut~
-    +createUser(payload: UserCreateRequest) UserAdminOut
-    +updateUser(userId: bigint, payload: UserUpdateRequest) UserAdminOut
-    +unlockUser(userId: bigint) UserAdminOut
-    +importUsers(payload: UsersImportRequest, admin: dict) UsersImportOut
+  class users_py["backend/app/api/routes/users.py"] {
+    <<module>>
+    GET /api/users → list_users(role, q)
+    POST /api/users → create_user(payload)
+    PUT /api/users/id → update_user(user_id, payload)
+    POST /api/users/id/unlock → unlock_user(user_id)
+    POST /api/users/import → import_users(payload)
+    _fetch_role_map(db)
+    _ensure_unique_email_and_code(...)
+    _insert_user_record(...)
+    _sync_user_profile(...)
   }
 
-  class RBACGuard {
-    <<guard>>
-    +getCurrentUser(token: string) dict
-    +requireRoles(allowedRoles: list~string~, user: dict) dict
+  class dependencies_py["backend/app/api/dependencies.py"] {
+    <<module>>
+    get_current_user(token) dict
+    require_roles(*allowed_roles) Callable
   }
 
-  class AuthService {
-    <<service>>
-    +authenticate(email: string, password: string) TokenOut
-    +changePassword(userId: bigint, currentPwd: string, newPwd: string) void
+  class security_py["backend/app/core/security.py"] {
+    <<module>>
+    hash_password(plain) str
+    verify_password(plain, password_hash) bool
+    generate_temp_password(length) str
+    create_access_token(user_id) str
+    decode_access_token(token) int
   }
 
-  class UserService {
-    <<service>>
-    +listUsers(role: string?, query: string?) list~UserAdminOut~
-    +createUser(payload: UserCreateRequest) UserAdminOut
-    +updateUser(userId: bigint, payload: UserUpdateRequest, actorId: bigint) UserAdminOut
-    +unlockUser(userId: bigint) UserAdminOut
-    +importBatch(payload: UsersImportRequest, adminId: bigint) UsersImportOut
+  class MySQL {
+    <<database>>
+    users, user_roles, roles
+    student_profiles, lecturer_profiles
+    user_import_batches, user_import_errors
   }
 
-  class SecurityHelper {
-    <<utility>>
-    +verifyPassword(plain: string, hashed: string) bool
-    +hashPassword(plain: string) string
-    +generateTempPassword(length: int) string
-    +createAccessToken(userId: bigint) string
-    +decodeAccessToken(token: string) bigint
-  }
-
-  class UserRepository {
-    <<repository>>
-    +findByEmail(email: string) User?
-    +findActiveById(userId: bigint) User?
-    +findRolesByUserId(userId: bigint) list~string~
-    +saveLoginFailure(userId: bigint, failures: int, lockUntil: datetime?) void
-    +resetLoginSuccess(userId: bigint, now: datetime) void
-    +updatePassword(userId: bigint, passwordHash: string) void
-    +findAllWithProfiles() list~UserAdminOut~
-    +existsEmailOrCode(email: string?, code: string?, excludeId: bigint?) bool
-    +insertUserWithProfile(data: dict) bigint
-    +updateUserAndProfile(userId: bigint, data: dict) void
-  }
-
-  class ImportBatchRepository {
-    <<repository>>
-    +findExistingEmailsAndCodes() tuple
-    +findRoleMap() dict
-    +saveBatch(importedBy: bigint, fileName: string, total: int, success: int, errors: int) bigint
-    +saveErrors(batchId: bigint, errors: list~UserImportError~) void
-  }
-
-  LoginPage ..> AuthController : POST /api/auth/login
-  UsersImportPage ..> UserController : POST /api/users/import
-  AuthController --> AuthService
-  AuthController ..> RBACGuard : kiểm tra JWT / vai trò
-  UserController --> UserService
-  UserController ..> RBACGuard : requireRoles ADMIN
-  AuthService --> SecurityHelper
-  AuthService --> UserRepository
-  UserService --> SecurityHelper
-  UserService --> UserRepository
-  UserService --> ImportBatchRepository
-  RBACGuard --> SecurityHelper
-  RBACGuard --> UserRepository
+  login_js ..> auth_py : HTTP JSON
+  users_import_js ..> users_py : HTTP JSON
+  auth_py ..> dependencies_py : Depends(get_current_user / require_roles)
+  users_py ..> dependencies_py : Depends(require_roles("ADMIN"))
+  auth_py --> security_py
+  users_py --> security_py
+  dependencies_py --> security_py
+  auth_py --> MySQL : SQL trực tiếp
+  users_py --> MySQL : SQL trực tiếp
+  dependencies_py --> MySQL : SQL trực tiếp
 ```
 
 ## Giả định / Câu hỏi mở
 
 1. **Kế thừa vs. mở rộng bảng hồ sơ:** Về mặt hướng đối tượng, `StudentProfile` và `LecturerProfile` kế thừa `User`; trong CSDL vật lý (`01-schema.sql`), chúng được ánh xạ theo quan hệ 1–0..1 chia sẻ khóa chính `user_id` để một tài khoản vẫn có thể gắn nhiều vai trò trong `user_roles` (ví dụ giảng viên kiêm Chủ nhiệm bộ môn).
-2. **Gửi email mật khẩu mặc định (US1.2):** Đặc tả yêu cầu gửi email mật khẩu mặc định sau khi import hàng loạt, nhưng mã nguồn hiện tại (`backend/app/api/routes/users.py`) mới dừng ở bước sinh mật khẩu tạm ngẫu nhiên (`generate_temp_password()`), băm `bcrypt` và đặt `must_change_password = 1`, chưa tích hợp SMTP/Mail Gateway thực tế. Cần chốt dịch vụ gửi mail và cơ chế truyền mật khẩu tạm nếu giữ quy trình gửi email tự động.
-3. **Mức kiểm tra quyền RBAC:** `RBACGuard` hiện kiểm tra ở mức mã vai trò (`require_roles(...)`), chưa truy vấn động bảng `role_permissions` + `resources` theo từng thao tác C/R/U/D/A tại runtime. Cần thống nhất có áp dụng kiểm tra chi tiết theo `RolePermission` ở các sprint sau hay giữ kiểm tra theo vai trò ở mức endpoint.
-4. **Phân tách tầng Service/Repository trong code hiện tại:** Logic xử lý và câu lệnh SQL hiện đang đặt trực tiếp trong router (`auth.py`, `users.py`); sơ đồ tách rõ `Service` và `Repository` để chuẩn hóa trách nhiệm khi mở rộng bảo trì.
+2. **Bàn giao mật khẩu ban đầu khi import (US1.2):** `users.py` sinh mật khẩu tạm (`generate_temp_password()`), lưu bản băm `bcrypt`, đặt `must_change_password = 1` và trả mật khẩu gốc **một lần** trong `UsersImportOut.created[]` (`UserImportCreatedOut.initial_password`); `users-import.js` hiện bảng mật khẩu và cho tải `tai_khoan_da_tao.csv` (sửa theo BUG-S2-01, commit `4140ba6`). Gửi email tự động theo đặc tả chưa làm vì chưa tích hợp SMTP/Mail Gateway.
+3. **Mức kiểm tra quyền RBAC:** `dependencies.py` hiện kiểm tra ở mức mã vai trò (`require_roles(...)`), chưa truy vấn động bảng `role_permissions` + `resources` theo từng thao tác C/R/U/D/A tại runtime. Cần thống nhất có áp dụng kiểm tra chi tiết theo `RolePermission` ở các sprint sau hay giữ kiểm tra theo vai trò ở mức endpoint.
+4. **Không có tầng Service/Repository:** Sơ đồ module ở mục 2 vẽ đúng cấu trúc code hiện tại: mỗi endpoint trong `auth.py`, `users.py` tự kiểm tra nghiệp vụ và chạy SQL trực tiếp; các hàm dùng chung tách riêng ở `dependencies.py` (xác thực, phân quyền) và `core/security.py` (mật khẩu, JWT).
