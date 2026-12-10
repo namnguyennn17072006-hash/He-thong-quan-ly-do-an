@@ -100,7 +100,7 @@ Backend đã có đủ API cho các màn hình Sprint 2:
 | `POST /api/users` | Tài khoản | `{full_name, email, user_code, phone, roles[], password, must_change_password}` | user |
 | `PUT /api/users/{id}` | Tài khoản | các trường cần đổi, `new_password` nếu đặt lại | user |
 | `POST /api/users/{id}/unlock` | Tài khoản | | user |
-| `POST /api/users/import` | Nhập danh sách | `{rows: [{line, email, full_name, user_code, phone, roles[]}]}` | `{total, success, errors: [{line, code, message}]}` |
+| `POST /api/users/import` | Nhập danh sách | `{rows: [{line, email, full_name, user_code, phone, roles[]}]}` | `{total, success, created: [{line, email, full_name, user_code, initial_password}], errors: [{line, code, message}]}` |
 | `GET /api/semesters` | Học kỳ, Học kỳ cũ, Tổng quan | | `[{id, code, name, start_date, end_date, is_current, periods: [{id, name, description, milestones: [...]}]}]` |
 | `POST /api/semesters`, `PUT /api/semesters/{id}` | Học kỳ | `{code, name, start_date, end_date, is_current}` | semester |
 | `POST /api/semesters/{id}/periods`, `PUT /api/periods/{id}` | Học kỳ | `{name, description, milestones: [...]}` | period |

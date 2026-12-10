@@ -283,16 +283,40 @@
     }
 
     function renderResult(res, skipped) {
+        const created = res.created || [];
         const serverErrors = (res.errors || []).map((e) => ({ line: e.line, message: e.message }));
         const allErrors = [...skipped, ...serverErrors].sort((a, b) => a.line - b.line);
         const tone = res.success ? (allErrors.length ? "warning" : "success") : "danger";
         const headline = res.success
             ? `Đã tạo ${res.success} tài khoản${allErrors.length ? `, ${allErrors.length} dòng không nhập được` : ""}.`
             : "Không tạo được tài khoản nào.";
+        const previewCreated = created.slice(0, 20);
 
         els.result.innerHTML = `
             <div class="alert alert-${tone}" role="status">${icon(tone === "success" ? "check" : "alert")}
-                <p><strong>${esc(headline)}</strong> Mật khẩu ban đầu do hệ thống tạo; người dùng phải đổi ở lần đăng nhập đầu.</p></div>
+                <p><strong>${esc(headline)}</strong> Mật khẩu ban đầu chỉ hiển thị một lần sau khi nhập; người dùng phải đổi ở lần đăng nhập đầu.</p></div>
+            ${created.length ? `<section class="card">
+                <div class="card-header">
+                    <div>
+                        <h2>Mật khẩu ban đầu</h2>
+                        <p class="text-sm muted">Lưu lại để gửi cho người dùng; rời khỏi trang sẽ không xem lại được.</p>
+                    </div>
+                    <button type="button" class="btn btn-sm btn-secondary" id="created-csv">Tải danh sách mật khẩu</button>
+                </div>
+                <div class="table-wrap"><table class="table table-stack">
+                    <thead><tr>
+                        <th scope="col">Họ tên</th>
+                        <th scope="col">Mã số</th>
+                        <th scope="col">Mật khẩu ban đầu</th>
+                    </tr></thead>
+                    <tbody>${previewCreated.map((u) => `<tr>
+                        <td><div class="cell-main">${esc(u.full_name)}</div><div class="cell-sub">${esc(u.email)}</div></td>
+                        <td data-label="Mã số" class="num">${esc(u.user_code || "—")}</td>
+                        <td data-label="Mật khẩu ban đầu"><code class="mono">${esc(u.initial_password)}</code></td>
+                    </tr>`).join("")}</tbody>
+                </table></div>
+                ${created.length > previewCreated.length ? `<div class="card-footer"><p class="text-sm muted">Đang hiện ${previewCreated.length} / ${created.length} tài khoản đầu. Tải file CSV để xem đầy đủ.</p></div>` : ""}
+            </section>` : ""}
             ${allErrors.length ? `<section class="card">
                 <div class="card-header"><h2>Dòng không nhập được</h2>
                     <button type="button" class="btn btn-sm btn-secondary" id="error-csv">Tải danh sách lỗi</button></div>
@@ -306,6 +330,13 @@
             </div>`;
 
         document.getElementById("again-btn").addEventListener("click", reset);
+        const createdCsvBtn = document.getElementById("created-csv");
+        if (createdCsvBtn) {
+            createdCsvBtn.addEventListener("click", () => downloadCsv(
+                "tai_khoan_da_tao.csv",
+                [["dong", "email", "ho_ten", "ma_so", "mat_khau_ban_dau"], ...created.map((u) => [u.line, u.email, u.full_name, u.user_code || "", u.initial_password])],
+            ));
+        }
         const csvBtn = document.getElementById("error-csv");
         if (csvBtn) csvBtn.addEventListener("click", () => downloadCsv("loi_nhap_danh_sach.csv", [["dong", "ly_do"], ...allErrors.map((e) => [e.line, e.message])]));
         els.result.querySelector(".alert").focus?.();

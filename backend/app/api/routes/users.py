@@ -14,6 +14,7 @@ from app.schemas.user import (
     USER_CODE_RE,
     UserAdminOut,
     UserCreateRequest,
+    UserImportCreatedOut,
     UserImportErrorOut,
     UsersImportOut,
     UsersImportRequest,
@@ -405,6 +406,7 @@ def import_users(
         db.execute(text("SELECT lecturer_code FROM lecturer_profiles")).scalars().all()
     )
 
+    created_records: list[UserImportCreatedOut] = []
     errors: list[UserImportErrorOut] = []
     error_records: list[dict] = []
     success_count = 0
@@ -451,6 +453,7 @@ def import_users(
             })
             continue
 
+        temp_password = generate_temp_password()
         try:
             with db.begin_nested():
                 role_ids = [role_map[code] for code in roles]
@@ -459,7 +462,7 @@ def import_users(
                     email=email,
                     full_name=full_name,
                     phone=phone,
-                    password_hash=hash_password(generate_temp_password()),
+                    password_hash=hash_password(temp_password),
                     role_ids=role_ids,
                     roles=roles,
                     user_code=user_code,
@@ -481,6 +484,15 @@ def import_users(
         if user_code is not None:
             existing_codes.add(user_code)
         success_count += 1
+        created_records.append(
+            UserImportCreatedOut(
+                line=row.line,
+                email=email,
+                full_name=full_name,
+                user_code=user_code,
+                initial_password=temp_password,
+            )
+        )
 
     batch_result = db.execute(
         text("""
@@ -507,4 +519,9 @@ def import_users(
         )
     db.commit()
 
-    return UsersImportOut(total=len(payload.rows), success=success_count, errors=errors)
+    return UsersImportOut(
+        total=len(payload.rows),
+        success=success_count,
+        created=created_records,
+        errors=errors,
+    )

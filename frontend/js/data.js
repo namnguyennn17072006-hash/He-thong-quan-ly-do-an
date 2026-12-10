@@ -24,7 +24,7 @@
             create: (body) => (useMock() ? GPM.mock.createUser(body) : GPM.api("/api/users", { method: "POST", body })),
             update: (id, body) => (useMock() ? GPM.mock.updateUser(id, body) : GPM.api(`/api/users/${id}`, { method: "PUT", body })),
             unlock: (id) => (useMock() ? GPM.mock.unlockUser(id) : GPM.api(`/api/users/${id}/unlock`, { method: "POST" })),
-            /** rows: [{line, email, full_name, user_code, phone, roles[]}] -> {total, success, errors[{line, code, message}]} */
+            /** rows: [{line, email, full_name, user_code, phone, roles[]}] -> {total, success, created[{line, email, full_name, user_code, initial_password}], errors[{line, code, message}]} */
             importRows: (rows) => (useMock() ? GPM.mock.importUsers(rows) : GPM.api("/api/users/import", { method: "POST", body: { rows } })),
         },
 

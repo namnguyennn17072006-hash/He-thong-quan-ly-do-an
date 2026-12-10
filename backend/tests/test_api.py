@@ -575,11 +575,23 @@ class BackendSprint2Tests(unittest.TestCase):
         self.assertEqual(code, 200, imp)
         self.assertEqual(imp["total"], 9)
         self.assertEqual(imp["success"], 2)
+        self.assertEqual(len(imp["created"]), 2)
+        self.assertEqual([c["email"] for c in imp["created"]], ["imp1@sis.hust.edu.vn", "imp2@hust.edu.vn"])
         self.assertEqual(len(imp["errors"]), 7)
         self.assertEqual(
             [e["code"] for e in imp["errors"]],
             ["DUPLICATE_EMAIL", "DUPLICATE_CODE", "INVALID_FORMAT", "OTHER", "DUPLICATE_EMAIL", "DUPLICATE_CODE", "INVALID_FORMAT"],
         )
+
+        # Imported accounts can log in immediately using the returned one-time initial_password
+        for created_acc in imp["created"]:
+            login_code, login_data, _ = self.client.request(
+                "POST",
+                "/api/auth/login",
+                json_body={"email": created_acc["email"], "password": created_acc["initial_password"]},
+            )
+            self.assertEqual(login_code, 200, login_data)
+            self.assertTrue(login_data["user"]["must_change_password"])
 
         with self.SessionLocal() as db:
             batch = db.execute(text("SELECT total_rows, success_rows, error_rows FROM user_import_batches")).mappings().first()
