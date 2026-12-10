@@ -238,6 +238,7 @@
         },
 
         async importUsers(rows) {
+            const created = [];
             const errors = [];
             let success = 0;
             rows.forEach((row) => {
@@ -246,16 +247,24 @@
                 } else if (row.user_code && db.users.some((u) => u.user_code === row.user_code)) {
                     errors.push({ line: row.line, code: "DUPLICATE_CODE", message: `Mã số ${row.user_code} đã tồn tại` });
                 } else {
+                    const id = nextId();
                     db.users.push({
-                        id: nextId(), email: row.email, full_name: row.full_name, user_code: row.user_code || null,
+                        id, email: row.email, full_name: row.full_name, user_code: row.user_code || null,
                         phone: row.phone || null, roles: row.roles, is_active: true, locked_until: null,
                         created_at: new Date().toISOString(),
+                    });
+                    created.push({
+                        line: row.line,
+                        email: row.email,
+                        full_name: row.full_name,
+                        user_code: row.user_code || null,
+                        initial_password: `DemoPass${id}`,
                     });
                     success += 1;
                 }
             });
             save();
-            return delay({ total: rows.length, success, errors });
+            return delay({ total: rows.length, success, created, errors });
         },
 
         /* ---------- Học kỳ & đợt ---------- */

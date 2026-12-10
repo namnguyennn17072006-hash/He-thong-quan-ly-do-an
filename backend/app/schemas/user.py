@@ -161,6 +161,14 @@ class UsersImportRequest(BaseModel):
     rows: list[UserImportRowIn] = Field(min_length=1, max_length=2000)
 
 
+class UserImportCreatedOut(BaseModel):
+    line: int
+    email: str
+    full_name: str
+    user_code: str | None = None
+    initial_password: str
+
+
 class UserImportErrorOut(BaseModel):
     line: int
     code: str
@@ -170,4 +178,5 @@ class UserImportErrorOut(BaseModel):
 class UsersImportOut(BaseModel):
     total: int
     success: int
+    created: list[UserImportCreatedOut] = Field(default_factory=list)
     errors: list[UserImportErrorOut]

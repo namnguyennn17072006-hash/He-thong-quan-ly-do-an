@@ -49,7 +49,7 @@ uvicorn app.main:app --reload
 - `POST /api/users`
 - `PUT /api/users/{user_id}`
 - `POST /api/users/{user_id}/unlock`
-- `POST /api/users/import` (`{ "rows": [{ "line", "email", "full_name", "user_code", "phone", "roles" }] }`)
+- `POST /api/users/import` (`{ "rows": [{ "line", "email", "full_name", "user_code", "phone", "roles" }] }`) — trả thêm `created` (kèm `initial_password` một lần duy nhất) và `errors`
 
 ### Học kỳ, đợt đồ án & lưu trữ
 - `GET /api/semesters` (trả kèm `periods` và `milestones`; hỗ trợ `?current_only=true`)
