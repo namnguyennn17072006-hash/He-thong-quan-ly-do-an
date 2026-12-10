@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bộ giao diện · Quản lý Đồ án</title>
+    <link rel="stylesheet" href="css/main.css?v=20261130">
+    <style>
+        .sg { max-width: 1080px; margin: 0 auto; padding: var(--space-10) var(--space-5); display: flex; flex-direction: column; gap: var(--space-8); }
+        .sg h2 { margin-bottom: var(--space-4); }
+        .swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--space-3); }
+        .swatch { border: 1px solid var(--color-hairline); border-radius: var(--radius-md); overflow: hidden; background: var(--color-surface); }
+        .swatch-color { height: 56px; }
+        .swatch p { padding: var(--space-2) var(--space-3); font-size: var(--text-xs); }
+        .swatch strong { display: block; color: var(--color-text); font-weight: var(--weight-medium); font-size: var(--text-sm); }
+        .preview-links a { margin-right: var(--space-3); }
+    </style>
+</head>
+<body>
+    <main class="sg">
+        <header>
+            <h1>Bộ giao diện dùng chung</h1>
+            <p style="margin-top: 8px">Tham chiếu cho task S1.3. Mọi màn hình dùng đúng các màu, nút, ô nhập, bảng và badge bên dưới — không tự đặt màu hay cỡ chữ riêng. Token nằm trong <code class="mono">css/variables.css</code>.</p>
+            <p class="preview-links text-sm" style="margin-top: 12px">
+                Xem thử khung app (không cần backend):
+                <a class="link" href="dashboard.html?preview=STUDENT">Sinh viên</a>
+                <a class="link" href="dashboard.html?preview=LECTURER">Giảng viên</a>
+                <a class="link" href="dashboard.html?preview=HEAD_OF_DEPT">Chủ nhiệm BM</a>
+                <a class="link" href="dashboard.html?preview=ACADEMIC_STAFF">Giáo vụ</a>
+                <a class="link" href="dashboard.html?preview=ADMIN">Admin</a>
+                · <a class="link" href="login.html">Đăng nhập</a>
+            </p>
+            <p class="preview-links text-sm" style="margin-top: 8px">
+                Màn hình Sprint 2:
+                <a class="link" href="users.html?preview=ADMIN">Tài khoản</a>
+                <a class="link" href="users-import.html?preview=ADMIN">Nhập danh sách</a>
+                <a class="link" href="semesters.html?preview=ACADEMIC_STAFF">Học kỳ & đợt</a>
+                <a class="link" href="archive.html?preview=LECTURER">Học kỳ cũ</a>
+                · <button type="button" class="link" id="reset-mock" style="font-size: inherit">Khôi phục dữ liệu mẫu</button>
+            </p>
+        </header>
+
+        <section>
+            <h2>Màu</h2>
+            <div class="swatches" id="swatches"></div>
+        </section>
+
+        <section>
+            <h2>Chữ</h2>
+            <div class="card card-body stack">
+                <h1>Tiêu đề trang · 40px đậm</h1>
+                <h2>Tiêu đề mục · 24px</h2>
+                <h3>Tiêu đề nhỏ · 20px</h3>
+                <p style="color: var(--color-text)">Nội dung · 16px. Đợt đăng ký đề tài mở từ 21/09 đến 04/10/2026.</p>
+                <p style="font-size: var(--text-ui)">Nút, ô nhập, bảng, menu · 14px.</p>
+                <p class="text-sm muted">Chú thích, nhãn thuộc tính · 14px màu xám; nhãn trạng thái · 12px.</p>
+                <div class="props"><span class="prop"><svg data-icon="calendar"></svg>Thứ Tư, 25/11/2026</span><span class="prop"><span class="prop-label">Mã</span> 20261</span><span class="prop"><span class="prop-label">Đợt</span> 1</span></div>
+            </div>
+        </section>
+
+        <section>
+            <h2>Nút</h2>
+            <div class="card card-body stack">
+                <div class="row">
+                    <button class="btn">Lưu thay đổi</button>
+                    <button class="btn btn-secondary">Huỷ</button>
+                    <button class="btn btn-ghost">Bỏ qua</button>
+                    <button class="btn btn-danger">Khoá tài khoản</button>
+                    <button class="btn" disabled>Đã tắt</button>
+                    <button class="btn is-loading">Đang lưu</button>
+                </div>
+                <div class="row">
+                    <button class="btn btn-sm"><svg data-icon="plus"></svg>Thêm</button>
+                    <button class="btn btn-sm btn-secondary"><svg data-icon="pencil"></svg>Sửa</button>
+                    <button class="btn btn-secondary btn-icon" aria-label="Tìm kiếm"><svg data-icon="search"></svg></button>
+                    <button class="btn btn-lg">Đăng nhập</button>
+                </div>
+                <p class="text-sm muted">Mỗi màn hình chỉ có một nút chính (màu navy). Nút đỏ chỉ dùng cho thao tác không hoàn tác được.</p>
+            </div>
+        </section>
+
+        <section>
+            <h2>Ô nhập</h2>
+            <div class="card card-body">
+                <div class="form-grid">
+                    <div class="field">
+                        <label class="label" for="sg-name">Họ và tên <span class="required" aria-hidden="true">*</span></label>
+                        <input class="input" id="sg-name" placeholder="Nguyễn Văn A">
+                        <p class="hint">Như trên thẻ sinh viên</p>
+                    </div>
+                    <div class="field">
+                        <label class="label" for="sg-email">Email</label>
+                        <input class="input" id="sg-email" value="sv01@gmail.com" aria-invalid="true" aria-describedby="sg-email-err">
+                        <p class="field-error" id="sg-email-err">Phải là email trường cấp (.edu.vn)</p>
+                    </div>
+                    <div class="field">
+                        <label class="label" for="sg-role">Vai trò</label>
+                        <select class="select" id="sg-role">
+                            <option>Sinh viên</option>
+                            <option>Giảng viên</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label class="label" for="sg-search">Tìm kiếm</label>
+                        <div class="input-icon">
+                            <svg data-icon="search"></svg>
+                            <input class="input" id="sg-search" placeholder="Tìm theo tên, email, mã số">
+                        </div>
+                    </div>
+                    <div class="field">
+                        <label class="label" for="sg-disabled">Mã số</label>
+                        <input class="input" id="sg-disabled" value="20226001" disabled>
+                    </div>
+                    <div class="field">
+                        <span class="label">Tuỳ chọn</span>
+                        <label class="checkbox"><input type="checkbox" checked>Bắt đổi mật khẩu lần đầu</label>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section>
+            <h2>Badge trạng thái</h2>
+            <div class="card card-body row">
+                <span class="badge badge-warning">Chờ duyệt</span>
+                <span class="badge badge-success">Đã duyệt</span>
+                <span class="badge badge-info">Cần chỉnh sửa</span>
+                <span class="badge badge-danger">Từ chối</span>
+                <span class="badge">Đã kết thúc</span>
+                <span class="badge badge-success">Hoạt động</span>
+                <span class="badge badge-danger">Bị khoá</span>
+            </div>
+        </section>
+
+        <section>
+            <h2>Bảng</h2>
+            <div class="card">
+                <div class="toolbar">
+                    <div class="input-icon">
+                        <svg data-icon="search"></svg>
+                        <input class="input" placeholder="Tìm theo tên, email" aria-label="Tìm kiếm">
+                    </div>
+                    <div class="filters" id="sg-filters"></div>
+                </div>
+                <div class="table-wrap">
+                    <table class="table">
+                        <thead>
+                            <tr><th>Họ tên</th><th>Vai trò</th><th>Trạng thái</th><th class="col-num">Mã số</th><th class="col-actions"><span class="sr-only">Thao tác</span></th></tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><button class="cell-link">Nguyễn Minh Đức</button><div class="cell-sub">sv01@sis.hust.edu.vn</div></td>
+                                <td><span class="tag">Sinh viên</span></td>
+                                <td><span class="badge badge-success">Hoạt động</span></td>
+                                <td class="col-num">20226001</td>
+                                <td class="col-actions"><button class="btn btn-ghost btn-icon btn-sm row-actions" data-sg-menu aria-haspopup="menu" aria-expanded="false" aria-label="Thao tác"><svg data-icon="more"></svg></button></td>
+                            </tr>
+                            <tr>
+                                <td><button class="cell-link">Trần Văn An</button><div class="cell-sub">an.tran@hust.edu.vn</div></td>
+                                <td><div class="tags"><span class="tag">Giảng viên</span><span class="tag">Chủ nhiệm bộ môn</span></div></td>
+                                <td><span class="badge badge-warning">Khoá tạm thời</span></td>
+                                <td class="col-num">GV001</td>
+                                <td class="col-actions"><button class="btn btn-ghost btn-icon btn-sm row-actions" data-sg-menu aria-haspopup="menu" aria-expanded="false" aria-label="Thao tác"><svg data-icon="more"></svg></button></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <button type="button" class="table-add"><svg data-icon="plus" class="icon-sm"></svg>Thêm tài khoản</button>
+            </div>
+            <p class="text-sm muted" style="margin-top: 8px">Nút "⋯" chỉ hiện khi rê chuột vào dòng (luôn hiện trên màn hình cảm ứng). Bấm tên để mở chi tiết.</p>
+        </section>
+
+        <section>
+            <h2>Callout</h2>
+            <div class="stack">
+                <div class="callout"><svg data-icon="flag"></svg><div class="callout-body"><p><strong>Giai đoạn thực hiện đồ án.</strong> Mốc tiếp theo: Nộp báo cáo cuối kỳ, bắt đầu 28/12/2026.</p></div></div>
+                <div class="callout callout-success"><svg data-icon="check"></svg><div class="callout-body"><p><strong>Sinh viên đăng ký đề tài đang mở.</strong> Hạn chót 04/10/2026 23:59.</p></div></div>
+            </div>
+        </section>
+
+        <section>
+            <h2>Thông báo</h2>
+            <div class="stack">
+                <div class="alert"><svg data-icon="info"></svg><p>Đợt đăng ký mở từ 21/09 đến 04/10/2026.</p></div>
+                <div class="alert alert-success"><svg data-icon="check"></svg><p>Đã tạo 4 tài khoản.</p></div>
+                <div class="alert alert-warning"><svg data-icon="clock"></svg><p><strong>Tài khoản đang bị khoá tạm thời.</strong> Thử lại sau khoảng 15 phút.</p></div>
+                <div class="alert alert-danger"><svg data-icon="alert"></svg><p>Email hoặc mật khẩu không đúng.</p></div>
+                <div class="row">
+                    <button class="btn btn-secondary" id="sg-toast">Hiện toast</button>
+                    <button class="btn btn-secondary" id="sg-modal">Mở hộp thoại</button>
+                </div>
+            </div>
+        </section>
+
+        <section>
+            <h2>Trạng thái trống và đang tải</h2>
+            <div class="grid grid-3">
+                <div class="card empty">
+                    <svg data-icon="inbox"></svg>
+                    <h3>Chưa có học kỳ nào</h3>
+                    <p>Tạo học kỳ đầu tiên để mở đợt đồ án và đặt mốc đăng ký.</p>
+                    <button class="btn btn-sm"><svg data-icon="plus"></svg>Tạo học kỳ</button>
+                </div>
+                <div class="card card-body stack" aria-busy="true" aria-label="Đang tải">
+                    <span class="skeleton" style="width: 60%"></span>
+                    <span class="skeleton"></span>
+                    <span class="skeleton" style="width: 80%"></span>
+                    <span class="skeleton" style="width: 40%"></span>
+                </div>
+                <div class="card stat">
+                    <p class="stat-label">Tài khoản sinh viên</p>
+                    <p class="stat-value">1 248</p>
+                    <p class="stat-note">Học kỳ 2026.1</p>
+                </div>
+            </div>
+        </section>
+
+        <section>
+            <h2>Dòng thời gian mốc</h2>
+            <div class="card card-body">
+                <ol class="timeline">
+                    <li class="milestone is-done"><p class="milestone-name">GV đề xuất đề tài</p><p class="milestone-date">07/09 – 20/09/2026</p></li>
+                    <li class="milestone is-current"><p class="milestone-name">Sinh viên đăng ký</p><p class="milestone-date">21/09 – 04/10/2026</p><span class="badge badge-success">Đang mở</span></li>
+                    <li class="milestone"><p class="milestone-name">Nộp báo cáo</p><p class="milestone-date">28/12/2026 – 03/01/2027</p></li>
+                    <li class="milestone"><p class="milestone-name">Bảo vệ</p><p class="milestone-date">05/01 – 09/01/2027</p></li>
+                </ol>
+            </div>
+        </section>
+    </main>
+
+    <script src="js/icons.js?v=20261130"></script>
+    <script src="js/ui.js?v=20261130"></script>
+    <script src="js/session.js?v=20261130"></script>
+    <script src="js/mock.js?v=20261130"></script>
+    <script>
+        GPM.renderIcons();
+
+        // Xoá mọi thay đổi đã làm trong chế độ xem thử, quay về dữ liệu mẫu ban đầu
+        document.getElementById("reset-mock").addEventListener("click", () => {
+            GPM.mock.reset();
+            GPM.toast("Đã khôi phục dữ liệu mẫu");
+        });
+
+        const tokens = [
+            ["--color-primary", "Màu chính", "Nút, link"],
+            ["--color-brand", "Thương hiệu", "Logo, vạch nhấn"],
+            ["--color-text", "Chữ chính", ""],
+            ["--color-text-secondary", "Chữ phụ", ""],
+            ["--color-text-muted", "Chú thích", "Icon, meta"],
+            ["--color-border", "Viền", "Input"],
+            ["--color-raised", "Nền nổi", "Mục đang chọn"],
+            ["--color-bg", "Nền trang", ""],
+            ["--color-success", "Thành công", "Đã duyệt"],
+            ["--color-warning", "Chờ", "Chờ duyệt"],
+            ["--color-info", "Thông tin", "Cần sửa"],
+            ["--color-danger", "Lỗi", "Từ chối, xoá"],
+        ];
+        const styles = getComputedStyle(document.documentElement);
+        document.getElementById("swatches").innerHTML = tokens.map(([name, label, use]) => {
+            const value = styles.getPropertyValue(name).trim();
+            return `<div class="swatch"><div class="swatch-color" style="background: var(${name})"></div>
+                <p><strong>${GPM.esc(label)}</strong><span class="mono">${GPM.esc(value)}</span>${use ? `<br>${GPM.esc(use)}` : ""}</p></div>`;
+        }).join("");
+
+        document.getElementById("sg-toast").addEventListener("click", () => GPM.toast("Đã lưu thay đổi"));
+
+        // Ví dụ bộ lọc dạng chip và menu "⋯"
+        GPM.mountFilters(document.getElementById("sg-filters"), {
+            filters: [
+                { key: "role", label: "Vai trò", options: [{ value: "STUDENT", label: "Sinh viên" }, { value: "LECTURER", label: "Giảng viên" }] },
+                { key: "status", label: "Trạng thái", options: [{ value: "active", label: "Hoạt động" }, { value: "locked", label: "Khoá tạm thời" }] },
+            ],
+            state: { role: "STUDENT" },
+            onChange: () => {},
+        });
+        document.querySelectorAll("[data-sg-menu]").forEach((btn) => btn.addEventListener("click", () => GPM.openMenu(btn, [
+            { label: "Sửa thông tin", icon: "pencil", onSelect: () => {} },
+            { label: "Mở khoá", icon: "unlock", onSelect: () => {} },
+            "sep",
+            { label: "Vô hiệu hoá", icon: "ban", danger: true, onSelect: () => {} },
+        ], { align: "right" })));
+        document.getElementById("sg-modal").addEventListener("click", async () => {
+            const ok = await GPM.confirm({
+                title: "Khoá tài khoản?",
+                message: "Trần Văn An sẽ không đăng nhập được cho tới khi được mở khoá.",
+                confirmLabel: "Khoá tài khoản",
+                danger: true,
+            });
+            if (ok) GPM.toast("Đã khoá tài khoản");
+        });
+    </script>
+</body>
+</html>

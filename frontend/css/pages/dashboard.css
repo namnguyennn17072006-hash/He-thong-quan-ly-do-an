@@ -1,0 +1,320 @@
+/* Trang tổng quan — bố cục kiểu Notion Home: mục nằm thẳng trên trang, không lồng khung */
+
+/* ---------- Truy cập gần đây ---------- */
+.tiles {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--space-3);
+}
+
+.tile {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-height: 112px;
+    padding: var(--space-4);
+    border-radius: var(--radius-lg);
+    background: var(--color-sidebar);
+    transition: background-color var(--dur-fast) var(--ease);
+}
+
+.tile:hover { background: var(--color-neutral-soft); }
+
+.tile-icon {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    margin-bottom: auto;
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+    color: var(--color-primary);
+    box-shadow: 0 0 0 1px var(--color-hairline);
+}
+
+.tile-title {
+    margin-top: var(--space-3);
+    font-size: var(--text-ui);
+    font-weight: var(--weight-semibold);
+    color: var(--color-text);
+}
+
+.tile-meta {
+    font-size: var(--text-xs);
+    color: var(--color-text-muted);
+}
+
+/* ---------- Callout giai đoạn hiện tại ---------- */
+.phase {
+    align-items: flex-start;
+    gap: var(--space-4);
+    padding: var(--space-5) var(--space-6);
+}
+
+.phase > .icon {
+    width: 20px;
+    height: 20px;
+}
+
+.phase-eyebrow {
+    font-size: var(--text-sm);
+    color: var(--color-text-secondary) !important;
+}
+
+.phase-title {
+    margin-top: 2px;
+    font-size: var(--text-md);
+    font-weight: var(--weight-semibold);
+}
+
+.phase-detail {
+    margin-top: var(--space-1);
+    color: var(--color-text-secondary) !important;
+}
+
+.phase-progress {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    flex-wrap: wrap;
+    margin-top: var(--space-4);
+    color: var(--color-text-secondary);
+}
+
+.progress {
+    flex: 1 1 200px;
+    max-width: 320px;
+    height: 6px;
+    border-radius: 3px;
+    background: rgba(55, 53, 47, 0.12);
+    overflow: hidden;
+}
+
+.progress > span {
+    display: block;
+    height: 100%;
+    border-radius: 3px;
+    background: var(--color-primary);
+}
+
+/* Con số đếm ngược: điểm nhấn duy nhất của trang */
+.phase-count {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    flex-shrink: 0;
+    text-align: right;
+}
+
+.phase-count-value {
+    font-size: 48px;
+    font-weight: var(--weight-bold);
+    line-height: 1;
+    letter-spacing: -0.02em;
+    color: var(--color-text);
+}
+
+.phase-count-unit {
+    margin-top: var(--space-1);
+    font-size: var(--text-sm);
+    color: var(--color-text-secondary);
+}
+
+/* ---------- Hai cột: việc của bạn | thông báo ---------- */
+.dash-cols {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--space-10);
+    align-items: start;
+}
+
+/* Việc của bạn: danh sách checklist kiểu to-do của Notion */
+.todo-item {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-3);
+    padding: var(--space-2) 0;
+}
+
+.todo-check {
+    display: grid;
+    place-items: center;
+    width: 16px;
+    height: 16px;
+    margin-top: 3px;
+    border: 1.5px solid var(--color-text-muted);
+    border-radius: 3px;
+    flex-shrink: 0;
+}
+
+.todo-check .icon {
+    width: 12px;
+    height: 12px;
+    stroke-width: 3;
+    color: #fff;
+}
+
+/* Bỏ vòng tròn của icon check: chỉ giữ dấu tích */
+.todo-check .icon circle { display: none; }
+
+.todo-item.is-done .todo-check {
+    border-color: var(--color-focus);
+    background: var(--color-focus);
+}
+
+.todo-item.is-open .todo-check { border-color: var(--color-success); }
+
+.todo-text { flex: 1; min-width: 0; }
+
+.todo-label {
+    color: var(--color-text) !important;
+    font-size: var(--text-base);
+}
+
+.todo-item.is-done .todo-label {
+    color: var(--color-text-muted) !important;
+    text-decoration: line-through;
+    text-decoration-color: rgba(55, 53, 47, 0.35);
+}
+
+.todo-link { display: block; }
+.todo-link:hover { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--color-border); }
+
+.todo-date {
+    font-size: var(--text-sm);
+    color: var(--color-text-muted) !important;
+}
+
+.todo-item .badge { margin-top: 2px; }
+
+/* Thông báo */
+.news-item {
+    padding: var(--space-3) 0;
+}
+
+.news-item + .news-item { border-top: 1px solid var(--color-hairline); }
+
+.news-title {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    flex-wrap: wrap;
+    color: var(--color-text) !important;
+    font-size: var(--text-base);
+    font-weight: var(--weight-semibold);
+}
+
+.news-pin { display: inline-flex; color: var(--color-danger); }
+
+.news-text {
+    margin-top: 2px;
+    font-size: var(--text-ui);
+    line-height: 1.55;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.news-meta {
+    margin-top: var(--space-1);
+    font-size: var(--text-xs);
+    color: var(--color-text-muted) !important;
+}
+
+/* ---------- Màn hình nhỏ ---------- */
+@media (max-width: 900px) {
+    .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .dash-cols { grid-template-columns: 1fr; gap: var(--space-8); }
+}
+
+@media (max-width: 640px) {
+    .phase { flex-wrap: wrap; padding: var(--space-4); }
+    .phase > .icon { display: none; }   /* màn hẹp: bỏ icon để số ngày và tiêu đề thẳng hàng bên trái */
+    .phase-count { order: -1; width: 100%; flex-direction: row; align-items: baseline; gap: var(--space-2); text-align: left; }
+    .phase-count-value { font-size: 36px; }
+    .tile { min-height: 96px; padding: var(--space-3); }
+}
+
+/* ---------- Trọng tâm theo vai trò ---------- */
+.focus-hero {
+    padding: var(--space-4) var(--space-5);
+    border-radius: var(--radius-lg);
+    background: var(--color-sidebar);
+}
+
+.focus-hero-row {
+    display: flex;
+    align-items: center;
+    gap: var(--space-5);
+}
+
+.focus-hero-title {
+    font-size: var(--text-md);
+    font-weight: var(--weight-semibold);
+    color: var(--color-text) !important;
+}
+
+.focus-hero .props { margin-top: var(--space-2); }
+
+.focus-big {
+    font-size: 48px;
+    font-weight: var(--weight-bold);
+    line-height: 1;
+    color: var(--color-text);
+}
+
+.focus-props { margin: 0 0 var(--space-2); }
+
+.focus-sub {
+    margin: var(--space-5) 0 var(--space-1);
+    font-size: var(--text-sm);
+    font-weight: var(--weight-semibold);
+    color: var(--color-text-muted) !important;
+}
+
+.focus-list > li {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-3) 0;
+    border-bottom: 1px solid var(--color-hairline);
+}
+
+.focus-list > li:last-child { border-bottom: 0; }
+
+.focus-rank {
+    width: 40px;
+    flex-shrink: 0;
+    font-size: var(--text-sm);
+    font-weight: var(--weight-semibold);
+    color: var(--color-text-muted);
+}
+
+.focus-main {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.focus-title {
+    color: var(--color-text);
+    font-weight: var(--weight-medium);
+}
+
+.focus-meta {
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
+}
+
+.focus-count {
+    font-size: var(--text-sm);
+    color: var(--color-text-secondary);
+}
+
+@media (max-width: 640px) {
+    .focus-list > li { flex-wrap: wrap; }
+    .focus-hero-row { gap: var(--space-4); }
+    .focus-big { font-size: 40px; }
+}

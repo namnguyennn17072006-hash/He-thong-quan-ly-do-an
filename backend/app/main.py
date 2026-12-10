@@ -1,0 +1,40 @@
+from pathlib import Path
+
+from fastapi import APIRouter, FastAPI
+from fastapi.staticfiles import StaticFiles
+
+from app.api.routes.announcements import router as announcements_router
+from app.api.routes.auth import router as auth_router
+from app.api.routes.semesters import periods_router, router as semesters_router
+from app.api.routes.users import router as users_router
+
+app = FastAPI(
+    title="Hệ thống quản lý đồ án",
+    description="API backend phục vụ hệ thống quản lý đồ án tốt nghiệp.",
+    version="1.0.0",
+)
+
+api_router = APIRouter(prefix="/api")
+api_router.include_router(auth_router)
+api_router.include_router(users_router)
+api_router.include_router(semesters_router)
+api_router.include_router(periods_router)
+api_router.include_router(announcements_router)
+app.include_router(api_router)
+
+# Keep /api/v1 aliases hidden from docs for backwards compatibility.
+v1_compat_router = APIRouter(prefix="/api/v1", include_in_schema=False)
+v1_compat_router.include_router(auth_router)
+v1_compat_router.include_router(semesters_router)
+app.include_router(v1_compat_router)
+
+
+@app.get("/health", tags=["Health"])
+def health_check():
+    """Return service liveness status."""
+    return {"status": "ok"}
+
+
+frontend_dir = Path(__file__).resolve().parents[2] / "frontend"
+if frontend_dir.is_dir():
+    app.mount("/", StaticFiles(directory=frontend_dir, html=True), name="frontend")

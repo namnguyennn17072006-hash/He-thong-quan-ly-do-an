@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nhập danh sách · Quản lý Đồ án</title>
+    <link rel="stylesheet" href="css/main.css?v=20261130">
+</head>
+<body>
+    <!-- S2.2 Nhập danh sách tài khoản từ Excel / CSV: chọn file -> kiểm tra -> nhập -->
+    <main class="app-main">
+        <div class="page page-narrow">
+            <header class="page-header">
+                <div>
+                    <h1>Nhập danh sách</h1>
+                    <p>Tạo nhiều tài khoản cùng lúc từ file Excel hoặc CSV. Hệ thống kiểm tra từng dòng trước khi nhập.</p>
+                </div>
+                <button type="button" class="btn btn-secondary" id="template-btn"><svg data-icon="book"></svg>Tải file mẫu</button>
+            </header>
+
+            <ol class="steps" aria-label="Các bước">
+                <li class="step is-current" id="step-1"><span>Chọn file</span></li>
+                <li class="step" id="step-2"><span>Kiểm tra</span></li>
+                <li class="step" id="step-3"><span>Kết quả</span></li>
+            </ol>
+
+            <!-- Bước 1 -->
+            <section class="card card-body stack" id="pick">
+                <label class="dropzone" id="dropzone">
+                    <svg data-icon="upload"></svg>
+                    <span class="dropzone-title">Kéo file vào đây hoặc bấm để chọn</span>
+                    <span class="text-sm muted">.xlsx, .xls hoặc .csv · tối đa 5 MB · tối đa 2000 dòng</span>
+                    <input type="file" id="file" accept=".xlsx,.xls,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel">
+                </label>
+                <div id="pick-error" aria-live="assertive"></div>
+                <details class="text-sm">
+                    <summary class="label" style="cursor: pointer">Định dạng file</summary>
+                    <div class="table-wrap" style="margin-top: 12px">
+                        <table class="table">
+                            <thead><tr><th>Cột</th><th>Bắt buộc</th><th>Ví dụ</th></tr></thead>
+                            <tbody>
+                                <tr><td class="mono">email</td><td>Có</td><td>duc.nm226001@sis.hust.edu.vn</td></tr>
+                                <tr><td class="mono">ho_ten</td><td>Có</td><td>Nguyễn Minh Đức</td></tr>
+                                <tr><td class="mono">vai_tro</td><td>Có</td><td>Sinh viên · Giảng viên · Chủ nhiệm bộ môn · Giáo vụ khoa (nhiều vai trò cách nhau bằng dấu /, ví dụ "Giảng viên / Chủ nhiệm bộ môn")</td></tr>
+                                <tr><td class="mono">ma_so</td><td>Không</td><td>20226001</td></tr>
+                                <tr><td class="mono">so_dien_thoai</td><td>Không</td><td>0912345678</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <p class="muted" style="margin-top: 8px">Dòng đầu tiên là tên cột. Mật khẩu ban đầu do hệ thống tạo, người dùng phải đổi ở lần đăng nhập đầu.</p>
+                </details>
+            </section>
+
+            <!-- Bước 2 -->
+            <section class="stack" id="review" hidden>
+                <div class="file-chip">
+                    <svg data-icon="book"></svg>
+                    <span class="file-chip-name" id="file-name"></span>
+                    <button type="button" class="btn btn-sm btn-ghost" id="change-file">Chọn file khác</button>
+                </div>
+                <div class="summary" id="summary"></div>
+                <section class="card">
+                    <div class="tabs" role="tablist" aria-label="Lọc dòng">
+                        <button type="button" class="tab" role="tab" aria-selected="true" data-filter="all">Tất cả <span class="tab-count" id="count-all"></span></button>
+                        <button type="button" class="tab" role="tab" aria-selected="false" data-filter="error">Có lỗi <span class="tab-count" id="count-error"></span></button>
+                        <button type="button" class="tab" role="tab" aria-selected="false" data-filter="ok">Hợp lệ <span class="tab-count" id="count-ok"></span></button>
+                    </div>
+                    <div id="rows"></div>
+                </section>
+                <div class="form-actions">
+                    <button type="button" class="btn btn-secondary" id="cancel-btn">Huỷ</button>
+                    <button type="button" class="btn" id="import-btn">Nhập</button>
+                </div>
+            </section>
+
+            <!-- Bước 3 -->
+            <section class="stack" id="result" hidden></section>
+        </div>
+    </main>
+
+    <script src="js/icons.js?v=20261130"></script>
+    <script src="js/ui.js?v=20261130"></script>
+    <script src="js/session.js?v=20261130"></script>
+    <script src="js/mock.js?v=20261210"></script>
+    <script src="js/data.js?v=20261210"></script>
+    <script src="js/layout.js?v=20261130"></script>
+    <script src="js/pages/users-import.js?v=20261210"></script>
+</body>
+</html>

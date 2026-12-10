@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Học kỳ cũ · Quản lý Đồ án</title>
+    <link rel="stylesheet" href="css/main.css?v=20261130">
+    <link rel="stylesheet" href="css/pages/semesters.css?v=20261130">
+</head>
+<body>
+    <!-- S2.4 Xem học kỳ cũ: đề tài / đồ án cũ, mốc đăng ký, link đề tài hiện tại -->
+    <main class="app-main">
+        <div class="page page-narrow">
+            <header class="page-header">
+                <div>
+                    <h1>Học kỳ cũ</h1>
+                    <p>Xem lại đề tài, đồ án và các mốc thời gian của những học kỳ trước. Dữ liệu chỉ để xem, không chỉnh sửa.</p>
+                </div>
+                <div class="field" style="min-width: 240px">
+                    <label class="label" for="semester">Học kỳ</label>
+                    <select class="select" id="semester"></select>
+                </div>
+            </header>
+
+            <a class="card shortcut-current" id="current-link" hidden></a>
+
+            <div id="content" class="stack" aria-live="polite"></div>
+        </div>
+    </main>
+
+    <script src="js/icons.js?v=20261130"></script>
+    <script src="js/ui.js?v=20261130"></script>
+    <script src="js/session.js?v=20261130"></script>
+    <script src="js/mock.js?v=20261130"></script>
+    <script src="js/data.js?v=20261130"></script>
+    <script src="js/layout.js?v=20261130"></script>
+    <script src="js/pages/archive.js?v=20261130"></script>
+</body>
+</html>

@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Đăng nhập · Quản lý Đồ án</title>
+    <link rel="stylesheet" href="css/main.css?v=20261130">
+    <link rel="stylesheet" href="css/pages/login.css?v=20261130">
+</head>
+<body>
+    <div class="login">
+        <section class="login-panel">
+            <div class="login-brand">
+                <img src="assets/image/logo-bk.webp" alt="Logo Đại học Bách khoa Hà Nội" width="29" height="44">
+                <div>
+                    <span class="brand-name">Quản lý Đồ án Tốt nghiệp</span>
+                    <span class="brand-sub">Đại học Bách khoa Hà Nội</span>
+                </div>
+            </div>
+
+            <main class="login-form-wrap">
+                <h1>Đăng nhập</h1>
+                <p>Dùng email trường cấp và mật khẩu của bạn.</p>
+
+                <form class="login-form" id="login-form" novalidate>
+                    <div id="login-error" aria-live="assertive"></div>
+
+                    <div class="field">
+                        <label class="label" for="email">Email</label>
+                        <input class="input input-lg" id="email" name="email" type="email"
+                               autocomplete="username" placeholder="ten.mssv@sis.hust.edu.vn" required>
+                        <p class="field-error" id="email-error" hidden></p>
+                    </div>
+
+                    <div class="field">
+                        <label class="label" for="password">Mật khẩu</label>
+                        <div class="input-action">
+                            <input class="input input-lg" id="password" name="password" type="password"
+                                   autocomplete="current-password" required>
+                            <button type="button" class="btn btn-ghost btn-icon" id="toggle-password"
+                                    aria-label="Hiện mật khẩu" aria-pressed="false">
+                                <svg data-icon="eye"></svg>
+                            </button>
+                        </div>
+                        <p class="field-error" id="password-error" hidden></p>
+                    </div>
+
+                    <button type="submit" class="btn btn-lg btn-block" id="submit">Đăng nhập</button>
+                </form>
+
+                <p class="login-help muted">
+                    Quên mật khẩu hoặc tài khoản bị khoá? Liên hệ Giáo vụ khoa hoặc quản trị hệ thống để được cấp lại.
+                </p>
+            </main>
+
+            <p class="login-footer">Đồ án môn Công nghệ phần mềm · 2026</p>
+        </section>
+
+        <div class="login-visual" role="img" aria-label="Khuôn viên Đại học Bách khoa Hà Nội với biển chữ HUST">
+            <div class="login-caption">
+                <h2>Đăng ký đề tài, theo dõi tiến độ và lịch bảo vệ ở một nơi</h2>
+                <p>Dành cho sinh viên, giảng viên, bộ môn và giáo vụ khoa.</p>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/icons.js?v=20261130"></script>
+    <script src="js/ui.js?v=20261130"></script>
+    <script src="js/session.js?v=20261130"></script>
+    <script src="js/login.js?v=20261130"></script>
+</body>
+</html>

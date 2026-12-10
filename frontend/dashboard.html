@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tổng quan · Quản lý Đồ án</title>
+    <link rel="stylesheet" href="css/main.css?v=20261130">
+    <link rel="stylesheet" href="css/pages/dashboard.css?v=20261130">
+</head>
+<body>
+    <!--
+        Trang tổng quan, bố cục kiểu Notion Home: các mục nằm thẳng trên nền trang,
+        mỗi mục có tiêu đề nhỏ màu xám + đường kẻ mảnh, không lồng khung.
+        1. Tiêu đề + dòng thuộc tính
+        2. Trọng tâm theo vai trò (khác nhau cho SV / GV / CNBM / Giáo vụ / Admin)
+        3. Callout giai đoạn hiện tại + đếm ngược
+        4. Việc của bạn | Thông báo
+        5. Mốc của đợt
+        6. Truy cập gần đây
+    -->
+    <main class="app-main">
+        <div class="page page-narrow">
+            <header>
+                <h1>Tổng quan</h1>
+                <div class="props" id="props"></div>
+            </header>
+
+            <section aria-labelledby="focus-title" id="focus-section">
+                <div class="section-head">
+                    <h2 id="focus-title">&nbsp;</h2>
+                    <div class="row" id="focus-actions" style="gap: 8px"></div>
+                </div>
+                <div id="focus" aria-live="polite">
+                    <div class="stack" aria-busy="true"><span class="skeleton" style="width: 50%"></span><span class="skeleton"></span></div>
+                </div>
+            </section>
+
+            <section id="phase" aria-live="polite">
+                <div class="callout" aria-busy="true"><div class="callout-body stack">
+                    <span class="skeleton" style="width: 40%"></span><span class="skeleton" style="width: 70%"></span>
+                </div></div>
+            </section>
+
+            <div class="dash-cols">
+                <section aria-labelledby="todo-title">
+                    <div class="section-head"><h2 id="todo-title">Việc của bạn</h2></div>
+                    <ul class="todo" id="todo"></ul>
+                </section>
+
+                <section aria-labelledby="news-title">
+                    <div class="section-head"><h2 id="news-title">Thông báo</h2></div>
+                    <ul class="news" id="news">
+                        <li class="stack" aria-busy="true"><span class="skeleton"></span><span class="skeleton" style="width: 70%"></span></li>
+                    </ul>
+                </section>
+            </div>
+
+            <section aria-labelledby="milestones-title" id="milestones-section" hidden>
+                <div class="section-head"><h2 id="milestones-title">Mốc của đợt</h2></div>
+                <div id="milestones"></div>
+            </section>
+
+            <section aria-labelledby="recent-title">
+                <div class="section-head"><h2 id="recent-title">Truy cập gần đây</h2></div>
+                <div class="tiles" id="recent"></div>
+            </section>
+        </div>
+    </main>
+
+    <script src="js/icons.js?v=20261130"></script>
+    <script src="js/ui.js?v=20261130"></script>
+    <script src="js/session.js?v=20261130"></script>
+    <script src="js/mock.js?v=20261130"></script>
+    <script src="js/data.js?v=20261130"></script>
+    <script src="js/layout.js?v=20261130"></script>
+    <script src="js/pages/dashboard.js?v=20261130"></script>
+</body>
+</html>

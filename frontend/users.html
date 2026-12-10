@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tài khoản · Quản lý Đồ án</title>
+    <link rel="stylesheet" href="css/main.css?v=20261130">
+</head>
+<body>
+    <!-- S2.2 Quản lý tài khoản: thêm, sửa, khoá / mở khoá, gán vai trò -->
+    <main class="app-main">
+        <div class="page">
+            <header class="page-header">
+                <div>
+                    <h1>Tài khoản</h1>
+                    <div class="props" id="props"></div>
+                </div>
+                <div class="row">
+                    <a class="btn btn-secondary" id="import-link"><svg data-icon="upload"></svg>Nhập danh sách</a>
+                    <button type="button" class="btn" id="create-btn"><svg data-icon="plus"></svg>Thêm tài khoản</button>
+                </div>
+            </header>
+
+            <section class="card">
+                <div class="toolbar" role="search">
+                    <div class="input-icon">
+                        <svg data-icon="search"></svg>
+                        <input class="input" id="q" type="search" placeholder="Tìm theo tên, email, mã số" aria-label="Tìm tài khoản">
+                    </div>
+                    <div class="filters" id="filters" aria-label="Bộ lọc"></div>
+                </div>
+                <div id="list" aria-live="polite"></div>
+            </section>
+        </div>
+    </main>
+
+    <script src="js/icons.js?v=20261130"></script>
+    <script src="js/ui.js?v=20261130"></script>
+    <script src="js/session.js?v=20261130"></script>
+    <script src="js/mock.js?v=20261130"></script>
+    <script src="js/data.js?v=20261130"></script>
+    <script src="js/layout.js?v=20261130"></script>
+    <script src="js/pages/users.js?v=20261130"></script>
+</body>
+</html>

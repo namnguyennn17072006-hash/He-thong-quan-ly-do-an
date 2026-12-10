@@ -1,0 +1,182 @@
+/* Thông báo, hộp thoại, toast, trạng thái trống / đang tải */
+
+/* ---------- Callout / alert (khối callout kiểu Notion) ----------
+   Nền nhạt theo tông, chữ màu chính để dễ đọc, chỉ icon mang màu trạng thái.
+   .callout là khối nội dung (thông báo ghim, giai đoạn hiện tại); .alert là thông báo lỗi / kết quả. */
+.alert,
+.callout {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--radius-md);
+    font-size: var(--text-ui);
+    background: var(--color-info-soft);
+    color: var(--color-text);
+}
+
+.callout {
+    padding: var(--space-4) var(--space-5);
+    font-size: var(--text-base);
+    background: var(--color-neutral-soft);
+}
+
+.alert > .icon,
+.callout > .icon { margin-top: 2px; color: var(--color-info); }
+.alert p,
+.callout p { color: inherit; }
+.alert strong,
+.callout strong { font-weight: var(--weight-semibold); }
+.callout-body { flex: 1; min-width: 0; }
+
+.alert-success, .callout-success { background: var(--color-success-soft); }
+.alert-warning, .callout-warning { background: var(--color-warning-soft); }
+.alert-danger,  .callout-danger  { background: var(--color-danger-soft); }
+.callout-info { background: var(--color-info-soft); }
+
+.alert-success > .icon, .callout-success > .icon { color: var(--color-success); }
+.alert-warning > .icon, .callout-warning > .icon { color: var(--color-warning); }
+.alert-danger > .icon,  .callout-danger > .icon  { color: var(--color-danger); }
+.callout > .icon { color: var(--color-text-secondary); }
+.callout-info > .icon { color: var(--color-info); }
+
+/* ---------- Hộp thoại ---------- */
+.modal-backdrop {
+    --modal-top: clamp(16px, 10vh, 96px);
+    position: fixed;
+    inset: 0;
+    z-index: var(--z-modal);
+    display: flex;
+    /* Neo hộp thoại phía trên (như Notion): hiện thêm dòng báo lỗi thì hộp thoại không nhảy lên xuống */
+    align-items: flex-start;
+    justify-content: center;
+    padding: var(--modal-top) var(--space-4) var(--space-4);
+    background: rgba(15, 15, 15, 0.4);
+    animation: fade-in var(--dur-base) var(--ease);
+}
+
+.modal {
+    width: 100%;
+    max-width: 520px;
+    max-height: calc(100vh - var(--modal-top) - 16px);
+    overflow-y: auto;
+    background: var(--color-surface);
+    border-radius: var(--radius-xl);
+    box-shadow: var(--shadow-md);
+    animation: rise-in var(--dur-slow) var(--ease);
+}
+
+.modal-lg { max-width: 720px; }
+
+.modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding: var(--space-5) var(--space-6) 0;
+}
+
+.modal-header h2 { font-size: var(--text-md); }
+
+.modal-body {
+    padding: var(--space-4) var(--space-6);
+}
+
+.modal-footer {
+    /* Hộp thoại dài (vd sửa đợt trên điện thoại) cuộn bên trong: nút Lưu / Huỷ luôn ở đáy, không phải cuộn tìm */
+    position: sticky;
+    bottom: 0;
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--space-2);
+    padding: var(--space-3) var(--space-6) var(--space-6);
+    background: var(--color-surface);
+}
+
+/* ---------- Toast ---------- */
+.toast-region {
+    position: fixed;
+    right: var(--space-6);
+    bottom: var(--space-6);
+    z-index: var(--z-toast);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    pointer-events: none;
+}
+
+.toast {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    min-width: 260px;
+    max-width: 380px;
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--radius-md);
+    background: var(--color-text);
+    color: var(--color-text-inverse);
+    font-size: var(--text-ui);
+    box-shadow: var(--shadow-md);
+    pointer-events: auto;
+    animation: rise-in var(--dur-slow) var(--ease);
+}
+
+.toast-success .icon { color: #4ADE80; }
+.toast-danger .icon  { color: #F87171; }
+
+/* ---------- Trống / đang tải ---------- */
+.empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-12) var(--space-6);
+    text-align: center;
+}
+
+.empty > .icon {
+    width: 32px;
+    height: 32px;
+    color: var(--color-text-muted);
+    margin-bottom: var(--space-2);
+}
+
+.empty h2,
+.empty h3 { font-size: 16px; font-weight: var(--weight-semibold); }
+.empty p { max-width: 36ch; font-size: var(--text-sm); }
+.empty .btn { margin-top: var(--space-3); }
+
+.skeleton {
+    display: block;
+    height: 12px;
+    border-radius: var(--radius-sm);
+    background: linear-gradient(90deg, var(--color-sunken) 0%, var(--color-raised) 50%, var(--color-sunken) 100%);
+    background-size: 200% 100%;
+    animation: shimmer 1.2s linear infinite;
+}
+
+@keyframes fade-in {
+    from { opacity: 0; }
+}
+
+@keyframes rise-in {
+    from { opacity: 0; transform: translateY(8px); }
+}
+
+@keyframes shimmer {
+    to { background-position: -200% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .skeleton { animation: none; }
+}
+
+@media (max-width: 640px) {
+    .toast-region {
+        left: var(--space-4);
+        right: var(--space-4);
+        bottom: var(--space-4);
+    }
+
+    .toast { max-width: none; }
+}
