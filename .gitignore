@@ -15,3 +15,7 @@ __pycache__/
 
 # Local logs
 *.log
+
+# File sinh viên nộp khi chạy thử (Sprint 4); giữ lại file mẫu cho dữ liệu demo
+backend/uploads/*
+!backend/uploads/demo/
