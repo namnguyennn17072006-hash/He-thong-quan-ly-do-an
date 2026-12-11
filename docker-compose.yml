@@ -46,6 +46,9 @@ services:
       JWT_SECRET_KEY: ${JWT_SECRET_KEY:-dev-docker-secret-key-change-in-production-32chars}
       JWT_ACCESS_TOKEN_EXPIRE_MINUTES: ${JWT_ACCESS_TOKEN_EXPIRE_MINUTES:-30}
       TZ: Asia/Ho_Chi_Minh
+      UPLOAD_DIR: /app/backend/uploads
+    volumes:
+      - backend_uploads:/app/backend/uploads
     ports:
       - "${BACKEND_PORT:-8000}:8000"
 
@@ -64,3 +67,4 @@ services:
 
 volumes:
   mysql_data:
+  backend_uploads:

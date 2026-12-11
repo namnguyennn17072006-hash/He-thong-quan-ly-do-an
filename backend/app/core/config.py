@@ -7,6 +7,7 @@ class Settings(BaseSettings):
     database_url: str = "mysql+pymysql://thesis_app:thesis_dev_pass@127.0.0.1:3306/thesis_mgmt?charset=utf8mb4"
     jwt_secret_key: str = "replace-this-with-a-long-random-secret"
     jwt_access_token_expire_minutes: int = 30
+    upload_dir: str = "uploads"
 
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
