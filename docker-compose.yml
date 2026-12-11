@@ -46,12 +46,13 @@ services:
       JWT_SECRET_KEY: ${JWT_SECRET_KEY:-dev-docker-secret-key-change-in-production-32chars}
       JWT_ACCESS_TOKEN_EXPIRE_MINUTES: ${JWT_ACCESS_TOKEN_EXPIRE_MINUTES:-30}
       TZ: Asia/Ho_Chi_Minh
-    ports:
-      - "${BACKEND_PORT:-8000}:8000"
+      UPLOAD_DIR: /app/backend/uploads
     volumes:
       # Sprint 4: file sinh viên nộp (báo cáo tiến độ) không mất khi build lại.
       # Lần đầu tạo volume, Docker chép sẵn file mẫu uploads/demo/ từ image vào.
-      - uploads_data:/app/backend/uploads
+      - backend_uploads:/app/backend/uploads
+    ports:
+      - "${BACKEND_PORT:-8000}:8000"
 
   adminer:
     image: adminer:latest
@@ -68,4 +69,4 @@ services:
 
 volumes:
   mysql_data:
-  uploads_data:
+  backend_uploads:
