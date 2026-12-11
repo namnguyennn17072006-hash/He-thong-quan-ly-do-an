@@ -161,14 +161,16 @@
             if (params.toString()) url += `?${params}`;
         }
 
+        // FormData (upload file): để trình duyệt tự đặt Content-Type multipart kèm boundary
+        const isForm = typeof FormData !== "undefined" && body instanceof FormData;
         const headers = { Accept: "application/json" };
-        if (body !== undefined) headers["Content-Type"] = "application/json";
+        if (body !== undefined && !isForm) headers["Content-Type"] = "application/json";
         const token = readStorage(TOKEN_KEY);
         if (token) headers.Authorization = `Bearer ${token}`;
 
         let response;
         try {
-            response = await fetch(url, { method, headers, body: body !== undefined ? JSON.stringify(body) : undefined });
+            response = await fetch(url, { method, headers, body: body === undefined ? undefined : (isForm ? body : JSON.stringify(body)) });
         } catch {
             throw new GPM.ApiError(0, "Không kết nối được máy chủ. Kiểm tra backend đã chạy chưa.");
         }
@@ -186,5 +188,42 @@
             throw error;
         }
         return data;
+    };
+
+    /** Trình duyệt lưu một Blob thành file */
+    GPM.saveBlob = function (blob, fileName) {
+        const href = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = href;
+        a.download = fileName || "tai-lieu";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(href), 1000);
+    };
+
+    /**
+      Tải file cần đăng nhập (link <a href> thường không gửi kèm token):
+      GPM.download("/api/attachments/5/download", "bao_cao.pdf")
+    */
+    GPM.download = async function (path, fileName) {
+        const headers = {};
+        const token = readStorage(TOKEN_KEY);
+        if (token) headers.Authorization = `Bearer ${token}`;
+        let response;
+        try {
+            response = await fetch(toApiUrl(path), { headers });
+        } catch {
+            throw new GPM.ApiError(0, "Không kết nối được máy chủ. Kiểm tra backend đã chạy chưa.");
+        }
+        if (response.status === 401) {
+            GPM.logout();
+            throw new GPM.ApiError(401, "Phiên đăng nhập đã hết hạn");
+        }
+        if (!response.ok) {
+            const data = await response.json().catch(() => null);
+            throw new GPM.ApiError(response.status, errorMessage(data, response.status));
+        }
+        GPM.saveBlob(await response.blob(), fileName);
     };
 })();

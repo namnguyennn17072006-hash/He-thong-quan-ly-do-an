@@ -1,0 +1,98 @@
+/* Sprint 4 — Mốc & task (S4.1) */
+
+/* ---------- Chọn nhóm đồ án ---------- */
+.project-picker .tab { max-width: 320px; }
+.project-picker .tab-label { overflow: hidden; text-overflow: ellipsis; }
+.project-picker .tab-count.is-danger { background: var(--tag-red-bg); color: var(--tag-red-fg); }
+
+.project-select { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
+.project-select .select { flex: 1 1 320px; max-width: 560px; }
+
+/* ---------- Tóm tắt nhóm ---------- */
+.project-summary {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    padding-bottom: var(--space-6);
+    border-bottom: 1px solid var(--color-hairline);
+}
+
+.project-title-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
+.project-title { font-size: var(--text-lg); }
+.project-summary .props { margin-top: 0; }
+
+.progress-line { display: flex; align-items: center; gap: var(--space-3); max-width: 420px; }
+.progress-bar {
+    flex: 1;
+    height: 6px;
+    border-radius: var(--radius-full);
+    background: var(--color-neutral-soft);
+    overflow: hidden;
+}
+.progress-bar > span { display: block; height: 100%; border-radius: inherit; background: var(--color-success); }
+.progress-text { font-size: var(--text-sm); color: var(--color-text-secondary); white-space: nowrap; }
+
+/* ---------- Thanh lọc + nút của giảng viên ---------- */
+.progress-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
+.progress-toolbar .select { width: auto; min-width: 150px; }
+.progress-toolbar .toolbar-end { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-left: auto; }
+
+/* ---------- Mốc ---------- */
+.ms + .ms { margin-top: var(--space-8); }
+
+.ms-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding-bottom: var(--space-2);
+    border-bottom: 1px solid var(--color-hairline);
+}
+
+.ms-title { font-size: var(--text-md); }
+.ms-meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); margin-top: var(--space-1); font-size: var(--text-sm); color: var(--color-text-secondary); }
+.ms-desc { margin-top: var(--space-1); font-size: var(--text-sm); color: var(--color-text-muted); }
+.ms-actions { display: flex; flex-shrink: 0; gap: var(--space-1); }
+.ms-empty { padding: var(--space-3) 0; font-size: var(--text-sm); color: var(--color-text-muted); }
+
+/* ---------- Task ---------- */
+.task-row {
+    display: grid;
+    grid-template-columns: 132px minmax(0, 1fr) auto;
+    align-items: start;
+    gap: var(--space-2) var(--space-4);
+    padding: var(--space-3) 0 var(--space-3) var(--space-3);
+    border-bottom: 1px solid var(--color-hairline);
+    border-left: 2px solid transparent;
+}
+
+.task-row.is-overdue { border-left-color: var(--color-danger); }
+.task-row.is-done .task-title { color: var(--color-text-muted); text-decoration: line-through; }
+
+.task-title { font-weight: var(--weight-medium); }
+.task-meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); margin-top: 2px; font-size: var(--text-sm); color: var(--color-text-secondary); }
+.task-meta > span { display: inline-flex; align-items: center; gap: 4px; }
+.task-meta .icon { width: 14px; height: 14px; flex-shrink: 0; }
+.task-desc { margin-top: var(--space-1); font-size: var(--text-sm); color: var(--color-text-muted); white-space: pre-line; }
+.task-due.is-overdue { color: var(--color-danger); font-weight: var(--weight-medium); }
+.task-actions { display: flex; gap: var(--space-1); }
+
+.select-sm { height: 28px; padding-top: 0; padding-bottom: 0; font-size: var(--text-sm); }
+.task-status .select { width: 100%; }
+.task-status .badge { margin-top: 3px; }
+
+/* Dùng chung với trang Sprint 3 (topics.css không nạp ở trang này) */
+.link-btn { padding: 0; color: var(--color-primary); font-size: var(--text-sm); text-decoration: underline; text-underline-offset: 2px; }
+.link-btn:hover { color: var(--color-primary-hover); }
+.field-foot { display: flex; justify-content: space-between; gap: var(--space-3); }
+.counter { margin-left: auto; font-size: var(--text-xs); color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
+
+/* Xem trước danh sách mốc khi tạo hàng loạt */
+.bulk-preview { max-height: 180px; overflow: auto; padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); background: var(--color-sunken); font-size: var(--text-sm); }
+.bulk-preview li { display: flex; justify-content: space-between; gap: var(--space-3); padding: 2px 0; }
+
+@media (max-width: 640px) {
+    .task-row { grid-template-columns: minmax(0, 1fr) auto; padding-left: var(--space-2); }
+    .task-status { grid-column: 1 / -1; max-width: 180px; }
+    .progress-toolbar .toolbar-end { margin-left: 0; }
+}

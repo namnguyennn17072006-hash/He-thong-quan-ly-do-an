@@ -366,3 +366,91 @@
 @media (max-width: 640px) {
     .role-switch-label, .preview-badge { display: none; }
 }
+
+/* ---------- Chuông thông báo (Sprint 4, S4.4-1) ---------- */
+.notif { position: relative; }
+.notif-button { position: relative; }
+.notif-count {
+    position: absolute;
+    top: 2px;
+    right: 0;
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
+    border-radius: var(--radius-full);
+    background: var(--color-danger);
+    color: #fff;
+    font-size: 10px;
+    font-weight: var(--weight-semibold);
+    line-height: 16px;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+}
+
+.notif-panel {
+    position: absolute;
+    right: 0;
+    top: calc(100% + var(--space-2));
+    width: 380px;
+    max-height: min(560px, 75vh);
+    overflow-y: auto;
+    border: 1px solid var(--color-hairline);
+    border-radius: var(--radius-lg);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-md);
+    animation: rise-in var(--dur-base) var(--ease);
+}
+
+.notif-head {
+    position: sticky;
+    top: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    padding: var(--space-3) var(--space-4);
+    border-bottom: 1px solid var(--color-hairline);
+    background: var(--color-surface);
+}
+.notif-heading { font-size: var(--text-md); }
+.notif-head .link-btn { padding: 0; color: var(--color-primary); font-size: var(--text-sm); }
+.notif-head .link-btn:hover { text-decoration: underline; }
+
+.notif-list > li + li { border-top: 1px solid var(--color-hairline); }
+.notif-item {
+    display: flex;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-4);
+    color: var(--color-text);
+    text-decoration: none;
+}
+.notif-item:hover { background: var(--color-sidebar); }
+.notif-item:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -2px; }
+.notif-dot { flex-shrink: 0; width: 8px; height: 8px; margin-top: 7px; border-radius: 50%; }
+.notif-item.is-unread .notif-dot { background: var(--color-primary); }
+.notif-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.notif-title { font-size: var(--text-sm); color: var(--color-text-secondary); }
+.notif-item.is-unread .notif-title { color: var(--color-text); font-weight: var(--weight-medium); }
+.notif-body {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    font-size: var(--text-sm);
+    color: var(--color-text-secondary);
+}
+.notif-meta { font-size: var(--text-xs); color: var(--color-text-muted); }
+.notif-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-8) var(--space-4);
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
+    text-align: center;
+}
+
+@media (max-width: 640px) {
+    .notif-panel { position: fixed; top: calc(var(--topbar-h) + 4px); left: var(--space-2); right: var(--space-2); width: auto; }
+}

@@ -7,6 +7,8 @@
 (function () {
     const GPM = (window.GPM = window.GPM || {});
     const useMock = () => !!GPM.previewRole();
+    /* Vai trò đang chọn ở thanh trên (layout.js) */
+    const activeRole = () => GPM.activeRole(GPM.currentUser());
 
     /* Trang Sprint 3 chỉ chạy với API thật */
     function needApi(path, options) {
@@ -130,6 +132,116 @@
         },
 
         /*
+          Sprint 4 — tiến độ đồ án: mốc & task (S4.1). Đề xuất hợp đồng API cho backend (việc 0.2 trong backlog).
+          Người có nhiều vai trò (GV kiêm CNBM) gửi kèm ?role= để backend biết đang xem với vai trò nào.
+          project = {id, topic_title, status, advisor: {id, full_name}, members: [{id, full_name, student_code}],
+                     task_total, task_done, overdue_count}
+          milestone = {id, project_id, title, description, milestone_type: WEEKLY|MONTHLY|CUSTOM, due_date, sort_order}
+          task = {id, project_id, milestone_id, title, description, priority: LOW|MEDIUM|HIGH, deadline,
+                  status: TODO|IN_PROGRESS|DONE, assignee: {id, full_name}|null (null = cả nhóm), completed_at, is_overdue}
+        */
+        progress: {
+            /** -> {period: {id, name}, scope, projects: [project]} — GV: nhóm mình hướng dẫn; SV: nhóm của mình; CNBM: nhóm của khoa; giáo vụ: tất cả */
+            projects: () => (useMock() ? GPM.mock.progressProjects()
+                : GPM.api("/api/projects", { query: { role: activeRole() } })),
+            /** -> {project, me_id, can_manage, can_update_status, milestones: [milestone], tasks: [task + can_update_status]} */
+            detail: (id) => (useMock() ? GPM.mock.progressDetail(id)
+                : GPM.api(`/api/projects/${id}`, { query: { role: activeRole() } })),
+            /** body: {title, description, milestone_type, due_date} */
+            saveMilestone: (projectId, id, body) => (useMock() ? GPM.mock.saveMilestone(projectId, id, body)
+                : GPM.api(id ? `/api/milestones/${id}` : `/api/projects/${projectId}/milestones`, { method: id ? "PUT" : "POST", body })),
+            /** body: {milestone_type: WEEKLY|MONTHLY, first_due_date, count (1–20), title_prefix, start_number} -> [milestone] */
+            bulkMilestones: (projectId, body) => (useMock() ? GPM.mock.bulkMilestones(projectId, body)
+                : GPM.api(`/api/projects/${projectId}/milestones/bulk`, { method: "POST", body })),
+            /** Mốc đã có báo cáo -> 409. Task trong mốc bị xoá theo. */
+            removeMilestone: (id) => (useMock() ? GPM.mock.removeMilestone(id)
+                : GPM.api(`/api/milestones/${id}`, { method: "DELETE" })),
+            /** body: {title, description, priority, deadline, milestone_id|null, assignee_id|null} */
+            saveTask: (projectId, id, body) => (useMock() ? GPM.mock.saveTask(projectId, id, body)
+                : GPM.api(id ? `/api/tasks/${id}` : `/api/projects/${projectId}/tasks`, { method: id ? "PUT" : "POST", body })),
+            removeTask: (id) => (useMock() ? GPM.mock.removeTask(id)
+                : GPM.api(`/api/tasks/${id}`, { method: "DELETE" })),
+            /** Sinh viên chỉ được gọi API này (Q2) -> task */
+            setTaskStatus: (id, status) => (useMock() ? GPM.mock.setTaskStatus(id, status)
+                : GPM.api(`/api/tasks/${id}/status`, { method: "PATCH", body: { status } })),
+        },
+
+        /*
+          Sprint 4 — báo cáo tiến độ (S4.2). Danh sách nhóm dùng lại progress.projects() (có thêm pending_reports).
+          report = {id, project_id, milestone_id|null, report_type: PROGRESS|FINAL, version_no, title, content,
+                    status: SUBMITTED|APPROVED|REVISION_REQUESTED, feedback, submitted_by: {id, full_name}, submitted_at,
+                    reviewed_by: {id, full_name}|null, reviewed_at, is_late,
+                    attachments: [{id, kind: FILE|LINK, file_name, mime_type, file_size_bytes, url}]}
+        */
+        reports: {
+            /**
+              -> {project, me_id, can_submit, can_review,
+                  milestones: [{id, title, due_date}],
+                  final_window: {start_at, end_at, is_open}|null   (mốc REPORT_SUBMISSION của đợt, Q15),
+                  reports: [report]}
+            */
+            list: (projectId) => (useMock() ? GPM.mock.reportList(projectId)
+                : GPM.api(`/api/projects/${projectId}/reports`, { query: { role: activeRole() } })),
+            /**
+              data: {report_type, milestone_id|null, title, content, links: [url], files: [File]}
+              Gửi multipart/form-data: các trường chữ + "links" lặp lại + "files" lặp lại. -> report
+            */
+            submit: (projectId, data) => {
+                if (useMock()) return GPM.mock.submitReport(projectId, data);
+                const form = new FormData();
+                form.append("report_type", data.report_type);
+                if (data.milestone_id) form.append("milestone_id", data.milestone_id);
+                form.append("title", data.title);
+                if (data.content) form.append("content", data.content);
+                data.links.forEach((url) => form.append("links", url));
+                data.files.forEach((file) => form.append("files", file, file.name));
+                return GPM.api(`/api/projects/${projectId}/reports`, { method: "POST", body: form });
+            },
+            /** body: {decision: APPROVED|REVISION_REQUESTED, feedback} — yêu cầu sửa bắt buộc feedback -> report */
+            review: (id, body) => (useMock() ? GPM.mock.reviewReport(id, body)
+                : GPM.api(`/api/reports/${id}/review`, { method: "POST", body })),
+            /** Tải file đính kèm (cần token nên không dùng link thường) */
+            download: (att) => (useMock() ? GPM.mock.downloadAttachment(att)
+                : GPM.download(`/api/attachments/${att.id}/download`, att.file_name)),
+        },
+
+        /*
+          Sprint 4 — lịch họp với GVHD (S4.3). Slot 30 phút; GV mở khung giờ, nhóm sinh viên đặt.
+          slot = {id, start_at, end_at, mode: ONLINE|OFFLINE, meeting_link, room: {id, code, name}|null, agenda,
+                  status: AVAILABLE|BOOKED|CANCELLED, is_mine (nhóm mình đặt — với GV luôn true),
+                  project: {id, topic_title, members: [{id, full_name}]}|null  (SV không thấy nhóm khác: null),
+                  booked_by: {id, full_name}|null, booked_at,
+                  can_book, can_cancel, can_delete, block_reason (lý do không đặt / huỷ được)}
+        */
+        meetings: {
+            /**
+              from, to: "YYYY-MM-DD" (cả hai ngày) ->
+              {me_id, role, cancel_min_hours, lecturer: {id, full_name}|null (SV: GVHD của nhóm),
+               project: {id, topic_title}|null (SV: nhóm của mình), upcoming: [slot] (lịch đã đặt sắp tới), slots: [slot]}
+            */
+            week: (from, to) => (useMock() ? GPM.mock.meetingWeek(from, to)
+                : GPM.api("/api/meeting-slots", { query: { from, to, role: activeRole() } })),
+            /**
+              GV mở khung giờ, backend chia slot 30 phút.
+              body: {date, start_time: "HH:MM", end_time: "HH:MM", mode, meeting_link|null, room_id|null, agenda|null}
+              -> {created: [slot], skipped: [{start_at, reason}]}
+            */
+            open: (body) => (useMock() ? GPM.mock.openMeetingSlots(body)
+                : GPM.api("/api/meeting-slots", { method: "POST", body })),
+            /** SV đặt slot. Slot vừa bị nhóm khác đặt -> 409 */
+            book: (id) => (useMock() ? GPM.mock.bookMeetingSlot(id)
+                : GPM.api(`/api/meeting-slots/${id}/book`, { method: "POST" })),
+            /** SV huỷ (còn ≥ 24 giờ) -> slot trống lại; GV huỷ slot đã đặt -> CANCELLED */
+            cancel: (id) => (useMock() ? GPM.mock.cancelMeetingSlot(id)
+                : GPM.api(`/api/meeting-slots/${id}/cancel`, { method: "POST" })),
+            /** GV xoá slot còn trống */
+            remove: (id) => (useMock() ? GPM.mock.removeMeetingSlot(id)
+                : GPM.api(`/api/meeting-slots/${id}`, { method: "DELETE" })),
+            /** -> [{id, code, name, building, capacity}] */
+            rooms: () => (useMock() ? GPM.mock.listRooms() : GPM.api("/api/rooms")),
+        },
+
+        /*
           Khối "trọng tâm" theo vai trò ở trang Tổng quan. Chế độ xem thử dùng dữ liệu mẫu;
           bình thường đổi dữ liệu API Sprint 3 về đúng dạng trang Tổng quan đang vẽ.
         */
@@ -137,11 +249,37 @@
             student: () => (useMock() ? GPM.mock.focus("student") : GPM.api("/api/registrations/me").then(toStudentFocus)),
             lecturer: () => (useMock() ? GPM.mock.focus("lecturer") : GPM.api("/api/topics/mine").then(toLecturerFocus)),
             head: () => (useMock() ? GPM.mock.focus("head") : GPM.api("/api/topics/review").then(toHeadFocus)),
+            /**
+              Sprint 4 (S4.4-2) — việc gấp về tiến độ đồ án, theo vai trò đang chọn:
+              SV -> {role: "STUDENT", project: {id, topic_title}|null,
+                     tasks: [{id, title, deadline, is_overdue, assignee: {id, full_name}|null}]  (quá hạn + hạn trong 7 ngày, chưa xong),
+                     meeting: slot|null  (lịch họp sắp tới của nhóm),
+                     revisions: [{id, title, milestone_title, feedback, version_no}]  (báo cáo đang bị yêu cầu sửa)}
+              GV -> {role: "LECTURER",
+                     pending_reports: [{id, title, version_no, submitted_at, is_late, project: {id, topic_title}}],
+                     meetings: [{id, start_at, end_at, mode, project: {id, topic_title}}]  (lịch đã đặt sắp tới),
+                     overdue_projects: [{id, topic_title, overdue_count}]}
+            */
+            progress: () => (useMock() ? GPM.mock.progressSummary()
+                : GPM.api("/api/progress/summary", { query: { role: activeRole() } })),
         },
 
         announcements: {
             /** -> [{id, source, title, body, pinned, created_at}] — backend tự lọc theo vai trò người gọi */
             list: (roles) => (useMock() ? GPM.mock.listAnnouncements(roles) : GPM.api("/api/announcements")),
+        },
+
+        /*
+          Sprint 4 (S4.4-1) — chuông thông báo. Dùng lại GET /api/announcements, backend bổ sung các trường:
+          {id, source, title, body, created_at, is_read, type, ref_type, ref_id, project_id}
+          (project_id để mở đúng nhóm ở trang Mốc & task / Báo cáo; ngày họp lấy theo ref_id nếu cần).
+        */
+        notifications: {
+            list: () => (useMock() ? GPM.mock.listNotifications() : GPM.api("/api/announcements")),
+            read: (id) => (useMock() ? GPM.mock.readNotification(id)
+                : GPM.api(`/api/announcements/${id}/read`, { method: "POST" })),
+            readAll: () => (useMock() ? GPM.mock.readAllNotifications()
+                : GPM.api("/api/announcements/read-all", { method: "POST" })),
         },
 
         semesters: {
@@ -201,6 +339,37 @@
         ELIGIBLE_FOR_DEFENSE: ["Đủ điều kiện bảo vệ", "warning"],
         DEFENDED: ["Đã bảo vệ", "success"],
         CANCELLED: ["Đã huỷ", "danger"],
+    };
+
+    /* Sprint 4 — task & mốc tiến độ */
+    GPM.TASK_STATUS = {
+        TODO: ["Chưa làm", ""],
+        IN_PROGRESS: ["Đang làm", "info"],
+        DONE: ["Xong", "success"],
+    };
+
+    GPM.TASK_PRIORITY = {
+        HIGH: ["Ưu tiên cao", "danger"],
+        MEDIUM: ["Trung bình", "warning"],
+        LOW: ["Thấp", ""],
+    };
+
+    GPM.REPORT_STATUS = {
+        SUBMITTED: ["Chờ duyệt", "warning"],
+        APPROVED: ["Đã duyệt", "success"],
+        REVISION_REQUESTED: ["Cần sửa", "info"],
+    };
+
+    GPM.SLOT_STATUS = {
+        AVAILABLE: ["Trống", "success"],
+        BOOKED: ["Đã đặt", "info"],
+        CANCELLED: ["Đã huỷ", ""],
+    };
+
+    GPM.MILESTONE_KIND = {
+        WEEKLY: "Theo tuần",
+        MONTHLY: "Theo tháng",
+        CUSTOM: "Tuỳ chỉnh",
     };
 
     GPM.badge = function (map, code) {

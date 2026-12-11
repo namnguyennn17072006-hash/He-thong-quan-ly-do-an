@@ -1,0 +1,121 @@
+/* Sprint 4 — Lịch họp với GVHD (S4.3) */
+
+/* ---------- Lịch sắp tới ---------- */
+.upcoming { display: flex; flex-direction: column; gap: var(--space-2); }
+.upcoming-title { font-size: var(--text-md); }
+.upcoming-list { display: flex; flex-direction: column; gap: var(--space-2); }
+.meet-card {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-4);
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--color-hairline);
+    border-left: 3px solid var(--color-info);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+}
+.meet-when { font-weight: var(--weight-medium); }
+.meet-meta { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); margin-top: 2px; font-size: var(--text-sm); color: var(--color-text-secondary); }
+.meet-meta > span, .meet-meta > a { display: inline-flex; align-items: center; gap: 4px; }
+.meet-meta .icon { width: 14px; height: 14px; flex-shrink: 0; }
+.meet-side { display: flex; flex-direction: column; align-items: flex-end; gap: var(--space-1); }
+.meet-side .hint { max-width: 260px; text-align: right; }
+
+/* ---------- Thanh tuần ---------- */
+.week-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
+.week-nav { display: flex; align-items: center; gap: var(--space-1); }
+.week-label { min-width: 190px; font-weight: var(--weight-medium); text-align: center; }
+.week-bar .toolbar-end { margin-left: auto; }
+
+.legend { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); font-size: var(--text-sm); color: var(--color-text-secondary); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend i { display: inline-block; width: 14px; height: 14px; border-radius: 3px; border: 1px solid transparent; border-left-width: 3px; }
+
+/* ---------- Lưới tuần: 7 cột, mỗi cột liệt kê slot theo giờ ---------- */
+.week {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    border: 1px solid var(--color-hairline);
+    border-radius: var(--radius-lg);
+    background: var(--color-surface);
+    overflow: hidden;
+}
+.day { display: flex; flex-direction: column; min-height: 220px; }
+.day + .day { border-left: 1px solid var(--color-hairline); }
+.day-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-1);
+    padding: var(--space-2) var(--space-3);
+    border-bottom: 1px solid var(--color-hairline);
+    background: var(--color-sidebar);
+    font-size: var(--text-sm);
+}
+.day-name { color: var(--color-text-secondary); }
+.day-date { font-weight: var(--weight-medium); }
+.day.is-today .day-head { background: var(--color-primary-soft); }
+.day.is-today .day-date { color: var(--color-primary); }
+.day.is-past .day-body { opacity: 0.6; }
+.day-body { display: flex; flex-direction: column; gap: 6px; padding: var(--space-2); }
+.day-empty { padding: var(--space-2) var(--space-1); font-size: var(--text-xs); color: var(--color-text-muted); }
+
+/* Một slot: màu theo trạng thái nhìn từ phía người xem */
+.slot {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    width: 100%;
+    padding: 6px var(--space-2);
+    border: 1px solid var(--color-border);
+    border-left-width: 3px;
+    border-radius: var(--radius-sm, 4px);
+    background: var(--color-surface);
+    color: var(--color-text);
+    font: inherit;
+    font-size: var(--text-sm);
+    text-align: left;
+    cursor: pointer;
+}
+.slot:hover { border-color: var(--color-text-muted); }
+.slot:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.slot-time { display: inline-flex; align-items: center; gap: 4px; font-weight: var(--weight-medium); font-variant-numeric: tabular-nums; }
+.slot-time .icon { width: 13px; height: 13px; color: var(--color-text-muted); }
+.slot-sub { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-xs); color: var(--color-text-secondary); }
+
+.slot.is-free, .legend .is-free { border-color: var(--tag-green-bg); border-left-color: var(--color-success); background: var(--color-success-soft); }
+.slot.is-mine, .legend .is-mine { border-color: var(--tag-blue-bg); border-left-color: var(--color-info); background: var(--color-info-soft); }
+.slot.is-taken, .legend .is-taken { border-color: var(--color-hairline); border-left-color: var(--color-text-muted); background: var(--color-neutral-soft); }
+.slot.is-cancelled, .legend .is-cancelled { border-color: var(--color-hairline); border-left-color: var(--color-border); background: var(--color-surface); }
+.slot.is-cancelled .slot-time { color: var(--color-text-muted); text-decoration: line-through; }
+.slot.is-past { opacity: 0.75; }
+
+/* ---------- Hộp chi tiết slot / mở khung giờ ---------- */
+.slot-detail { display: flex; flex-direction: column; gap: var(--space-2); }
+.slot-detail .props { margin-top: 0; }
+.slot-detail .prop { overflow-wrap: anywhere; }
+.slot-preview { display: flex; flex-wrap: wrap; gap: 6px; margin-top: var(--space-1); }
+.slot-preview .tag { font-variant-numeric: tabular-nums; }
+.slot-preview .tag.is-skip { text-decoration: line-through; opacity: 0.6; }
+
+@media (max-width: 900px) {
+    /* Màn hẹp: lưới tuần thành danh sách ngày */
+    .week { grid-template-columns: 1fr; }
+    .day { min-height: 0; }
+    .day + .day { border-left: 0; border-top: 1px solid var(--color-hairline); }
+    .day-head { justify-content: flex-start; gap: var(--space-2); }
+    .day-body { flex-direction: row; flex-wrap: wrap; }
+    .day-body .slot { width: auto; min-width: 140px; flex: 1 1 140px; max-width: 220px; }
+}
+
+@media (max-width: 640px) {
+    .week-bar .toolbar-end { margin-left: 0; }
+    .week-label { min-width: 0; }
+    .meet-side { align-items: flex-start; }
+    .meet-side .hint { text-align: left; }
+}
+
+.icon.flip { transform: scaleX(-1); }
