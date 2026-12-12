@@ -12,7 +12,7 @@
 | Kịch bản đầu cuối | 5 | 5 | 0 |
 | Unit test backend | 16 | 16 | 0 |
 
-**Lỗi phát hiện:** 1 lỗi nhỏ, [BUG-S4-01](bao-cao-loi.md): Tổng quan và trang Mốc & task hiện số ngày còn lại của cùng một task lệch nhau 1 ngày.
+**Lỗi phát hiện:** 1 lỗi nhỏ, [BUG-S4-01](bao-cao-loi.md): Tổng quan và trang Mốc & task hiện số ngày còn lại của cùng một task lệch nhau 1 ngày. Dương đã sửa (commit `e003cad`); test lại ngày 13/12/2026 trên `main` (`88f805f`): Đạt, hồi quy 58/58 Đạt, unit test 16/16.
 
 **Ghi chú:** sửa slot họp (TC-S4-54) và chuyển "Đủ điều kiện bảo vệ" (TC-S4-57, 58) mới có API, giao diện chưa có nút nên test bằng API. TC-S4-56, 57 chỉ gọi API nên không có ảnh.
 

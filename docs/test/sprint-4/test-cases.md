@@ -18,7 +18,7 @@ Mật khẩu chung: `Password@123`. Chạy `docker compose down -v` rồi `docke
 | `uyen.mp235218` | Sinh viên nhóm 4 | |
 | `quan.lm234906` | Sinh viên | Chưa có nhóm |
 
-**Tổng kết:** 58/58 test case Đạt · 5/5 kịch bản Đạt · 1 lỗi nhỏ ([BUG-S4-01](bao-cao-loi.md)).
+**Tổng kết:** 58/58 test case Đạt · 5/5 kịch bản Đạt · 1 lỗi nhỏ ([BUG-S4-01](bao-cao-loi.md), đã sửa và test lại Đạt ngày 13/12/2026).
 
 ---
 
