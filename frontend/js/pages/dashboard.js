@@ -20,7 +20,7 @@
     renderProps();
 
     /* ---------- Truy cập gần đây ---------- */
-    const SUGGESTED = ["registration", "myTopics", "topicReview", "reviewRegistrations", "assign", "users", "semesters", "archive", "import", "profile"];
+    const SUGGESTED = ["progress", "reports", "meetings", "registration", "myTopics", "topicReview", "reviewRegistrations", "assign", "users", "semesters", "archive", "import", "profile"];
     const PAGE_DESC = {
         assign: "Xếp sinh viên chưa có đề tài",
         registration: "Chọn nguyện vọng 1-2-3",
@@ -33,6 +33,9 @@
         archive: "Đề tài, đồ án kỳ trước",
         profile: "Thông tin, đổi mật khẩu",
         topics: "Đề tài kỳ hiện tại",
+        progress: "Mốc tiến độ, task của nhóm",
+        reports: "Nộp, duyệt báo cáo tiến độ",
+        meetings: "Đặt lịch họp với GVHD",
     };
     function renderRecent() {
         const recent = GPM.recentPages().filter((r) => GPM.canSee(user, r.id));
@@ -363,10 +366,109 @@
         focusBox.innerHTML = `<div class="alert alert-danger" role="alert">${icon("alert")}<p>${esc(err.message)}</p></div>`;
     }
 
+    /* ---------- Tiến độ đồ án: việc gấp (S4.4-2) ---------- */
+    function hm(value) {
+        const d = GPM.toDate(value);
+        return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+    }
+    const meetWhen = (m) => `${WEEKDAYS[GPM.toDate(m.start_at).getDay()]}, ${GPM.fmtDate(m.start_at)} · ${hm(m.start_at)}–${hm(m.end_at)}`;
+
+    /** Một ô: tiêu đề + số + danh sách (rỗng thì câu nhắc) */
+    function pfBlock(iconName, title, items, empty, more = "") {
+        return `<div class="pf-block">
+            <div class="pf-head">${icon(iconName)}<h3>${esc(title)}</h3>${items.length ? `<span class="badge pf-count num">${items.length}</span>` : ""}</div>
+            ${items.length ? `<ul class="focus-list">${items.join("")}</ul>` : `<p class="pf-empty">${empty}</p>`}
+            ${more}
+        </div>`;
+    }
+
+    function dueBadge(t) {
+        if (t.is_overdue) return '<span class="badge badge-danger">Quá hạn</span>';
+        // Đếm theo ngày lịch như trang Mốc & task (hạn 17/12 23:59, hôm nay 12/12 → còn 5 ngày)
+        const days = GPM.daysUntil(t.deadline);
+        const label = days <= 0 ? "Hôm nay" : days === 1 ? "Ngày mai" : `Còn ${days} ngày`;
+        return `<span class="badge badge-warning">${label}</span>`;
+    }
+
+    function studentProgressHtml(d) {
+        const p = `p=${d.project.id}`;
+        const tasks = d.tasks.slice(0, 5).map((t) => `<li>
+            <span class="focus-main">
+                <span class="focus-title"><a href="${GPM.pageHref("progress", p)}">${esc(t.title)}</a></span>
+                <span class="focus-meta">${t.assignee ? "Của bạn" : "Cả nhóm"} · hạn ${GPM.fmtDateTime(t.deadline)}</span>
+            </span>${dueBadge(t)}</li>`);
+        const m = d.meeting;
+        const meeting = m ? [`<li><span class="focus-main">
+                <span class="focus-title"><a href="${GPM.pageHref("meetings")}">${esc(meetWhen(m))}</a></span>
+                <span class="focus-meta">${m.mode === "OFFLINE" ? `Trực tiếp · ${esc(m.room ? m.room.name || m.room.code : "")}` : "Online"}${m.agenda ? ` · ${esc(m.agenda)}` : ""}</span>
+            </span>${m.mode === "ONLINE" && m.meeting_link ? `<a class="btn btn-secondary btn-sm" href="${esc(m.meeting_link)}" target="_blank" rel="noopener noreferrer">Vào họp</a>` : ""}</li>`] : [];
+        const revisions = d.revisions.map((r) => `<li><span class="focus-main">
+                <span class="focus-title"><a href="${GPM.pageHref("reports", p)}">${esc(r.milestone_title)}</a></span>
+                <span class="focus-meta">${esc(r.feedback || r.title)}</span>
+            </span><span class="badge badge-info">Cần nộp lại</span></li>`);
+        return `<div class="pf-grid">
+            ${pfBlock("listChecks", "Task sắp đến hạn", tasks, "Không có task quá hạn hay đến hạn trong 7 ngày tới.",
+                d.tasks.length > 5 ? `<a class="link pf-more" href="${GPM.pageHref("progress", p)}">Xem tất cả ${d.tasks.length} task</a>` : "")}
+            ${pfBlock("calendarClock", "Lịch họp sắp tới", meeting, `Nhóm chưa đặt lịch. <a class="link" href="${GPM.pageHref("meetings")}">Đặt lịch họp</a>`)}
+            ${pfBlock("fileText", "Báo cáo cần sửa", revisions, "Không có báo cáo nào bị yêu cầu sửa.")}
+        </div>`;
+    }
+
+    function lecturerProgressHtml(d) {
+        const reports = d.pending_reports.slice(0, 5).map((r) => `<li><span class="focus-main">
+                <span class="focus-title"><a href="${GPM.pageHref("reports", `p=${r.project.id}`)}">${esc(r.title)}</a></span>
+                <span class="focus-meta">${esc(r.project.topic_title)} · nộp ${GPM.fmtDate(r.submitted_at)}${r.version_no > 1 ? ` · lần ${r.version_no}` : ""}</span>
+            </span>${r.is_late ? '<span class="badge badge-warning">Nộp muộn</span>' : ""}</li>`);
+        const meetings = d.meetings.slice(0, 3).map((m) => `<li><span class="focus-main">
+                <span class="focus-title"><a href="${GPM.pageHref("meetings")}">${esc(meetWhen(m))}</a></span>
+                <span class="focus-meta">${m.project ? esc(m.project.topic_title) : ""} · ${m.mode === "OFFLINE" ? "Trực tiếp" : "Online"}</span>
+            </span></li>`);
+        const groups = d.overdue_projects.map((g) => `<li><span class="focus-main">
+                <span class="focus-title"><a href="${GPM.pageHref("progress", `p=${g.id}`)}">${esc(g.topic_title)}</a></span>
+            </span><span class="badge badge-danger num">${g.overdue_count} task quá hạn</span></li>`);
+        return `<div class="pf-grid">
+            ${pfBlock("fileText", "Báo cáo chờ duyệt", reports, "Không có báo cáo nào chờ duyệt.",
+                d.pending_reports.length > 5 ? `<a class="link pf-more" href="${GPM.pageHref("reports")}">Xem tất cả</a>` : "")}
+            ${pfBlock("calendarClock", "Lịch họp sắp tới", meetings, `Chưa nhóm nào đặt lịch. <a class="link" href="${GPM.pageHref("meetings")}">Mở khung giờ</a>`)}
+            ${pfBlock("alert", "Nhóm có task quá hạn", groups, "Các nhóm đều đúng tiến độ.")}
+        </div>`;
+    }
+
+    async function renderProgressFocus() {
+        const section = document.getElementById("pf-section");
+        const box = document.getElementById("pf");
+        let d;
+        try {
+            d = await GPM.data.focus.progress();
+        } catch (err) {
+            if (err.missing) return;   // backend chưa có API tổng hợp tiến độ: ẩn khối
+            section.hidden = false;
+            box.innerHTML = `<div class="alert alert-danger" role="alert">${icon("alert")}<p>${esc(err.message)}</p></div>`;
+            return;
+        }
+        // Sinh viên chưa có nhóm đồ án, hoặc giảng viên chưa hướng dẫn nhóm nào: không hiện
+        if (role === "STUDENT" && !d.project) return;
+        if (role === "LECTURER" && !d.pending_reports.length && !d.meetings.length && !d.overdue_projects.length) {
+            const hasGroups = (await GPM.data.progress.projects().catch(() => ({ projects: [] }))).projects.length;
+            if (!hasGroups) return;
+        }
+        section.hidden = false;
+        document.getElementById("pf-actions").innerHTML = `
+            ${isPreview ? '<span class="badge badge-info" title="Chế độ xem thử: dữ liệu mẫu">Dữ liệu mẫu</span>' : ""}
+            <a class="btn btn-ghost btn-sm" href="${GPM.pageHref("progress", role === "STUDENT" ? `p=${d.project.id}` : "")}">Mốc &amp; task${icon("chevronRight", "icon-sm")}</a>`;
+        if (role === "STUDENT") {
+            box.innerHTML = studentProgressHtml(d);
+        } else {
+            box.innerHTML = lecturerProgressHtml(d);
+        }
+    }
+
     if (role === "STUDENT") renderStudentFocus().catch(renderFocusError);
     else if (role === "LECTURER") renderLecturerFocus().catch(renderFocusError);
     else if (role === "HEAD_OF_DEPT") renderHeadFocus().catch(renderFocusError);
     // Giáo vụ và Admin cần dữ liệu học kỳ / tài khoản -> vẽ trong phần tải dữ liệu bên dưới
+
+    if (role === "STUDENT" || role === "LECTURER") renderProgressFocus();
 
     /* ---------- Tải dữ liệu ---------- */
     renderRecent();

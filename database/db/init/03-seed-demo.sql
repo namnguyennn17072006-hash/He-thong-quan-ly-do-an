@@ -307,18 +307,20 @@ INSERT INTO tasks (project_id, milestone_id, title, description, priority, deadl
   (1, 3, 'Tích hợp luồng chấm điểm hội đồng',      'Cả nhóm cùng kiểm thử end-to-end',   'HIGH',   '2026-12-18 23:59:00', 'IN_PROGRESS', NULL, 3,  NULL), -- Task giao cả nhóm
   (2, 4, 'Tiền xử lý gói tin PCAP',                'Lọc nhiễu và trích xuất đặc trưng', 'HIGH',   '2026-11-15 23:59:00', 'IN_PROGRESS', 15,   13, NULL); -- Task quá hạn (deadline < NOW())
 
-INSERT INTO progress_reports (id, project_id, milestone_id, report_type, version_no, submitted_by, title, content, status, feedback, reviewed_by, reviewed_at) VALUES
-  (1, 1, 1,    'PROGRESS', 1, 8,  'Báo cáo tiến độ tuần 6', 'Đã hoàn thành đặc tả yêu cầu và ERD.', 'APPROVED',           'ERD ổn, bổ sung thêm ràng buộc cho bảng đăng ký.', 3, '2026-11-09 10:00:00'),
-  (2, 1, 2,    'PROGRESS', 1, 9,  'Báo cáo tiến độ tuần 8 (v1)', 'Hoàn thành API đăng nhập.', 'REVISION_REQUESTED', 'Cần bổ sung cơ chế khóa tài khoản 15 phút khi sai 3 lần.', 3, '2026-11-20 14:00:00'),
-  (3, 1, 2,    'PROGRESS', 2, 9,  'Báo cáo tiến độ tuần 8 (v2)', 'Đã bổ sung khóa tài khoản và unit test.', 'APPROVED',        'Đạt yêu cầu.', 3, '2026-11-22 09:30:00'),
-  (4, 1, NULL, 'FINAL',    1, 8,  'Báo cáo tổng kết đồ án tốt nghiệp', 'Toàn văn báo cáo và source code.', 'APPROVED',      'Đủ điều kiện ra bảo vệ trước hội đồng.', 3, '2026-12-24 16:00:00'),
-  (5, 2, 4,    'PROGRESS', 1, 15, 'Báo cáo tuần 7: Tiền xử lý dữ liệu', 'Đã tải và làm sạch 60% dữ liệu.', 'SUBMITTED',     NULL, NULL, NULL);
+-- submitted_at ghi rõ: nếu bỏ trống MySQL lấy giờ tạo DB, báo cáo nào cũng thành "nộp muộn"
+INSERT INTO progress_reports (id, project_id, milestone_id, report_type, version_no, submitted_by, title, content, status, feedback, reviewed_by, reviewed_at, submitted_at) VALUES
+  (1, 1, 1,    'PROGRESS', 1, 8,  'Báo cáo tiến độ tuần 6', 'Đã hoàn thành đặc tả yêu cầu và ERD.', 'APPROVED',           'ERD ổn, bổ sung thêm ràng buộc cho bảng đăng ký.', 3, '2026-11-09 10:00:00', '2026-11-08 21:00:00'),
+  (2, 1, 2,    'PROGRESS', 1, 9,  'Báo cáo tiến độ tuần 8 (v1)', 'Hoàn thành API đăng nhập.', 'REVISION_REQUESTED', 'Cần bổ sung cơ chế khóa tài khoản 15 phút khi sai 3 lần.', 3, '2026-11-20 14:00:00', '2026-11-19 22:10:00'),
+  (3, 1, 2,    'PROGRESS', 2, 9,  'Báo cáo tiến độ tuần 8 (v2)', 'Đã bổ sung khóa tài khoản và unit test.', 'APPROVED',        'Đạt yêu cầu.', 3, '2026-11-22 09:30:00', '2026-11-21 20:15:00'),
+  (4, 1, NULL, 'FINAL',    1, 8,  'Báo cáo tổng kết đồ án tốt nghiệp', 'Toàn văn báo cáo và source code.', 'APPROVED',      'Đủ điều kiện ra bảo vệ trước hội đồng.', 3, '2026-12-24 16:00:00', '2026-12-23 10:00:00'),
+  (5, 2, 4,    'PROGRESS', 1, 15, 'Báo cáo tuần 7: Tiền xử lý dữ liệu', 'Đã tải và làm sạch 60% dữ liệu.', 'SUBMITTED',     NULL, NULL, NULL, '2026-11-15 20:00:00');
 
 INSERT INTO report_attachments (report_id, kind, file_name, storage_path, mime_type, file_size_bytes, url) VALUES
-  (1, 'FILE', 'bao_cao_tuan6.pdf',       'uploads/2026/11/bao_cao_tuan6.pdf',       'application/pdf', 2411724, NULL),
+  -- File mẫu có thật trong backend/uploads/demo/. storage_path tính từ thư mục uploads (UPLOAD_DIR) nên ghi demo/...
+  (1, 'FILE', 'bao_cao_tuan6.pdf',       'demo/bao_cao_tuan6.pdf',         'application/pdf', 803, NULL),
   (1, 'LINK', NULL, NULL, NULL, NULL, 'https://github.com/example-team/thesis-system'),
-  (3, 'FILE', 'bao_cao_tuan8_v2.docx',   'uploads/2026/11/bao_cao_tuan8_v2.docx',   'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 1845200, NULL),
-  (4, 'FILE', 'bao_cao_tot_nghiep.pdf',  'uploads/2026/12/bao_cao_tot_nghiep.pdf',  'application/pdf', 8540120, NULL),
+  (3, 'FILE', 'bao_cao_tuan8_v2.docx',   'demo/bao_cao_tuan8_v2.docx',     'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 1170, NULL),
+  (4, 'FILE', 'bao_cao_tot_nghiep.pdf',  'demo/bao_cao_tot_nghiep.pdf',    'application/pdf', 786, NULL),
   (5, 'LINK', NULL, NULL, NULL, NULL, 'https://github.com/example-ce/iot-ids-pipeline');
 
 -- ---------- Phòng & lịch họp ----------
@@ -399,3 +401,50 @@ INSERT INTO notifications (user_id, type, title, body, ref_type, ref_id, is_read
   (13, 'TOPIC_REVIEWED',        'Đề tài cần chỉnh sửa',         'Đề tài "Thiết kế và chế tạo thiết bị chống trộm laptop" cần chỉnh sửa. Ghi chú: Bổ sung phương án cấp nguồn khi laptop tắt máy và tiêu chí đánh giá độ nhạy cảm biến', 'TOPIC', 27, 0),
   (29, 'REGISTRATION_APPROVED', 'Bạn đã được nhận vào đề tài',  'Nguyễn Thị Hoàng Lan đã nhận bạn vào đề tài "Mã hoá bảo mật ảnh và ứng dụng". Các nguyện vọng khác của bạn được tự huỷ.', 'TOPIC_REGISTRATION', NULL, 0),
   (14, 'REGISTRATION_REJECTED', 'Nguyện vọng bị từ chối',       'Giảng viên đã từ chối nguyện vọng của bạn ở đề tài "Hệ thống quản lý và theo dõi đồ án tốt nghiệp". Lý do: Đề tài đã ưu tiên nhóm đăng ký nguyện vọng 1', 'TOPIC_REGISTRATION', NULL, 0);
+
+-- =====================================================================
+--  SPRINT 4 - TIẾN ĐỘ ĐỒ ÁN (thêm vào cuối, không sửa dữ liệu phía trên)
+--  Giờ tính theo thời điểm tạo DB (NOW()) để ngày demo nào cũng dùng được:
+--  chạy `docker compose down -v` rồi `docker compose up -d --build` ngay trước buổi demo.
+--  Không ghi id cố định để tránh trùng với dữ liệu phía trên.
+--
+--  Nhóm 1 (thanh.nt; duc.nm224012, trang.tt224157): chưa có lịch sắp tới
+--     -> demo đặt slot, hai bạn cùng bấm đặt một slot, huỷ khi còn > 24 giờ.
+--  Nhóm 2 (vui.lb; manh.nd224810): đã đặt một lịch chỉ còn vài giờ nữa
+--     -> demo không huỷ được (< 24 giờ) và không đặt thêm được (tối đa 1 lịch sắp diễn ra).
+--  Nhóm 4 (lan.nth; uyen.mp235218): để trống -> demo GV lập mốc, giao task từ đầu.
+-- =====================================================================
+SET @day2 = DATE(NOW()) + INTERVAL 2 DAY;
+SET @day3 = DATE(NOW()) + INTERVAL 3 DAY;
+SET @soon = CAST(DATE_FORMAT(NOW() + INTERVAL 5 HOUR, '%Y-%m-%d %H:00:00') AS DATETIME);
+
+-- ---------- Mốc tiến độ mới cho nhóm 2 (mốc cũ đã qua hạn) ----------
+INSERT INTO project_milestones (project_id, title, description, milestone_type, due_date, sort_order, created_by) VALUES
+  (2, 'Tuần 11: Huấn luyện mô hình phát hiện xâm nhập', 'Huấn luyện và đánh giá mô hình trên tập CIC-IDS đã chuẩn hóa', 'WEEKLY', DATE(NOW()) + INTERVAL 10 DAY, 2, 13);
+SET @ms_ce = LAST_INSERT_ID();
+
+-- ---------- Task sắp đến hạn ----------
+INSERT INTO tasks (project_id, milestone_id, title, description, priority, deadline, status, assignee_id, created_by) VALUES
+  (1, 3,      'Viết chương 4: Kết quả thử nghiệm',      'Tổng hợp số liệu kiểm thử end-to-end',     'HIGH',   TIMESTAMP(@day3, '23:59:00'),                      'TODO',        8,    3),
+  (1, 3,      'Chuẩn bị slide bảo vệ',                  'Cả nhóm cùng làm, tối đa 15 slide',         'MEDIUM', TIMESTAMP(DATE(NOW()) + INTERVAL 5 DAY, '23:59:00'), 'TODO',        NULL, 3), -- Task giao cả nhóm
+  (2, @ms_ce, 'Huấn luyện mô hình Random Forest',       'So sánh với mô hình cơ sở, ghi lại F1-score', 'HIGH',   TIMESTAMP(@day3, '23:59:00'),                      'IN_PROGRESS', 15,   13);
+
+-- ---------- Lịch họp trong tương lai ----------
+INSERT INTO meeting_slots (lecturer_id, start_at, end_at, mode, meeting_link, room_id, agenda, status, project_id, booked_by, booked_at) VALUES
+  -- thanh.nt (GVHD nhóm 1): 3 slot online + 1 slot trực tiếp, đều còn trống
+  (3,  TIMESTAMP(@day2, '14:00:00'), TIMESTAMP(@day2, '14:30:00'), 'ONLINE',  'https://meet.google.com/abc-defg-hij', NULL, 'Góp ý báo cáo cuối kỳ', 'AVAILABLE', NULL, NULL, NULL),
+  (3,  TIMESTAMP(@day2, '14:30:00'), TIMESTAMP(@day2, '15:00:00'), 'ONLINE',  'https://meet.google.com/abc-defg-hij', NULL, 'Góp ý báo cáo cuối kỳ', 'AVAILABLE', NULL, NULL, NULL),
+  (3,  TIMESTAMP(@day2, '15:00:00'), TIMESTAMP(@day2, '15:30:00'), 'ONLINE',  'https://meet.google.com/abc-defg-hij', NULL, 'Góp ý báo cáo cuối kỳ', 'AVAILABLE', NULL, NULL, NULL),
+  (3,  TIMESTAMP(@day2, '15:30:00'), TIMESTAMP(@day2, '16:00:00'), 'OFFLINE', NULL, 1,                                     'Chạy thử demo trước bảo vệ', 'AVAILABLE', NULL, NULL, NULL),
+  -- vui.lb (GVHD nhóm 2): nhóm 2 đã đặt một lịch chỉ còn vài giờ nữa + 2 slot trống
+  (13, @soon, @soon + INTERVAL 30 MINUTE,                          'ONLINE',  'https://meet.google.com/xyz-uvwx-123', NULL, 'Rà kết quả huấn luyện mô hình', 'BOOKED', 2, 15, NOW() - INTERVAL 1 DAY),
+  (13, TIMESTAMP(@day3, '09:00:00'), TIMESTAMP(@day3, '09:30:00'), 'OFFLINE', NULL, 3,                                     NULL, 'AVAILABLE', NULL, NULL, NULL),
+  (13, TIMESTAMP(@day3, '09:30:00'), TIMESTAMP(@day3, '10:00:00'), 'ONLINE',  'https://meet.google.com/xyz-uvwx-123', NULL, NULL, 'AVAILABLE', NULL, NULL, NULL);
+
+-- ---------- Thông báo Sprint 4 ----------
+INSERT INTO notifications (user_id, type, title, body, ref_type, ref_id, is_read) VALUES
+  (8,  'TASK_ASSIGNED',  'Bạn được giao task mới',    'Viết chương 4: Kết quả thử nghiệm - hạn trong 3 ngày tới', 'TASK', NULL, 0),
+  (8,  'TASK_ASSIGNED',  'Nhóm bạn được giao task mới', 'Chuẩn bị slide bảo vệ - giao cả nhóm',                  'TASK', NULL, 0),
+  (9,  'TASK_ASSIGNED',  'Nhóm bạn được giao task mới', 'Chuẩn bị slide bảo vệ - giao cả nhóm',                  'TASK', NULL, 0),
+  (15, 'TASK_ASSIGNED',  'Bạn được giao task mới',    'Huấn luyện mô hình Random Forest - hạn trong 3 ngày tới',  'TASK', NULL, 0),
+  (13, 'MEETING_BOOKED', 'Sinh viên đã đặt lịch họp', 'Ngô Đức Mạnh đã đặt lịch họp (chỉ còn vài giờ nữa)',                     'MEETING_SLOT', NULL, 0);

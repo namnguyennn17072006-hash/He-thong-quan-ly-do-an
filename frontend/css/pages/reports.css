@@ -1,0 +1,83 @@
+/* Sprint 4 — Báo cáo tiến độ (S4.2). Dùng chung khung chọn nhóm, tóm tắt, mốc (.ms) với progress.css */
+
+.project-picker .tab-count.is-warning { background: var(--tag-yellow-bg); color: var(--tag-yellow-fg); }
+
+.report-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
+.report-toolbar .select { width: auto; min-width: 170px; }
+.report-toolbar .toolbar-note { margin-left: auto; font-size: var(--text-sm); color: var(--color-text-secondary); }
+
+/* Mốc có báo cáo đang chờ GV duyệt */
+.ms.is-pending .ms-head { border-bottom-color: var(--color-warning); }
+
+.ms-side { display: flex; flex-direction: column; align-items: flex-end; flex-shrink: 0; gap: var(--space-1); }
+.ms-side .hint { max-width: 220px; text-align: right; }
+
+/* ---------- Một phiên bản báo cáo ---------- */
+.rv { padding: var(--space-4) 0 var(--space-4) var(--space-3); border-left: 2px solid var(--color-hairline); }
+.rv + .rv { border-top: 1px solid var(--color-hairline); }
+.rv.is-latest { border-left-color: var(--color-text-muted); }
+.rv.is-pending { border-left-color: var(--color-warning); }
+
+.rv-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); }
+.rv-version { font-size: var(--text-xs); font-weight: var(--weight-medium); color: var(--color-text-secondary); text-transform: uppercase; letter-spacing: 0.02em; }
+.rv-title { font-weight: var(--weight-medium); }
+.rv-meta { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); margin-top: 2px; font-size: var(--text-sm); color: var(--color-text-secondary); }
+.rv-meta > span { display: inline-flex; align-items: center; gap: 4px; }
+.rv-meta .icon { width: 14px; height: 14px; }
+.rv-content { margin-top: var(--space-2); white-space: pre-line; }
+
+.att-list { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-3); }
+.att {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    max-width: 100%;
+    padding: 4px var(--space-3);
+    border: 1px solid var(--color-hairline);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+    color: var(--color-text);
+    font: inherit;
+    font-size: var(--text-sm);
+    text-decoration: none;
+    cursor: pointer;
+}
+.att:hover { border-color: var(--color-text-muted); }
+.att:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.att .icon { width: 14px; height: 14px; flex-shrink: 0; color: var(--color-text-muted); }
+.att-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 320px; }
+.att-size { color: var(--color-text-muted); white-space: nowrap; }
+
+.rv-feedback { margin-top: var(--space-3); }
+.rv-feedback .callout-body p + p { margin-top: 2px; }
+.rv-feedback-who { font-size: var(--text-sm); color: var(--color-text-secondary); }
+
+.rv-older { margin-top: var(--space-1); }
+.rv-older > summary {
+    padding: var(--space-2) 0;
+    font-size: var(--text-sm);
+    color: var(--color-text-secondary);
+    cursor: pointer;
+}
+.rv-older > summary:hover { color: var(--color-text); }
+
+/* ---------- Form nộp báo cáo ---------- */
+.att-pick { display: flex; flex-direction: column; gap: var(--space-2); }
+.att-pick .dropzone { padding: var(--space-5) var(--space-4); }
+.att-pick .file-chip { padding: var(--space-2) var(--space-3); }
+.att-pick .file-chip .att-size { font-size: var(--text-sm); }
+.att-chips { display: flex; flex-direction: column; gap: var(--space-2); }
+.att-chips:empty { display: none; }
+.att-pick[aria-invalid] .dropzone { border-color: var(--color-danger); }
+.link-add { display: flex; gap: var(--space-2); }
+.link-add .input { flex: 1; min-width: 0; }
+
+.review-head { padding-bottom: var(--space-3); border-bottom: 1px solid var(--color-hairline); }
+
+@media (max-width: 640px) {
+    .ms-head { flex-wrap: wrap; }
+    .ms-side { align-items: flex-start; }
+    .ms-side .hint { text-align: left; }
+    .report-toolbar .toolbar-note { margin-left: 0; }
+    .att-name { max-width: 200px; }
+}

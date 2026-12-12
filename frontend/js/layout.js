@@ -30,6 +30,10 @@
         topicReview: { label: "Duyệt đề tài", href: "topic-review.html", icon: "check", roles: ["HEAD_OF_DEPT"], ready: true, task: "S3.1" },
         // CNBM phân công; Giáo vụ chỉ xem danh sách sinh viên chưa có đề tài
         assign: { label: "Phân công đề tài", href: "assign.html", icon: "flag", roles: ["HEAD_OF_DEPT", "ACADEMIC_STAFF"], ready: true, task: "S3.3" },
+        // Sprint 4 — tiến độ đồ án. GVHD quản lý; sinh viên cập nhật; CNBM, giáo vụ chỉ xem
+        progress: { label: "Mốc & task", href: "progress.html", icon: "target", roles: ["STUDENT", "LECTURER", "HEAD_OF_DEPT", "ACADEMIC_STAFF"], ready: true, task: "S4.1" },
+        reports: { label: "Báo cáo tiến độ", href: "reports.html", icon: "fileText", roles: ["STUDENT", "LECTURER", "HEAD_OF_DEPT", "ACADEMIC_STAFF"], ready: true, task: "S4.2" },
+        meetings: { label: "Lịch họp", href: "meetings.html", icon: "calendarClock", roles: ["STUDENT", "LECTURER"], ready: true, task: "S4.3" },
         // Sprint 2
         semesters: { label: "Học kỳ & đợt đồ án", href: "semesters.html", icon: "calendar", roles: ["ACADEMIC_STAFF", "ADMIN"], ready: true, task: "S2.3" },
         archive: { label: "Học kỳ cũ", href: "archive.html", icon: "archive", roles: null, ready: true, task: "S2.4" },
@@ -42,6 +46,7 @@
     const NAV = [
         { section: null, items: ["dashboard"] },
         { section: "Đề tài", items: ["topics", "registration", "myTopics", "reviewRegistrations", "topicReview", "assign"] },
+        { section: "Tiến độ", items: ["progress", "reports", "meetings"] },
         { section: "Đào tạo", items: ["semesters", "archive"] },
         { section: "Quản trị", items: ["users", "import"] },
     ];
@@ -124,6 +129,138 @@
         </ol></nav>`;
     }
 
+    /* ---------- Chuông thông báo (S4.4-1) ---------- */
+    /** Trang liên quan tới một thông báo (null = không có trang để mở) */
+    function notificationHref(n, role) {
+        const p = n.project_id ? `p=${n.project_id}` : "";
+        switch (n.ref_type) {
+            case "TASK": return GPM.pageHref("progress", p);
+            case "PROGRESS_REPORT": return GPM.pageHref("reports", p);
+            case "MEETING_SLOT": return GPM.pageHref("meetings");
+            case "TOPIC": return GPM.pageHref(role === "HEAD_OF_DEPT" ? "topicReview" : role === "LECTURER" ? "myTopics" : "topics");
+            case "TOPIC_REGISTRATION": return GPM.pageHref(role === "LECTURER" ? "reviewRegistrations" : "registration");
+            default: return null;
+        }
+    }
+
+    /** "vừa xong", "5 phút trước", "3 giờ trước", "2 ngày trước", quá 1 tuần thì hiện ngày */
+    function timeAgo(value) {
+        const d = GPM.toDate(value);
+        const min = Math.floor((Date.now() - d) / 60000);
+        if (min < 1) return "vừa xong";
+        if (min < 60) return `${min} phút trước`;
+        if (min < 24 * 60) return `${Math.floor(min / 60)} giờ trước`;
+        if (min < 7 * 24 * 60) return `${Math.floor(min / 1440)} ngày trước`;
+        return GPM.fmtDate(d);
+    }
+
+    function initNotifications(box, role) {
+        // Trang không nạp data.js (soon.html) thì không có chuông
+        if (!box || !GPM.data || !GPM.data.notifications) return;
+        const esc = GPM.esc;
+        const button = box.querySelector(".notif-button");
+        const count = box.querySelector(".notif-count");
+        const panel = box.querySelector(".notif-panel");
+        let items = [];
+
+        function setCount() {
+            const unread = items.filter((n) => !n.is_read).length;
+            count.hidden = !unread;
+            count.textContent = unread > 9 ? "9+" : String(unread);
+            button.setAttribute("aria-label", unread ? `Thông báo, ${unread} chưa đọc` : "Thông báo");
+        }
+
+        function renderPanel(error) {
+            const unread = items.some((n) => !n.is_read);
+            const body = error
+                ? `<p class="notif-empty">${esc(error.message)}</p>`
+                : items.length
+                    ? `<ul class="notif-list">${items.map((n) => {
+                        const href = notificationHref(n, role);
+                        return `<li><a class="notif-item${n.is_read ? "" : " is-unread"}" href="${href || "#"}" data-notif="${n.id}">
+                            <span class="notif-dot" aria-hidden="true"></span>
+                            <span class="notif-text">
+                                <span class="notif-title">${esc(n.title)}${n.is_read ? "" : '<span class="sr-only"> (chưa đọc)</span>'}</span>
+                                ${n.body ? `<span class="notif-body">${esc(n.body)}</span>` : ""}
+                                <span class="notif-meta">${esc(n.source || "Hệ thống")} · <time datetime="${esc(n.created_at)}">${esc(timeAgo(n.created_at))}</time></span>
+                            </span>
+                        </a></li>`;
+                    }).join("")}</ul>`
+                    : `<p class="notif-empty">${GPM.icon("bell")}Chưa có thông báo nào.</p>`;
+            panel.innerHTML = `<div class="notif-head">
+                    <h2 class="notif-heading">Thông báo</h2>
+                    ${unread ? '<button type="button" class="link-btn notif-read-all">Đánh dấu tất cả đã đọc</button>' : ""}
+                </div>${body}`;
+        }
+
+        async function load() {
+            try {
+                items = await GPM.data.notifications.list();
+                box.hidden = false;
+                setCount();
+                return null;
+            } catch (err) {
+                // Backend chưa có API thông báo: ẩn chuông, không làm phiền
+                if (err.missing) { box.hidden = true; return null; }
+                box.hidden = false;
+                return err;
+            }
+        }
+
+        function setOpen(open) {
+            panel.hidden = !open;
+            button.setAttribute("aria-expanded", String(open));
+        }
+
+        button.addEventListener("click", async () => {
+            if (!panel.hidden) { setOpen(false); return; }
+            renderPanel();
+            setOpen(true);
+            // Mở lại thì tải mới để thấy thông báo vừa đến
+            const err = await load();
+            if (!panel.hidden) renderPanel(err);
+        });
+
+        panel.addEventListener("click", async (event) => {
+            if (event.target.closest(".notif-read-all")) {
+                try {
+                    await GPM.data.notifications.readAll();
+                    items.forEach((n) => { n.is_read = true; });
+                    setCount();
+                    renderPanel();
+                } catch (err) { GPM.toast(err.message, "danger", 6000); }
+                return;
+            }
+            const link = event.target.closest("[data-notif]");
+            if (!link) return;
+            event.preventDefault();
+            const n = items.find((x) => x.id === Number(link.dataset.notif));
+            if (n && !n.is_read) {
+                try { await GPM.data.notifications.read(n.id); n.is_read = true; } catch { /* vẫn mở trang */ }
+            }
+            const href = n && notificationHref(n, role);
+            if (href) {
+                // Cùng trang, chỉ khác #p= -> trình duyệt không tải lại, nên tự tải lại
+                const target = new URL(href, location.href);
+                const samePage = target.pathname === location.pathname && target.search === location.search;
+                location.href = href;
+                if (samePage) location.reload();
+            } else {
+                setCount();
+                renderPanel();
+            }
+        });
+
+        document.addEventListener("click", (event) => {
+            if (!panel.hidden && !event.target.closest(".notif")) setOpen(false);
+        });
+        document.addEventListener("keydown", (event) => {
+            if (event.key === "Escape" && !panel.hidden) { setOpen(false); button.focus(); }
+        });
+
+        load();
+    }
+
     /**
      * Dựng khung app. Trả về người dùng hiện tại với roles = [vai trò đang dùng]
      * (hoặc null nếu đang chuyển về login / không có quyền xem trang).
@@ -173,6 +310,12 @@
             <div class="topbar-title">${renderBreadcrumb(active)}</div>
             ${account.preview ? '<span class="badge badge-info preview-badge">Xem thử</span>' : ""}
             ${roleControl}
+            <div class="notif" hidden>
+                <button type="button" class="btn btn-ghost btn-icon notif-button" aria-label="Thông báo" aria-expanded="false" aria-controls="notif-panel">
+                    ${GPM.icon("bell")}<span class="notif-count" hidden></span>
+                </button>
+                <div class="notif-panel" id="notif-panel" role="region" aria-label="Thông báo" hidden></div>
+            </div>
             <div class="user-menu">
                 <button type="button" class="user-button" aria-expanded="false" aria-controls="user-dropdown">
                     <span class="avatar" aria-hidden="true">${esc(initials(account.full_name))}</span>
@@ -251,6 +394,8 @@
             if (sidebar.classList.contains("is-open")) { setNav(false); toggle.focus(); }
         });
         topbar.querySelector("[data-logout]").addEventListener("click", () => GPM.logout());
+
+        initNotifications(topbar.querySelector(".notif"), role);
 
         GPM.renderIcons();
 
