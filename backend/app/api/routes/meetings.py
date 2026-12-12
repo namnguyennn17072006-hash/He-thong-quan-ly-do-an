@@ -1,15 +1,24 @@
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Literal
 
 from fastapi import APIRouter, Depends, Query, Response, status
+from fastapi.responses import JSONResponse
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.api.dependencies import get_current_user, require_roles
 from app.api.routes.projects import _notify_members, _parse_dt, _user_department_id
 from app.api.routes.topics import _http, _lock, _notify, _now, _writing
+from app.core.config import settings
 from app.db.session import get_db
-from app.schemas.meeting import MeetingBookRequest, MeetingSlotOut, MeetingSlotSaveRequest, RoomOut
+from app.schemas.meeting import (
+    MeetingBookRequest,
+    MeetingSlotBulkCreateOut,
+    MeetingSlotCreateRequest,
+    MeetingSlotOut,
+    MeetingSlotSaveRequest,
+    RoomOut,
+)
 
 rooms_router = APIRouter(prefix="/rooms", tags=["Lịch họp hướng dẫn"])
 meetings_router = APIRouter(prefix="/meeting-slots", tags=["Lịch họp hướng dẫn"])
@@ -38,61 +47,63 @@ def _get_slot_out(db: Session, slot_id: int) -> dict:
     return dict(row)
 
 
-def _validate_slot_conflicts(
+def _require_lecturer_record(db: Session, user_id: int) -> None:
+    exists = db.execute(
+        text("SELECT 1 FROM lecturer_profiles WHERE user_id = :uid LIMIT 1"),
+        {"uid": user_id},
+    ).scalar()
+    if not exists:
+        raise _http(status.HTTP_400_BAD_REQUEST, "Tài khoản giảng viên chưa có hồ sơ giảng viên")
+
+
+def _require_active_room(db: Session, room_id: int | None) -> None:
+    if room_id is None:
+        return
+    room = db.execute(
+        text("SELECT id, is_active FROM rooms WHERE id = :rid"),
+        {"rid": room_id},
+    ).mappings().first()
+    if not room:
+        raise _http(status.HTTP_404_NOT_FOUND, "Không tìm thấy phòng họp")
+    if not room["is_active"]:
+        raise _http(status.HTTP_400_BAD_REQUEST, "Phòng họp đã ngưng sử dụng")
+
+
+def _check_interval_conflict(
     db: Session,
     lecturer_id: int,
-    payload: MeetingSlotSaveRequest,
+    start_at: datetime,
+    end_at: datetime,
+    mode: str,
+    room_id: int | None,
     *,
     exclude_slot_id: int | None = None,
-) -> None:
+) -> tuple[str | None, int | None]:
+    """
+    Kiểm tra xung đột lịch của giảng viên và phòng họp.
+    Trả về `(lý_do_lỗi, cancelled_row_id_có_thể_tái_sử_dụng)`.
+    """
     exclude_sql = " AND id <> :exid" if exclude_slot_id is not None else ""
-    params_lec: dict[str, object] = {
-        "lid": lecturer_id,
-        "start_at": payload.start_at,
-        "end_at": payload.end_at,
-    }
+    params_lec: dict[str, object] = {"lid": lecturer_id, "start_at": start_at, "end_at": end_at}
     if exclude_slot_id is not None:
         params_lec["exid"] = exclude_slot_id
 
-    same_start = db.execute(
-        text(f"SELECT id, status FROM meeting_slots WHERE lecturer_id = :lid AND start_at = :start_at{exclude_sql} LIMIT 1"),
-        params_lec,
-    ).mappings().first()
-    if same_start:
-        if same_start["status"] == "CANCELLED":
-            raise _http(
-                status.HTTP_409_CONFLICT,
-                "Đã tồn tại khung lịch cũ ở thời điểm bắt đầu này (đã hủy), vui lòng chọn giờ khác hoặc xóa lịch cũ",
-            )
-        raise _http(status.HTTP_409_CONFLICT, "Bạn đã có khung lịch họp bắt đầu cùng thời điểm này")
-
-    overlap_lec = db.execute(
+    overlap_active = db.execute(
         text(f"""
-            SELECT 1 FROM meeting_slots
+            SELECT start_at FROM meeting_slots
             WHERE lecturer_id = :lid AND status <> 'CANCELLED'
               AND start_at < :end_at AND end_at > :start_at{exclude_sql}
             LIMIT 1
         """),
         params_lec,
-    ).scalar()
-    if overlap_lec:
-        raise _http(status.HTTP_409_CONFLICT, "Khung giờ này bị trùng với một lịch họp khác của bạn")
+    ).mappings().first()
+    if overlap_active:
+        exist_start = _parse_dt(overlap_active["start_at"])
+        label = exist_start.strftime("%H:%M") if exist_start else start_at.strftime("%H:%M")
+        return f"Đã có slot lúc {label}", None
 
-    if payload.mode == "OFFLINE" and payload.room_id is not None:
-        room = db.execute(
-            text("SELECT id, is_active FROM rooms WHERE id = :rid"),
-            {"rid": payload.room_id},
-        ).mappings().first()
-        if not room:
-            raise _http(status.HTTP_404_NOT_FOUND, "Không tìm thấy phòng họp")
-        if not room["is_active"]:
-            raise _http(status.HTTP_400_BAD_REQUEST, "Phòng họp đã ngưng sử dụng")
-
-        params_room: dict[str, object] = {
-            "rid": payload.room_id,
-            "start_at": payload.start_at,
-            "end_at": payload.end_at,
-        }
+    if mode == "OFFLINE" and room_id is not None:
+        params_room: dict[str, object] = {"rid": room_id, "start_at": start_at, "end_at": end_at}
         if exclude_slot_id is not None:
             params_room["exid"] = exclude_slot_id
         overlap_room = db.execute(
@@ -105,16 +116,73 @@ def _validate_slot_conflicts(
             params_room,
         ).scalar()
         if overlap_room:
-            raise _http(status.HTTP_409_CONFLICT, "Phòng họp đã có lịch sử dụng trong khung giờ này")
+            return f"Phòng họp đã có lịch lúc {start_at.strftime('%H:%M')}", None
 
-
-def _require_lecturer_record(db: Session, user_id: int) -> None:
-    exists = db.execute(
-        text("SELECT 1 FROM lecturer_profiles WHERE user_id = :uid LIMIT 1"),
-        {"uid": user_id},
+    cancelled_id = db.execute(
+        text(f"""
+            SELECT id FROM meeting_slots
+            WHERE lecturer_id = :lid AND start_at = :start_at AND status = 'CANCELLED'{exclude_sql}
+            LIMIT 1
+        """),
+        params_lec,
     ).scalar()
-    if not exists:
-        raise _http(status.HTTP_400_BAD_REQUEST, "Tài khoản giảng viên chưa có hồ sơ giảng viên")
+    return None, (int(cancelled_id) if cancelled_id is not None else None)
+
+
+def _upsert_available_slot(
+    db: Session,
+    lecturer_id: int,
+    start_at: datetime,
+    end_at: datetime,
+    mode: str,
+    meeting_link: str | None,
+    room_id: int | None,
+    agenda: str | None,
+    now: datetime,
+    cancelled_row_id: int | None,
+) -> int:
+    """Tạo mới slot `AVAILABLE` hoặc khôi phục dòng `CANCELLED` cùng `start_at` (Q13)."""
+    if cancelled_row_id is not None:
+        db.execute(
+            text("""
+                UPDATE meeting_slots
+                SET end_at = :end_at, mode = :mode, meeting_link = :link, room_id = :rid,
+                    agenda = :agenda, status = 'AVAILABLE',
+                    project_id = NULL, booked_by = NULL, booked_at = NULL, updated_at = :now
+                WHERE id = :sid
+            """),
+            {
+                "sid": cancelled_row_id,
+                "end_at": end_at,
+                "mode": mode,
+                "link": meeting_link,
+                "rid": room_id,
+                "agenda": agenda,
+                "now": now,
+            },
+        )
+        return cancelled_row_id
+
+    res = db.execute(
+        text("""
+            INSERT INTO meeting_slots (
+                lecturer_id, start_at, end_at, mode, meeting_link, room_id, agenda,
+                status, project_id, booked_by, booked_at, created_at, updated_at
+            )
+            VALUES (:lid, :start_at, :end_at, :mode, :link, :rid, :agenda, 'AVAILABLE', NULL, NULL, NULL, :now, :now)
+        """),
+        {
+            "lid": lecturer_id,
+            "start_at": start_at,
+            "end_at": end_at,
+            "mode": mode,
+            "link": meeting_link,
+            "rid": room_id,
+            "agenda": agenda,
+            "now": now,
+        },
+    )
+    return int(res.lastrowid)
 
 
 def _resolve_booking_project(db: Session, student_id: int, lecturer_id: int, requested_project_id: int | None) -> dict:
@@ -164,6 +232,105 @@ def _resolve_booking_project(db: Session, student_id: int, lecturer_id: int, req
     return matched[0]
 
 
+def _sv_cancel_booking(db: Session, slot_id: int, user: dict) -> dict:
+    now = _now()
+    with _writing(db):
+        slot = db.execute(
+            text(f"""
+                SELECT id, lecturer_id, start_at, status, project_id
+                FROM meeting_slots
+                WHERE id = :sid{_lock(db)}
+            """),
+            {"sid": slot_id},
+        ).mappings().first()
+        if not slot:
+            raise _http(status.HTTP_404_NOT_FOUND, "Không tìm thấy khung lịch họp")
+        if slot["status"] != "BOOKED" or slot["project_id"] is None:
+            raise _http(status.HTTP_400_BAD_REQUEST, "Khung lịch họp hiện chưa được đặt")
+
+        is_member = db.execute(
+            text("SELECT 1 FROM thesis_project_members WHERE project_id = :pid AND student_id = :sid"),
+            {"pid": slot["project_id"], "sid": user["id"]},
+        ).scalar()
+        if not is_member:
+            raise _http(status.HTTP_403_FORBIDDEN, "Bạn không có quyền hủy lịch họp của nhóm khác")
+
+        slot_start = _parse_dt(slot["start_at"])
+        min_hours = settings.meeting_cancel_min_hours
+        if slot_start is not None:
+            if slot_start <= now:
+                raise _http(status.HTTP_400_BAD_REQUEST, "Không thể hủy đặt lịch khi buổi họp đã bắt đầu hoặc đã qua")
+            if (slot_start - now) < timedelta(hours=min_hours):
+                raise _http(
+                    status.HTTP_409_CONFLICT,
+                    f"Còn dưới {min_hours} giờ trước giờ họp, vui lòng liên hệ giảng viên để hủy",
+                )
+
+        db.execute(
+            text("""
+                UPDATE meeting_slots
+                SET status = 'AVAILABLE', project_id = NULL, booked_by = NULL, booked_at = NULL, updated_at = :now
+                WHERE id = :sid
+            """),
+            {"now": now, "sid": slot_id},
+        )
+        _notify(
+            db,
+            int(slot["lecturer_id"]),
+            "MEETING_CANCELLED",
+            "Sinh viên đã hủy đặt lịch họp",
+            f"{user['full_name']} đã hủy lịch họp lúc {slot_start.strftime('%d/%m/%Y %H:%M') if slot_start else ''}",
+            "MEETING_SLOT",
+            slot_id,
+        )
+    return _get_slot_out(db, slot_id)
+
+
+def _gv_cancel_or_delete_slot(db: Session, slot_id: int, user: dict) -> tuple[bool, dict]:
+    """
+    Thực hiện Q13 cho GV:
+    - Slot trống (`AVAILABLE`/`CANCELLED`) → xóa hẳn khỏi DB, trả `(True, snapshot)` với `status='CANCELLED'`.
+    - Slot đã có nhóm đặt (`BOOKED`) → chuyển `CANCELLED` và thông báo cả nhóm, trả `(False, slot_out)`.
+    """
+    now = _now()
+    snapshot: dict | None = None
+    deleted = False
+    with _writing(db):
+        slot = db.execute(
+            text(f"SELECT id, lecturer_id, start_at, status, project_id FROM meeting_slots WHERE id = :sid{_lock(db)}"),
+            {"sid": slot_id},
+        ).mappings().first()
+        if not slot:
+            raise _http(status.HTTP_404_NOT_FOUND, "Không tìm thấy khung lịch họp")
+        if int(slot["lecturer_id"]) != user["id"]:
+            raise _http(status.HTTP_403_FORBIDDEN, "Bạn chỉ được hủy hoặc xóa lịch họp của chính mình")
+
+        if slot["status"] == "BOOKED":
+            db.execute(
+                text("UPDATE meeting_slots SET status = 'CANCELLED', updated_at = :now WHERE id = :sid"),
+                {"now": now, "sid": slot_id},
+            )
+            if slot["project_id"] is not None:
+                slot_start = _parse_dt(slot["start_at"])
+                _notify_members(
+                    db,
+                    int(slot["project_id"]),
+                    "MEETING_CANCELLED",
+                    "Giảng viên đã hủy lịch họp",
+                    f"{user['full_name']} đã hủy buổi họp lúc {slot_start.strftime('%d/%m/%Y %H:%M') if slot_start else ''}",
+                    "MEETING_SLOT",
+                    slot_id,
+                )
+        else:
+            snapshot = {**_get_slot_out(db, slot_id), "status": "CANCELLED", "updated_at": now}
+            db.execute(text("DELETE FROM meeting_slots WHERE id = :sid"), {"sid": slot_id})
+            deleted = True
+
+    if deleted and snapshot is not None:
+        return True, snapshot
+    return False, _get_slot_out(db, slot_id)
+
+
 # =====================================================================
 # US3.3 — Phòng họp & Khung giờ họp 1-1
 # =====================================================================
@@ -200,12 +367,6 @@ def list_meeting_slots(
     user: dict = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    """
-    - Sinh viên: xem khung lịch của giảng viên đang hướng dẫn đồ án của mình.
-    - Giảng viên: xem khung lịch do mình tạo.
-    - CNBM: xem lịch trong bộ môn (hoặc lọc theo `lecturer_id`).
-    - Giáo vụ / Admin: xem toàn bộ lịch.
-    """
     roles = set(user["roles"])
     clauses: list[str] = []
     params: dict[str, object] = {}
@@ -282,10 +443,13 @@ def list_meeting_slots(
     items: list[dict] = []
     for r in rows:
         item = dict(r)
-        # Ẩn thông tin đề tài/người đặt của nhóm khác khi sinh viên xem lịch GVHD
+        # R1: ẩn toàn bộ thông tin đặt lịch của nhóm khác khi sinh viên xem lịch GVHD
         if is_student_only and item["project_id"] is not None and int(item["project_id"]) not in student_project_ids:
+            item["project_id"] = None
             item["topic_title"] = None
+            item["booked_by"] = None
             item["booked_by_name"] = None
+            item["booked_at"] = None
             item["agenda"] = None
             item["meeting_link"] = None
         items.append(item)
@@ -294,40 +458,95 @@ def list_meeting_slots(
 
 @meetings_router.post(
     "",
-    response_model=MeetingSlotOut,
+    response_model=MeetingSlotBulkCreateOut | MeetingSlotOut,
     status_code=status.HTTP_201_CREATED,
-    summary="Giảng viên tạo khung giờ họp 1-1",
+    summary="Giảng viên mở khung giờ họp (tự chia slot 30 phút, tái sử dụng slot đã hủy — Q7/Q13/R10)",
 )
 def create_meeting_slot(
-    payload: MeetingSlotSaveRequest,
+    payload: MeetingSlotCreateRequest,
     user: dict = Depends(require_roles("LECTURER")),
     db: Session = Depends(get_db),
 ):
     now = _now()
+
+    if not payload.is_window:
+        start_at = payload.start_at
+        end_at = payload.end_at
+        assert start_at is not None and end_at is not None
+        if start_at <= now:
+            raise _http(status.HTTP_400_BAD_REQUEST, "Chỉ có thể tạo khung lịch họp trong tương lai")
+
+        with _writing(db):
+            _require_lecturer_record(db, user["id"])
+            if payload.mode == "OFFLINE":
+                _require_active_room(db, payload.room_id)
+            conflict_reason, cancelled_id = _check_interval_conflict(
+                db, user["id"], start_at, end_at, payload.mode, payload.room_id
+            )
+            if conflict_reason:
+                raise _http(status.HTTP_409_CONFLICT, conflict_reason)
+            slot_id = _upsert_available_slot(
+                db,
+                user["id"],
+                start_at,
+                end_at,
+                payload.mode,
+                payload.meeting_link,
+                payload.room_id,
+                payload.agenda,
+                now,
+                cancelled_id,
+            )
+        return _get_slot_out(db, slot_id)
+
+    # Chế độ khung giờ (date, start_time, end_time) -> chia slot 30 phút
+    assert payload.date is not None and payload.start_time is not None and payload.end_time is not None
+    window_start = datetime.combine(payload.date, payload.start_time.replace(tzinfo=None))
+    window_end = datetime.combine(payload.date, payload.end_time.replace(tzinfo=None))
+    candidates: list[tuple[datetime, datetime]] = []
+    cur = window_start
+    while cur + timedelta(minutes=30) <= window_end:
+        candidates.append((cur, cur + timedelta(minutes=30)))
+        cur += timedelta(minutes=30)
+
+    if not any(s > now for s, _ in candidates):
+        raise _http(status.HTTP_400_BAD_REQUEST, "Chỉ có thể mở khung lịch họp trong tương lai")
+
+    created_ids: list[int] = []
+    skipped: list[dict] = []
     with _writing(db):
         _require_lecturer_record(db, user["id"])
-        _validate_slot_conflicts(db, user["id"], payload)
-        res = db.execute(
-            text("""
-                INSERT INTO meeting_slots (
-                    lecturer_id, start_at, end_at, mode, meeting_link, room_id, agenda,
-                    status, project_id, booked_by, booked_at, created_at, updated_at
-                )
-                VALUES (:lid, :start_at, :end_at, :mode, :link, :rid, :agenda, 'AVAILABLE', NULL, NULL, NULL, :now, :now)
-            """),
-            {
-                "lid": user["id"],
-                "start_at": payload.start_at,
-                "end_at": payload.end_at,
-                "mode": payload.mode,
-                "link": payload.meeting_link,
-                "rid": payload.room_id,
-                "agenda": payload.agenda,
-                "now": now,
-            },
-        )
-        slot_id = int(res.lastrowid)
-    return _get_slot_out(db, slot_id)
+        if payload.mode == "OFFLINE":
+            _require_active_room(db, payload.room_id)
+
+        for s, e in candidates:
+            if s <= now:
+                skipped.append({"start_at": s, "end_at": e, "reason": f"Khung giờ {s.strftime('%H:%M')} đã qua"})
+                continue
+            conflict_reason, cancelled_id = _check_interval_conflict(
+                db, user["id"], s, e, payload.mode, payload.room_id
+            )
+            if conflict_reason:
+                skipped.append({"start_at": s, "end_at": e, "reason": conflict_reason})
+                continue
+            slot_id = _upsert_available_slot(
+                db,
+                user["id"],
+                s,
+                e,
+                payload.mode,
+                payload.meeting_link,
+                payload.room_id,
+                payload.agenda,
+                now,
+                cancelled_id,
+            )
+            created_ids.append(slot_id)
+
+    return {
+        "created": [_get_slot_out(db, cid) for cid in created_ids],
+        "skipped": skipped,
+    }
 
 
 @meetings_router.put("/{slot_id}", response_model=MeetingSlotOut, summary="Giảng viên cập nhật khung giờ họp")
@@ -350,7 +569,19 @@ def update_meeting_slot(
         if existing["status"] == "CANCELLED":
             raise _http(status.HTTP_400_BAD_REQUEST, "Không thể chỉnh sửa lịch họp đã hủy")
 
-        _validate_slot_conflicts(db, user["id"], payload, exclude_slot_id=slot_id)
+        if payload.mode == "OFFLINE":
+            _require_active_room(db, payload.room_id)
+        conflict_reason, cancelled_id = _check_interval_conflict(
+            db, user["id"], payload.start_at, payload.end_at, payload.mode, payload.room_id, exclude_slot_id=slot_id
+        )
+        if conflict_reason:
+            raise _http(status.HTTP_409_CONFLICT, conflict_reason)
+        if cancelled_id is not None:
+            raise _http(
+                status.HTTP_409_CONFLICT,
+                f"Đã có slot khác ở thời điểm {payload.start_at.strftime('%H:%M')}",
+            )
+
         db.execute(
             text("""
                 UPDATE meeting_slots
@@ -382,7 +613,7 @@ def update_meeting_slot(
     return _get_slot_out(db, slot_id)
 
 
-@meetings_router.post("/{slot_id}/book", response_model=MeetingSlotOut, summary="Sinh viên đặt khung giờ họp với GVHD")
+@meetings_router.post("/{slot_id}/book", response_model=MeetingSlotOut, summary="Sinh viên đặt khung giờ họp với GVHD (Q14/R12)")
 def book_meeting_slot(
     slot_id: int,
     payload: MeetingBookRequest | None = None,
@@ -401,7 +632,7 @@ def book_meeting_slot(
         if slot["status"] == "CANCELLED":
             raise _http(status.HTTP_400_BAD_REQUEST, "Khung lịch họp này đã bị hủy")
         if slot["status"] == "BOOKED":
-            raise _http(status.HTTP_409_CONFLICT, "Khung giờ này đã có nhóm khác đặt trước")
+            raise _http(status.HTTP_409_CONFLICT, "Slot vừa có nhóm khác đặt, vui lòng chọn slot khác")
 
         slot_start = _parse_dt(slot["start_at"])
         if slot_start is not None and slot_start <= now:
@@ -409,17 +640,17 @@ def book_meeting_slot(
 
         project = _resolve_booking_project(db, user["id"], int(slot["lecturer_id"]), req.project_id)
 
-        project_overlap = db.execute(
+        # Q14 / R12: mỗi nhóm tối đa 1 lịch họp sắp diễn ra
+        has_upcoming = db.execute(
             text("""
                 SELECT 1 FROM meeting_slots
-                WHERE project_id = :pid AND status = 'BOOKED'
-                  AND start_at < :end_at AND end_at > :start_at
+                WHERE project_id = :pid AND status = 'BOOKED' AND end_at > :now
                 LIMIT 1
             """),
-            {"pid": project["id"], "start_at": slot["start_at"], "end_at": slot["end_at"]},
+            {"pid": project["id"], "now": now},
         ).scalar()
-        if project_overlap:
-            raise _http(status.HTTP_409_CONFLICT, "Đồ án của bạn đã có một lịch họp khác trùng khung giờ này")
+        if has_upcoming:
+            raise _http(status.HTTP_409_CONFLICT, "Nhóm đã có lịch họp sắp diễn ra, mỗi nhóm chỉ được giữ tối đa 1 lịch")
 
         db.execute(
             text("""
@@ -429,123 +660,63 @@ def book_meeting_slot(
             """),
             {"pid": project["id"], "uid": user["id"], "now": now, "sid": slot_id},
         )
-        _notify(
-            db,
-            int(slot["lecturer_id"]),
-            "MEETING_BOOKED",
-            "Sinh viên đã đặt lịch họp hướng dẫn",
-            f"{user['full_name']} đặt lịch cho đồ án \"{project['topic_title']}\" lúc {slot_start.strftime('%d/%m/%Y %H:%M') if slot_start else ''}",
-            "MEETING_SLOT",
-            slot_id,
-        )
+
+        msg_body = f"{user['full_name']} đặt lịch cho đồ án \"{project['topic_title']}\" lúc {slot_start.strftime('%d/%m/%Y %H:%M') if slot_start else ''}"
+        _notify(db, int(slot["lecturer_id"]), "MEETING_BOOKED", "Sinh viên đã đặt lịch họp hướng dẫn", msg_body, "MEETING_SLOT", slot_id)
+
+        teammates = db.execute(
+            text("SELECT student_id FROM thesis_project_members WHERE project_id = :pid AND student_id <> :uid"),
+            {"pid": project["id"], "uid": user["id"]},
+        ).scalars().all()
+        for mate_id in teammates:
+            _notify(db, int(mate_id), "MEETING_BOOKED", "Nhóm đã đặt lịch họp hướng dẫn", msg_body, "MEETING_SLOT", slot_id)
+
     return _get_slot_out(db, slot_id)
 
 
-@meetings_router.post("/{slot_id}/cancel-booking", response_model=MeetingSlotOut, summary="Sinh viên hủy đặt khung giờ họp")
+@meetings_router.post("/{slot_id}/cancel-booking", response_model=MeetingSlotOut, summary="Sinh viên hủy đặt khung giờ họp (≥ 24 giờ — Q3/R13)")
 def cancel_meeting_booking(
     slot_id: int,
     user: dict = Depends(require_roles("STUDENT")),
     db: Session = Depends(get_db),
 ):
-    now = _now()
-    with _writing(db):
-        slot = db.execute(
-            text(f"""
-                SELECT id, lecturer_id, start_at, status, project_id
-                FROM meeting_slots
-                WHERE id = :sid{_lock(db)}
-            """),
-            {"sid": slot_id},
-        ).mappings().first()
-        if not slot:
-            raise _http(status.HTTP_404_NOT_FOUND, "Không tìm thấy khung lịch họp")
-        if slot["status"] != "BOOKED" or slot["project_id"] is None:
-            raise _http(status.HTTP_400_BAD_REQUEST, "Khung lịch họp hiện chưa được đặt")
-
-        is_member = db.execute(
-            text("SELECT 1 FROM thesis_project_members WHERE project_id = :pid AND student_id = :sid"),
-            {"pid": slot["project_id"], "sid": user["id"]},
-        ).scalar()
-        if not is_member:
-            raise _http(status.HTTP_403_FORBIDDEN, "Bạn không có quyền hủy lịch họp của nhóm khác")
-
-        slot_start = _parse_dt(slot["start_at"])
-        if slot_start is not None and slot_start <= now:
-            raise _http(status.HTTP_400_BAD_REQUEST, "Không thể hủy đặt lịch khi buổi họp đã bắt đầu")
-
-        db.execute(
-            text("""
-                UPDATE meeting_slots
-                SET status = 'AVAILABLE', project_id = NULL, booked_by = NULL, booked_at = NULL, updated_at = :now
-                WHERE id = :sid
-            """),
-            {"now": now, "sid": slot_id},
-        )
-        _notify(
-            db,
-            int(slot["lecturer_id"]),
-            "MEETING_BOOKING_CANCELLED",
-            "Sinh viên đã hủy đặt lịch họp",
-            f"{user['full_name']} đã hủy lịch họp lúc {slot_start.strftime('%d/%m/%Y %H:%M') if slot_start else ''}",
-            "MEETING_SLOT",
-            slot_id,
-        )
-    return _get_slot_out(db, slot_id)
+    return _sv_cancel_booking(db, slot_id, user)
 
 
-@meetings_router.post("/{slot_id}/cancel", response_model=MeetingSlotOut, summary="Giảng viên hủy khung giờ họp")
+@meetings_router.post("/{slot_id}/cancel", response_model=MeetingSlotOut, summary="Hủy lịch họp (GV hủy bất kỳ lúc nào theo Q13; SV hủy trước ≥ 24 giờ theo R13)")
 def cancel_meeting_slot(
     slot_id: int,
-    user: dict = Depends(require_roles("LECTURER")),
+    user: dict = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    now = _now()
-    with _writing(db):
-        slot = db.execute(
-            text(f"SELECT id, lecturer_id, start_at, status, project_id FROM meeting_slots WHERE id = :sid{_lock(db)}"),
-            {"sid": slot_id},
-        ).mappings().first()
-        if not slot:
+    roles = set(user["roles"])
+    if "LECTURER" in roles:
+        row = db.execute(text("SELECT lecturer_id FROM meeting_slots WHERE id = :sid"), {"sid": slot_id}).mappings().first()
+        if not row:
             raise _http(status.HTTP_404_NOT_FOUND, "Không tìm thấy khung lịch họp")
-        if int(slot["lecturer_id"]) != user["id"]:
+        if int(row["lecturer_id"]) == user["id"]:
+            _, slot_out = _gv_cancel_or_delete_slot(db, slot_id, user)
+            return slot_out
+        if "STUDENT" not in roles:
             raise _http(status.HTTP_403_FORBIDDEN, "Bạn chỉ được hủy lịch họp của chính mình")
-        if slot["status"] == "CANCELLED":
-            raise _http(status.HTTP_400_BAD_REQUEST, "Lịch họp này đã được hủy trước đó")
 
-        db.execute(
-            text("UPDATE meeting_slots SET status = 'CANCELLED', updated_at = :now WHERE id = :sid"),
-            {"now": now, "sid": slot_id},
-        )
-        if slot["status"] == "BOOKED" and slot["project_id"] is not None:
-            slot_start = _parse_dt(slot["start_at"])
-            _notify_members(
-                db,
-                int(slot["project_id"]),
-                "MEETING_CANCELLED",
-                "Giảng viên đã hủy lịch họp",
-                f"{user['full_name']} đã hủy buổi họp lúc {slot_start.strftime('%d/%m/%Y %H:%M') if slot_start else ''}",
-                "MEETING_SLOT",
-                slot_id,
-            )
-    return _get_slot_out(db, slot_id)
+    if "STUDENT" in roles:
+        return _sv_cancel_booking(db, slot_id, user)
+
+    raise _http(status.HTTP_403_FORBIDDEN, "Bạn không có quyền hủy khung lịch họp này")
 
 
-@meetings_router.delete("/{slot_id}", status_code=status.HTTP_204_NO_CONTENT, summary="Giảng viên xóa khung giờ họp chưa có người đặt")
+@meetings_router.delete(
+    "/{slot_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Giảng viên xóa/hủy khung giờ họp (trống -> xóa hẳn; đã đặt -> CANCELLED theo Q13)",
+)
 def delete_meeting_slot(
     slot_id: int,
     user: dict = Depends(require_roles("LECTURER")),
     db: Session = Depends(get_db),
 ):
-    with _writing(db):
-        slot = db.execute(
-            text(f"SELECT id, lecturer_id, status FROM meeting_slots WHERE id = :sid{_lock(db)}"),
-            {"sid": slot_id},
-        ).mappings().first()
-        if not slot:
-            raise _http(status.HTTP_404_NOT_FOUND, "Không tìm thấy khung lịch họp")
-        if int(slot["lecturer_id"]) != user["id"]:
-            raise _http(status.HTTP_403_FORBIDDEN, "Bạn chỉ được xóa lịch họp của chính mình")
-        if slot["status"] == "BOOKED":
-            raise _http(status.HTTP_409_CONFLICT, "Lịch họp đã có sinh viên đặt, vui lòng dùng thao tác hủy lịch")
-        db.execute(text("DELETE FROM meeting_slots WHERE id = :sid"), {"sid": slot_id})
-    return Response(status_code=status.HTTP_204_NO_CONTENT)
+    deleted, slot_out = _gv_cancel_or_delete_slot(db, slot_id, user)
+    if deleted:
+        return Response(status_code=status.HTTP_204_NO_CONTENT)
+    return JSONResponse(status_code=status.HTTP_200_OK, content=MeetingSlotOut.model_validate(slot_out).model_dump(mode="json"))

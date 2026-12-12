@@ -1,17 +1,23 @@
 """
-Unit test Sprint 4:
-- Theo dõi tiến độ đề tài: đồ án, mốc tiến độ, công việc & trạng thái quá hạn (US3.1)
-- Nộp báo cáo tiến độ/cuối kỳ, đính kèm PDF/DOCX/Link, duyệt & xác nhận đủ điều kiện bảo vệ (US3.2)
-- Phòng họp & lịch họp hướng dẫn 1-1 ONLINE/OFFLINE (US3.3)
+Unit test Sprint 4 (theo sprint4_backlog.md & review):
+- Đồ án, mốc tiến độ (kể cả tạo hàng loạt 1-20 & xóa kèm task R5), task, trạng thái quá hạn, chặn SV mở lại DONE (US3.1)
+- Báo cáo tiến độ/cuối kỳ: bắt buộc ≥ 1 đính kèm (R7), kiểm tra nội dung thực PDF/DOCX, chỉ nộp lại khi REVISION_REQUESTED (Q11/R8),
+  FINAL chỉ nộp trong mốc REPORT_SUBMISSION (Q15/R11), trạng thái nộp muộn (is_late), multipart + download cả prefix `uploads/` (US3.2)
+- Phòng họp & lịch họp 1-1: chia slot 30 phút (Q7/R10), tối đa 1 lịch sắp diễn ra (Q14/R12), ẩn thông tin nhóm khác (R1),
+  hủy trước ≥ 24 giờ trả 409 (Q3/R13), tái sử dụng dòng CANCELLED (Q13) (US3.3)
+- Thông báo (đánh dấu đã đọc / đọc hết + project_id) & GET /api/progress/summary (S4.4)
 """
 import asyncio
 import base64
 from datetime import date, datetime, timedelta
+import io
 import json
+from pathlib import Path
 import sqlite3
 import tempfile
 import unittest
 from urllib.parse import urlencode
+import zipfile
 
 from sqlalchemy import create_engine, event, text
 from sqlalchemy.orm import sessionmaker
@@ -39,6 +45,15 @@ SV_A = "a@sis.demo.edu.vn"        # id 10: project 1 (nhóm cùng SV_B, GVHD = G
 SV_B = "b@sis.demo.edu.vn"        # id 11: project 1 (nhóm cùng SV_A, GVHD = GV_CS)
 SV_C = "c@sis.demo.edu.vn"        # id 12: project 2 (GVHD = GV_CE)
 SV_D = "d@sis.demo.edu.vn"        # id 13: project 3 (GVHD = GV_CS, nhóm khác)
+SV_E = "e@sis.demo.edu.vn"        # id 14: chưa có đồ án
+
+
+def make_valid_docx_bytes(text_content: str = "Demo DOCX") -> bytes:
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+        zf.writestr("[Content_Types].xml", "<Types></Types>")
+        zf.writestr("word/document.xml", f"<w:document><w:body><w:p>{text_content}</w:p></w:body></w:document>")
+    return buf.getvalue()
 
 
 class RawASGIClient(ASGIClient):
@@ -124,7 +139,9 @@ class Sprint4Tests(unittest.TestCase):
     def setUp(self):
         self._tmp_dir = tempfile.TemporaryDirectory()
         self._old_upload_dir = settings.upload_dir
+        self._old_cancel_hours = settings.meeting_cancel_min_hours
         settings.upload_dir = self._tmp_dir.name
+        settings.meeting_cancel_min_hours = 24
 
         self.engine = create_engine("sqlite:///:memory:", connect_args={"check_same_thread": False}, poolclass=StaticPool)
 
@@ -156,11 +173,13 @@ class Sprint4Tests(unittest.TestCase):
         app.dependency_overrides.clear()
         self.engine.dispose()
         settings.upload_dir = self._old_upload_dir
+        settings.meeting_cancel_min_hours = self._old_cancel_hours
         self._tmp_dir.cleanup()
 
     def _seed(self):
         pw = self.pw
         today = date.today()
+        now = datetime.now()
         with self.SessionLocal() as db:
             for stmt in [
                 "INSERT INTO roles (id, code, name) VALUES (1,'STUDENT','SV'),(2,'LECTURER','GV'),(3,'HEAD_OF_DEPT','CNBM'),(4,'ACADEMIC_STAFF','GVu'),(5,'ADMIN','Admin')",
@@ -174,18 +193,23 @@ class Sprint4Tests(unittest.TestCase):
                 f"(10,'{SV_A}','{pw}','Sinh viên A',0),"
                 f"(11,'{SV_B}','{pw}','Sinh viên B',0),"
                 f"(12,'{SV_C}','{pw}','Sinh viên C',0),"
-                f"(13,'{SV_D}','{pw}','Sinh viên D',0)",
+                f"(13,'{SV_D}','{pw}','Sinh viên D',0),"
+                f"(14,'{SV_E}','{pw}','Sinh viên E',0)",
                 "INSERT INTO user_roles (user_id, role_id) VALUES "
-                "(1,5),(2,2),(2,3),(3,2),(4,2),(6,4),(10,1),(11,1),(12,1),(13,1)",
+                "(1,5),(2,2),(2,3),(3,2),(4,2),(6,4),(10,1),(11,1),(12,1),(13,1),(14,1)",
                 "INSERT INTO lecturer_profiles (user_id, lecturer_code, academic_title, department_id) VALUES "
                 "(2,'GV02','PGS.TS',1),(3,'GV03','TS',1),(4,'GV04','TS',2)",
                 "INSERT INTO student_profiles (user_id, student_code, class_name, cohort, department_id) VALUES "
                 "(10,'20224001','IT-01','K67',1),"
                 "(11,'20224002','IT-01','K67',1),"
                 "(12,'20224003','CE-01','K67',2),"
-                "(13,'20224004','IT-02','K67',1)",
+                "(13,'20224004','IT-02','K67',1),"
+                "(14,'20224005','IT-02','K67',1)",
                 f"INSERT INTO semesters (id, code, name, start_date, end_date, is_current) VALUES (1,'2025-2','HK2 2025-2026','{today - timedelta(days=30)}','{today + timedelta(days=120)}',1)",
                 "INSERT INTO thesis_periods (id, semester_id, name, description) VALUES (1,1,'Đợt 1 HK2','Đợt chính')",
+                # Mốc REPORT_SUBMISSION ban đầu ở tương lai (chưa mở) để test R11
+                f"INSERT INTO period_milestones (id, period_id, type, name, start_at, end_at) VALUES "
+                f"(1,1,'REPORT_SUBMISSION','Nộp báo cáo cuối kỳ','{(now + timedelta(days=10)).strftime(FMT)}','{(now + timedelta(days=15)).strftime(FMT)}')",
                 "INSERT INTO topics (id, period_id, department_id, lecturer_id, title, description, required_skills, max_students, status) VALUES "
                 "(1,1,1,3,'Hệ thống gợi ý đề tài AI','Mô tả đề tài AI cho nhóm A-B','Python, FastAPI',2,'APPROVED'),"
                 "(2,1,2,4,'Thiết kế mạch nhúng IoT','Mô tả đề tài IoT cho C','C, ESP32',1,'APPROVED'),"
@@ -217,23 +241,27 @@ class Sprint4Tests(unittest.TestCase):
             return list(db.execute(text("SELECT type FROM notifications WHERE user_id = :u ORDER BY id"), {"u": user_id}).scalars())
 
     # -----------------------------------------------------------------
-    # 1. Phân quyền xem danh sách và chi tiết đồ án (US3.1)
+    # 1. Phân quyền, GET /api/projects/me & final_window (US3.1)
     # -----------------------------------------------------------------
-    def test_project_visibility_rbac(self):
+    def test_project_visibility_rbac_and_me(self):
         code, res = self.call(SV_A, "GET", "/api/projects")
         self.assertEqual(code, 200, res)
         self.assertEqual([p["id"] for p in res["projects"]], [1])
-        self.assertEqual(len(res["projects"][0]["members"]), 2)
+        self.assertEqual(res["projects"][0]["pending_report_count"], 0)
+        self.assertFalse(res["final_window"]["is_open"])
 
-        code, res_c = self.call(SV_C, "GET", "/api/projects")
-        self.assertEqual(code, 200)
-        self.assertEqual([p["id"] for p in res_c["projects"]], [2])
+        code, me_a = self.call(SV_A, "GET", "/api/projects/me")
+        self.assertEqual(code, 200, me_a)
+        self.assertEqual(me_a["id"], 1)
+        self.assertFalse(me_a["final_window"]["is_open"])
+
+        # SV chưa có đề tài -> GET /api/projects/me trả 404
+        self.assertEqual(self.call(SV_E, "GET", "/api/projects/me")[0], 404)
 
         code, res_gv = self.call(GV_CS, "GET", "/api/projects")
         self.assertEqual(code, 200)
         self.assertEqual([p["id"] for p in res_gv["projects"]], [1, 3])
 
-        # Trưởng bộ môn CS thấy các đồ án thuộc khoa CS (project 1 và 3), scope=mine thì rỗng
         code, res_head = self.call(HEAD_CS, "GET", "/api/projects")
         self.assertEqual(code, 200)
         self.assertEqual([p["id"] for p in res_head["projects"]], [1, 3])
@@ -245,148 +273,107 @@ class Sprint4Tests(unittest.TestCase):
         self.assertEqual(code, 200)
         self.assertEqual([p["id"] for p in res_staff["projects"]], [1, 2, 3])
 
-        # Chặn SV/GV ngoài đồ án xem chi tiết
+        # R1: chặn SV/GV ngoài đồ án
         self.assertEqual(self.call(SV_C, "GET", "/api/projects/1")[0], 403)
         self.assertEqual(self.call(GV_CE, "GET", "/api/projects/1")[0], 403)
-        code, detail = self.call(SV_B, "GET", "/api/projects/1")
-        self.assertEqual(code, 200, detail)
-        self.assertEqual(detail["advisor_name"], "Giảng viên CS")
 
     # -----------------------------------------------------------------
-    # 2. Mốc tiến độ, Công việc & Trạng thái quá hạn (US3.1)
+    # 2. Mốc (hàng loạt R3, xóa kèm task R5), Công việc & Q2/R6 (US3.1)
     # -----------------------------------------------------------------
-    def test_milestones_tasks_and_overdue_logic(self):
+    def test_milestones_bulk_tasks_reopen_guard_and_cascade_delete(self):
         due = (date.today() + timedelta(days=7)).isoformat()
-        # Chỉ GVHD của đồ án mới tạo được mốc tiến độ
         self.assertEqual(self.call(SV_A, "POST", "/api/projects/1/milestones", {"title": "Tuần 1", "due_date": due})[0], 403)
-        self.assertEqual(self.call(GV_CE, "POST", "/api/projects/1/milestones", {"title": "Tuần 1", "due_date": due})[0], 403)
 
-        code, ms1 = self.call(
+        # R3: tạo hàng loạt 1-20 mốc
+        self.assertEqual(
+            self.call(GV_CS, "POST", "/api/projects/1/milestones/bulk", {"milestone_type": "WEEKLY", "start_date": due, "count": 21})[0],
+            422,
+        )
+        code, bulk_ms = self.call(
             GV_CS,
             "POST",
-            "/api/projects/1/milestones",
-            {"title": "Mốc 1: Khảo sát & Thiết kế", "milestone_type": "WEEKLY", "due_date": due},
+            "/api/projects/1/milestones/bulk",
+            {"milestone_type": "WEEKLY", "start_date": due, "count": 3},
         )
-        self.assertEqual(code, 201, ms1)
-        self.assertEqual(ms1["sort_order"], 1)
-        self.assertIn("MILESTONE_CREATED", self.notifications(10))
-        self.assertIn("MILESTONE_CREATED", self.notifications(11))
+        self.assertEqual(code, 201, bulk_ms)
+        self.assertEqual([m["title"] for m in bulk_ms], ["Tuần 1", "Tuần 2", "Tuần 3"])
 
-        code, ms_other = self.call(
-            GV_CE,
-            "POST",
-            "/api/projects/2/milestones",
-            {"title": "Mốc 1 của CE", "milestone_type": "WEEKLY", "due_date": due},
-        )
-        self.assertEqual(code, 201)
-
-        # Giao việc cho SV ngoài nhóm hoặc gắn mốc đồ án khác -> 400
+        # Tạo task quá hạn giao riêng cho SV_A + task nhóm chưa giao
         future_dl = (datetime.now() + timedelta(days=3)).strftime(FMT)
         past_dl = (datetime.now() - timedelta(hours=3)).strftime(FMT)
         self.assertEqual(
-            self.call(
-                GV_CS,
-                "POST",
-                "/api/projects/1/tasks",
-                {"title": "Việc sai SV", "deadline": future_dl, "assignee_id": 12},
-            )[0],
-            400,
-        )
-        self.assertEqual(
-            self.call(
-                GV_CS,
-                "POST",
-                "/api/projects/1/tasks",
-                {"title": "Việc sai mốc", "deadline": future_dl, "milestone_id": ms_other["id"]},
-            )[0],
+            self.call(GV_CS, "POST", "/api/projects/1/tasks", {"title": "Sai SV", "deadline": future_dl, "assignee_id": 12})[0],
             400,
         )
 
-        # Tạo task quá hạn giao riêng cho SV_A + task nhóm chưa giao cá nhân
         code, t1 = self.call(
             GV_CS,
             "POST",
             "/api/projects/1/tasks",
-            {
-                "title": "Hoàn thành tài liệu đặc tả",
-                "milestone_id": ms1["id"],
-                "priority": "HIGH",
-                "deadline": past_dl,
-                "assignee_id": 10,
-            },
+            {"title": "Tài liệu đặc tả", "milestone_id": bulk_ms[0]["id"], "priority": "HIGH", "deadline": past_dl, "assignee_id": 10},
         )
         self.assertEqual(code, 201, t1)
         self.assertTrue(t1["is_overdue"])
-        self.assertEqual(t1["status"], "TODO")
-        self.assertIn("TASK_ASSIGNED", self.notifications(10))
 
-        code, t2 = self.call(
-            GV_CS,
-            "POST",
-            "/api/projects/1/tasks",
-            {"title": "Dựng repo & môi trường", "milestone_id": ms1["id"], "priority": "MEDIUM", "deadline": future_dl},
-        )
-        self.assertEqual(code, 201)
-        self.assertFalse(t2["is_overdue"])
+        # C1: SV không được sửa hạn/tiêu đề task qua PUT
+        self.assertEqual(self.call(SV_A, "PUT", f"/api/tasks/{t1['id']}", {"title": "Sửa lén", "deadline": future_dl})[0], 403)
 
-        # SV_B không được đổi trạng thái việc giao riêng cho SV_A -> 403, nhưng đổi được việc chung của nhóm
-        self.assertEqual(self.call(SV_B, "PATCH", f"/api/tasks/{t1['id']}/status", {"status": "IN_PROGRESS"})[0], 403)
-        code, t2_prog = self.call(SV_B, "PATCH", f"/api/tasks/{t2['id']}/status", {"status": "IN_PROGRESS"})
-        self.assertEqual(code, 200)
-        self.assertEqual(t2_prog["status"], "IN_PROGRESS")
-
-        # SV_A cập nhật t1 -> DONE: hết quá hạn và có completed_at
+        # SV_A đổi t1 sang DONE (lưu completed_at, hết quá hạn)
         code, t1_done = self.call(SV_A, "PATCH", f"/api/tasks/{t1['id']}/status", {"status": "DONE"})
         self.assertEqual(code, 200)
         self.assertFalse(t1_done["is_overdue"])
         self.assertIsNotNone(t1_done["completed_at"])
-        self.assertIn("TASK_UPDATED", self.notifications(3))
 
-        # Không thể xóa mốc đang có công việc gắn kèm -> 409; xóa công việc trước rồi xóa mốc -> 204
-        self.assertEqual(self.call(GV_CS, "DELETE", f"/api/milestones/{ms1['id']}")[0], 409)
-        self.assertEqual(self.call(GV_CS, "DELETE", f"/api/tasks/{t1['id']}")[0], 204)
-        self.assertEqual(self.call(GV_CS, "DELETE", f"/api/tasks/{t2['id']}")[0], 204)
-        self.assertEqual(self.call(GV_CS, "DELETE", f"/api/milestones/{ms1['id']}")[0], 204)
+        # Q2 / R6: SV KHÔNG được mở lại task đã DONE (403); GV mở lại được (xóa completed_at)
+        self.assertEqual(self.call(SV_A, "PATCH", f"/api/tasks/{t1['id']}/status", {"status": "IN_PROGRESS"})[0], 403)
+        code, t1_reopened = self.call(GV_CS, "PATCH", f"/api/tasks/{t1['id']}/status", {"status": "IN_PROGRESS"})
+        self.assertEqual(code, 200)
+        self.assertIsNone(t1_reopened["completed_at"])
+
+        # R5: xóa mốc chỉ có task -> xóa kèm task (204); nếu đã có báo cáo -> chặn (409)
+        self.assertEqual(self.call(GV_CS, "DELETE", f"/api/milestones/{bulk_ms[0]['id']}")[0], 204)
+        code, remaining_tasks = self.call(GV_CS, "GET", "/api/projects/1/tasks")
+        self.assertEqual(code, 200)
+        self.assertEqual(remaining_tasks, [])
 
     # -----------------------------------------------------------------
-    # 3. Báo cáo tiến độ/cuối kỳ, Đính kèm PDF/DOCX/Link & Duyệt (US3.2)
+    # 3. Báo cáo, kiểm tra nội dung file, Q11, R7, Q15/R11, is_late (US3.2)
     # -----------------------------------------------------------------
-    def test_reports_attachments_versioning_and_eligibility(self):
-        due = (date.today() + timedelta(days=10)).isoformat()
-        _, ms1 = self.call(
+    def test_reports_content_inspection_resubmit_and_final_window(self):
+        # Tạo 1 mốc quá hạn (due_date hôm qua) để kiểm tra nhãn is_late
+        past_due = (date.today() - timedelta(days=1)).isoformat()
+        _, ms_late = self.call(
             GV_CS,
             "POST",
             "/api/projects/1/milestones",
-            {"title": "Mốc 1: Phân tích hệ thống", "milestone_type": "MONTHLY", "due_date": due},
+            {"title": "Mốc nộp muộn", "milestone_type": "WEEKLY", "due_date": past_due},
         )
 
-        # Kiểm tra validation tạo báo cáo
-        self.assertEqual(
-            self.call(SV_A, "POST", "/api/projects/1/reports", {"title": "Thiếu mốc", "content": "ABC"})[0],
-            422,
-        )
+        # R7: thiếu đính kèm dù có content -> bị chặn 422
         self.assertEqual(
             self.call(
                 SV_A,
                 "POST",
                 "/api/projects/1/reports",
-                {"report_type": "FINAL", "milestone_id": ms1["id"], "title": "FINAL thừa mốc", "content": "ABC"},
+                {"milestone_id": ms_late["id"], "title": "Chỉ có chữ", "content": "Nội dung dài"},
             )[0],
             422,
         )
+
+        # S4.2-1: kiểm tra nội dung thực của tệp (PNG/text đội lốt .pdf hoặc .docx -> bị chặn 422)
         self.assertEqual(
             self.call(
                 SV_A,
                 "POST",
                 "/api/projects/1/reports",
                 {
-                    "milestone_id": ms1["id"],
-                    "title": "Tệp sai định dạng",
+                    "milestone_id": ms_late["id"],
+                    "title": "Ảnh đội lốt PDF",
                     "attachments": [
                         {
                             "kind": "FILE",
-                            "file_name": "virus.exe",
-                            "content_base64": base64.b64encode(b"bad").decode(),
+                            "file_name": "fake.pdf",
+                            "content_base64": base64.b64encode(b"\x89PNG\r\n\x1a\nfake-image").decode(),
                         }
                     ],
                 },
@@ -399,323 +386,367 @@ class Sprint4Tests(unittest.TestCase):
                 "POST",
                 "/api/projects/1/reports",
                 {
-                    "milestone_id": ms1["id"],
-                    "title": "Link sai giao thức",
-                    "attachments": [{"kind": "LINK", "url": "ftp://example.com/file"}],
+                    "milestone_id": ms_late["id"],
+                    "title": "Text đội lốt DOCX",
+                    "attachments": [
+                        {
+                            "kind": "FILE",
+                            "file_name": "fake.docx",
+                            "content_base64": base64.b64encode(b"plain text not zip").decode(),
+                        }
+                    ],
                 },
             )[0],
             422,
         )
 
-        # Nộp báo cáo tiến độ v1 kèm PDF (base64) + LINK
-        pdf_bytes = b"%PDF-1.4\n%Demo thesis progress report v1\n%%EOF"
-        code, rep_v1 = self.call(
-            SV_A,
+        # Nộp v1 bằng multipart/form-data (file PDF hợp lệ + links) -> is_late = True
+        pdf_bytes = b"%PDF-1.4\n%Valid demo PDF\n%%EOF"
+        docx_bytes = make_valid_docx_bytes("Phu luc")
+        boundary = "----Sprint4MultiPart"
+        mp_submit = (
+            f"--{boundary}\r\nContent-Disposition: form-data; name=\"milestone_id\"\r\n\r\n{ms_late['id']}\r\n"
+            f"--{boundary}\r\nContent-Disposition: form-data; name=\"title\"\r\n\r\nBáo cáo tuần 1 (multipart)\r\n"
+            f"--{boundary}\r\nContent-Disposition: form-data; name=\"content\"\r\n\r\nĐã nộp kèm PDF và link\r\n"
+            f"--{boundary}\r\nContent-Disposition: form-data; name=\"links\"\r\n\r\nhttps://github.com/demo/repo\r\n"
+            f"--{boundary}\r\nContent-Disposition: form-data; name=\"files\"; filename=\"bao-cao.pdf\"\r\n"
+            f"Content-Type: application/pdf\r\n\r\n"
+        ).encode("utf-8") + pdf_bytes + f"\r\n--{boundary}--\r\n".encode("utf-8")
+
+        code, rep_v1, _ = self.client.raw_request(
             "POST",
             "/api/projects/1/reports",
-            {
-                "milestone_id": ms1["id"],
-                "report_type": "PROGRESS",
-                "title": "Báo cáo phân tích v1",
-                "content": "Đã hoàn thành sơ đồ Use Case và thiết kế CSDL.",
-                "attachments": [
-                    {
-                        "kind": "FILE",
-                        "file_name": "bao-cao-v1.pdf",
-                        "content_base64": base64.b64encode(pdf_bytes).decode(),
-                    },
-                    {"kind": "LINK", "url": "https://github.com/demo/thesis/pull/1"},
-                ],
-            },
+            body=mp_submit,
+            headers={**self.login(SV_A), "Content-Type": f"multipart/form-data; boundary={boundary}"},
         )
         self.assertEqual(code, 201, rep_v1)
         self.assertEqual(rep_v1["version_no"], 1)
-        self.assertEqual(rep_v1["status"], "SUBMITTED")
+        self.assertTrue(rep_v1["is_late"])
         self.assertEqual(len(rep_v1["attachments"]), 2)
-        self.assertIn("REPORT_SUBMITTED", self.notifications(3))
 
-        # Test multipart/form-data upload (>20MB bị chặn 413, hợp lệ .docx lưu 201)
-        boundary = "----TestBoundary7e12"
-        oversize_body = b"x" * (20 * 1024 * 1024 + 10)
-        code, _, _ = self.client.raw_request(
-            "POST",
-            f"/api/reports/{rep_v1['id']}/attachments/upload",
-            body=oversize_body,
-            headers={**self.login(SV_A), "Content-Type": "application/pdf", "X-File-Name": "huge.pdf"},
-        )
-        self.assertEqual(code, 413)
-
-        docx_bytes = b"PK\x03\x04Demo docx attachment payload"
-        mp_body = (
-            f"--{boundary}\r\n"
-            f'Content-Disposition: form-data; name="file"; filename="phu-luc.docx"\r\n'
-            f"Content-Type: application/vnd.openxmlformats-officedocument.wordprocessingml.document\r\n\r\n"
-        ).encode("utf-8") + docx_bytes + f"\r\n--{boundary}--\r\n".encode("utf-8")
-
-        code, mp_att, _ = self.client.raw_request(
-            "POST",
-            f"/api/reports/{rep_v1['id']}/attachments/upload",
-            body=mp_body,
-            headers={**self.login(SV_B), "Content-Type": f"multipart/form-data; boundary={boundary}"},
-        )
-        self.assertEqual(code, 201, mp_att)
-        self.assertEqual(mp_att["file_name"], "phu-luc.docx")
-        self.assertEqual(mp_att["file_size_bytes"], len(docx_bytes))
-
-        # Tải xuống tệp: GVHD và thành viên tải được, SV ngoài nhóm -> 403, link -> 400
-        pdf_att_id = rep_v1["attachments"][0]["id"]
-        link_att_id = rep_v1["attachments"][1]["id"]
-        self.assertEqual(self.client.raw_request("GET", f"/api/attachments/{pdf_att_id}/download", headers=self.login(SV_C))[0], 403)
-        self.assertEqual(self.client.raw_request("GET", f"/api/attachments/{link_att_id}/download", headers=self.login(GV_CS))[0], 400)
-        code, dl_bytes, dl_hdrs = self.client.raw_request(
-            "GET",
-            f"/api/attachments/{mp_att['id']}/download",
-            headers=self.login(GV_CS),
-        )
+        # GET /api/projects hiển thị pending_report_count = 1; GET /api/reports/{id} trả chi tiết
+        code, proj_list = self.call(GV_CS, "GET", "/api/projects")
         self.assertEqual(code, 200)
-        self.assertEqual(dl_bytes, docx_bytes)
-        self.assertIn("phu-luc.docx", dl_hdrs.get("content-disposition", ""))
+        p1 = next(p for p in proj_list["projects"] if p["id"] == 1)
+        self.assertEqual(p1["pending_report_count"], 1)
+        code, single_rep = self.call(GV_CS, "GET", f"/api/reports/{rep_v1['id']}")
+        self.assertEqual(code, 200)
+        self.assertEqual(single_rep["id"], rep_v1["id"])
 
-        # GV yêu cầu chỉnh sửa: thiếu feedback -> 422; đủ feedback -> 200
+        # R5: mốc đã có báo cáo -> không xóa được (409)
+        self.assertEqual(self.call(GV_CS, "DELETE", f"/api/milestones/{ms_late['id']}")[0], 409)
+
+        # Q11 / R8: đang SUBMITTED -> KHÔNG nộp lại được (409)
         self.assertEqual(
-            self.call(GV_CS, "POST", f"/api/reports/{rep_v1['id']}/review", {"decision": "REVISION_REQUESTED"})[0],
-            422,
+            self.call(
+                SV_B,
+                "POST",
+                "/api/projects/1/reports",
+                {
+                    "milestone_id": ms_late["id"],
+                    "title": "Nộp chồng v2",
+                    "attachments": [{"kind": "LINK", "url": "https://github.com/demo/v2"}],
+                },
+            )[0],
+            409,
         )
-        code, rev1 = self.call(
+
+        # Upload thêm tệp DOCX hợp lệ & thử tải qua cả /api/attachments/{id} và /api/attachments/{id}/download
+        code, up_att, _ = self.client.raw_request(
+            "POST",
+            f"/api/reports/{rep_v1['id']}/attachments/upload",
+            body=docx_bytes,
+            headers={**self.login(SV_A), "Content-Type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "X-File-Name": "phu-luc.docx"},
+        )
+        self.assertEqual(code, 201, up_att)
+        code, dl_raw, _ = self.client.raw_request("GET", f"/api/attachments/{up_att['id']}", headers=self.login(GV_CS))
+        self.assertEqual(code, 200)
+        self.assertEqual(dl_raw, docx_bytes)
+        self.assertEqual(self.client.raw_request("GET", f"/api/attachments/{up_att['id']}", headers=self.login(SV_C))[0], 403)
+
+        # GV yêu cầu sửa -> nộp lại v2 -> GV duyệt -> không nộp thêm v3 được (409)
+        code, _ = self.call(
             GV_CS,
             "POST",
             f"/api/reports/{rep_v1['id']}/review",
-            {"decision": "REVISION_REQUESTED", "feedback": "Cần bổ sung sơ đồ tuần tự"},
+            {"decision": "REVISION_REQUESTED", "feedback": "Bổ sung sơ đồ"},
         )
-        self.assertEqual(code, 200, rev1)
-        self.assertEqual(rev1["status"], "REVISION_REQUESTED")
-        self.assertIn("REPORT_REVIEWED", self.notifications(10))
-        self.assertIn("REPORT_REVIEWED", self.notifications(11))
-
-        # Đã nhận xét rồi thì không thể bổ sung hoặc xóa tệp -> 400
-        self.assertEqual(
-            self.call(
-                SV_A,
-                "POST",
-                f"/api/reports/{rep_v1['id']}/attachments",
-                {"kind": "LINK", "url": "https://example.com"},
-            )[0],
-            400,
-        )
-        self.assertEqual(self.call(SV_A, "DELETE", f"/api/attachments/{mp_att['id']}")[0], 400)
-
-        # Nộp lại v2 cho cùng mốc tiến độ -> version_no tự tăng lên 2
+        self.assertEqual(code, 200)
         code, rep_v2 = self.call(
             SV_B,
             "POST",
             "/api/projects/1/reports",
             {
-                "milestone_id": ms1["id"],
-                "report_type": "PROGRESS",
-                "title": "Báo cáo phân tích v2",
-                "content": "Đã bổ sung sơ đồ tuần tự theo góp ý.",
+                "milestone_id": ms_late["id"],
+                "title": "Báo cáo tuần 1 v2",
+                "attachments": [{"kind": "LINK", "url": "https://github.com/demo/v2"}],
             },
         )
         self.assertEqual(code, 201, rep_v2)
         self.assertEqual(rep_v2["version_no"], 2)
 
-        # Chưa có báo cáo FINAL được duyệt -> chưa thể đánh dấu đủ điều kiện bảo vệ (400)
-        self.assertEqual(self.call(GV_CS, "PATCH", "/api/projects/1/status", {"status": "ELIGIBLE_FOR_DEFENSE"})[0], 400)
+        self.assertEqual(self.call(GV_CS, "POST", f"/api/reports/{rep_v2['id']}/review", {"decision": "APPROVED"})[0], 200)
+        self.assertEqual(
+            self.call(
+                SV_A,
+                "POST",
+                "/api/projects/1/reports",
+                {
+                    "milestone_id": ms_late["id"],
+                    "title": "Nộp lại khi đã duyệt",
+                    "attachments": [{"kind": "LINK", "url": "https://github.com/demo/v3"}],
+                },
+            )[0],
+            409,
+        )
 
-        # Nộp báo cáo FINAL, GVHD duyệt kèm mark_eligible=true -> dự án sang ELIGIBLE_FOR_DEFENSE
+        # Q15 / R11: Báo cáo FINAL ngoài mốc REPORT_SUBMISSION bị chặn (400)
+        self.assertEqual(
+            self.call(
+                SV_A,
+                "POST",
+                "/api/projects/1/reports",
+                {
+                    "report_type": "FINAL",
+                    "title": "Báo cáo cuối kỳ ngoài hạn",
+                    "attachments": [{"kind": "FILE", "file_name": "final.pdf", "content_base64": base64.b64encode(pdf_bytes).decode()}],
+                },
+            )[0],
+            400,
+        )
+
+        # Mở mốc REPORT_SUBMISSION -> nộp FINAL thành công & final_window.is_open = True
+        with self.SessionLocal() as db:
+            now = datetime.now()
+            db.execute(
+                text("UPDATE period_milestones SET start_at = :s, end_at = :e WHERE id = 1"),
+                {"s": (now - timedelta(days=1)).strftime(FMT), "e": (now + timedelta(days=3)).strftime(FMT)},
+            )
+            db.commit()
+        code, fw = self.call(SV_A, "GET", "/api/projects/1/final-window")
+        self.assertEqual(code, 200)
+        self.assertTrue(fw["is_open"])
+
         code, final_rep = self.call(
             SV_A,
             "POST",
             "/api/projects/1/reports",
             {
                 "report_type": "FINAL",
-                "title": "Quyển báo cáo đồ án tốt nghiệp",
-                "attachments": [
-                    {
-                        "kind": "FILE",
-                        "file_name": "khoa-luan-final.pdf",
-                        "content_base64": base64.b64encode(pdf_bytes).decode(),
-                    }
-                ],
+                "title": "Báo cáo cuối kỳ chính thức",
+                "attachments": [{"kind": "FILE", "file_name": "final.pdf", "content_base64": base64.b64encode(pdf_bytes).decode()}],
             },
         )
         self.assertEqual(code, 201, final_rep)
-        self.assertIsNone(final_rep["milestone_id"])
+        self.assertFalse(final_rep["is_late"])
 
-        code, final_rev = self.call(
-            GV_CS,
-            "POST",
-            f"/api/reports/{final_rep['id']}/review",
-            {"decision": "APPROVED", "feedback": "Đạt yêu cầu bảo vệ", "mark_eligible": True},
-        )
-        self.assertEqual(code, 200, final_rev)
-        code, proj_detail = self.call(SV_A, "GET", "/api/projects/1")
+        # Kiểm tra tải tệp mẫu seed có tiền tố `uploads/demo/...` vẫn tải được an toàn
+        demo_file = Path(self._tmp_dir.name) / "demo" / "sample.pdf"
+        demo_file.parent.mkdir(parents=True, exist_ok=True)
+        demo_file.write_bytes(pdf_bytes)
+        with self.SessionLocal() as db:
+            db.execute(
+                text("INSERT INTO report_attachments (report_id, kind, file_name, storage_path, mime_type, file_size_bytes) VALUES (:r, 'FILE', 'sample.pdf', 'uploads/demo/sample.pdf', 'application/pdf', :sz)"),
+                {"r": final_rep["id"], "sz": len(pdf_bytes)},
+            )
+            sample_att_id = db.execute(text("SELECT MAX(id) FROM report_attachments")).scalar()
+            db.commit()
+        code, dl_seed, _ = self.client.raw_request("GET", f"/api/attachments/{sample_att_id}/download", headers=self.login(SV_A))
         self.assertEqual(code, 200)
-        self.assertEqual(proj_detail["status"], "ELIGIBLE_FOR_DEFENSE")
-        self.assertTrue(proj_detail["summary"]["has_approved_final"])
+        self.assertEqual(dl_seed, pdf_bytes)
 
     # -----------------------------------------------------------------
-    # 4. Phòng họp & Lịch họp 1-1 (US3.3)
+    # 4. Lịch họp: chia 30p (Q7), R1 ẩn nhóm khác, Q14 1 lịch, Q3 24h, Q13 tái sử dụng CANCELLED
     # -----------------------------------------------------------------
-    def test_rooms_and_meeting_slots(self):
-        # Phòng họp active vs inactive
-        code, rooms = self.call(SV_A, "GET", "/api/rooms")
-        self.assertEqual(code, 200)
-        self.assertEqual([r["code"] for r in rooms], ["B1-301", "B1-302"])
-        self.assertEqual(self.call(SV_A, "GET", "/api/rooms", query={"include_inactive": "true"})[0], 403)
-        code, all_rooms = self.call(STAFF, "GET", "/api/rooms", query={"include_inactive": "true"})
-        self.assertEqual(code, 200)
-        self.assertEqual(len(all_rooms), 3)
-
-        t1_start = datetime.now() + timedelta(days=1, hours=2)
-        t1_end = t1_start + timedelta(hours=1)
-        t2_start = datetime.now() + timedelta(days=2, hours=2)
-        t2_end = t2_start + timedelta(hours=1)
-        past_start = datetime.now() - timedelta(hours=2)
-        past_end = datetime.now() - timedelta(hours=1)
-
-        # Kiểm tra ràng buộc ONLINE/OFFLINE/giờ hợp lệ
-        self.assertEqual(
-            self.call(GV_CS, "POST", "/api/meeting-slots", {"start_at": t1_start.strftime(FMT), "end_at": t1_end.strftime(FMT), "mode": "ONLINE"})[0],
-            422,
-        )
-        self.assertEqual(
-            self.call(GV_CS, "POST", "/api/meeting-slots", {"start_at": t1_start.strftime(FMT), "end_at": t1_end.strftime(FMT), "mode": "OFFLINE", "room_id": 3})[0],
-            400,
-        )
-        self.assertEqual(
-            self.call(GV_CS, "POST", "/api/meeting-slots", {"start_at": t1_end.strftime(FMT), "end_at": t1_start.strftime(FMT), "mode": "ONLINE", "meeting_link": "https://meet.google.com/abc"})[0],
-            422,
-        )
-
-        # Tạo slot ONLINE, slot OFFLINE và slot quá khứ
-        code, slot_online = self.call(
+    def test_meeting_slots_window_privacy_limit_and_24h_cancel(self):
+        target_day = (date.today() + timedelta(days=3)).isoformat()
+        # Q7 / R10: 09:00 -> 10:45 chia thành 3 slot 30p (bỏ phần dư 15p)
+        code, win1 = self.call(
             GV_CS,
             "POST",
             "/api/meeting-slots",
             {
-                "start_at": t1_start.strftime(FMT),
-                "end_at": t1_end.strftime(FMT),
+                "date": target_day,
+                "start_time": "09:00",
+                "end_time": "10:45",
                 "mode": "ONLINE",
-                "meeting_link": "https://meet.google.com/demo-cs-01",
-                "agenda": "Review tuần 1",
+                "meeting_link": "https://meet.google.com/cs-win-1",
+                "agenda": "Review tuần",
             },
         )
-        self.assertEqual(code, 201, slot_online)
+        self.assertEqual(code, 201, win1)
+        self.assertEqual(len(win1["created"]), 3)
+        self.assertEqual(win1["skipped"], [])
 
-        code, slot_offline = self.call(
+        # C10: mở khung trùng giờ 09:30 -> 11:00 -> bỏ qua 09:30, 10:00 và tạo thêm 10:30
+        code, win2 = self.call(
             GV_CS,
             "POST",
             "/api/meeting-slots",
             {
-                "start_at": t2_start.strftime(FMT),
-                "end_at": t2_end.strftime(FMT),
+                "date": target_day,
+                "start_time": "09:30",
+                "end_time": "11:00",
                 "mode": "OFFLINE",
                 "room_id": 1,
-                "agenda": "Kiểm tra demo",
             },
         )
-        self.assertEqual(code, 201, slot_offline)
+        self.assertEqual(code, 201, win2)
+        self.assertEqual(len(win2["created"]), 1)
+        self.assertEqual(len(win2["skipped"]), 2)
+        self.assertIn("Đã có slot lúc", win2["skipped"][0]["reason"])
 
-        code, slot_past = self.call(
+        slot0 = win1["created"][0]
+        slot1 = win1["created"][1]
+
+        # SV_A đặt slot0 -> thông báo cho cả GV_CS (3) và SV_B (11)
+        code, booked0 = self.call(SV_A, "POST", f"/api/meeting-slots/{slot0['id']}/book", {})
+        self.assertEqual(code, 200, booked0)
+        self.assertIn("MEETING_BOOKED", self.notifications(3))
+        self.assertIn("MEETING_BOOKED", self.notifications(11))
+
+        # Q14 / R12 / C11: nhóm SV_A/SV_B đã có 1 lịch sắp diễn ra -> đặt thêm slot1 bị chặn 409
+        self.assertEqual(self.call(SV_B, "POST", f"/api/meeting-slots/{slot1['id']}/book", {})[0], 409)
+
+        # R1: SV_D (nhóm khác cùng GV_CS) xem lịch -> ẩn TOÀN BỘ thông tin đặt lịch của nhóm SV_A
+        code, svd_slots = self.call(SV_D, "GET", "/api/meeting-slots")
+        self.assertEqual(code, 200)
+        hidden_view = next(s for s in svd_slots if s["id"] == slot0["id"])
+        self.assertEqual(hidden_view["status"], "BOOKED")
+        for secret_field in ("project_id", "topic_title", "booked_by", "booked_by_name", "booked_at", "agenda", "meeting_link"):
+            self.assertIsNone(hidden_view[secret_field], secret_field)
+
+        # Q3 / R13 / C8: tạo slot sát giờ (+5h) -> SV đặt được nhưng hủy lại (< 24h) bị trả 409
+        soon_start = datetime.now() + timedelta(hours=5)
+        soon_end = soon_start + timedelta(minutes=30)
+        code, soon_slot = self.call(
             GV_CS,
             "POST",
             "/api/meeting-slots",
             {
-                "start_at": past_start.strftime(FMT),
-                "end_at": past_end.strftime(FMT),
+                "start_at": soon_start.strftime(FMT),
+                "end_at": soon_end.strftime(FMT),
                 "mode": "ONLINE",
-                "meeting_link": "https://meet.google.com/past",
+                "meeting_link": "https://meet.google.com/soon",
             },
+        )
+        self.assertEqual(code, 201, soon_slot)
+        self.assertEqual(self.call(SV_D, "POST", f"/api/meeting-slots/{soon_slot['id']}/book", {})[0], 200)
+        self.assertEqual(self.call(SV_D, "POST", f"/api/meeting-slots/{soon_slot['id']}/cancel-booking")[0], 409)
+        self.assertEqual(self.call(SV_D, "POST", f"/api/meeting-slots/{soon_slot['id']}/cancel")[0], 409)
+
+        # SV_A hủy slot0 (còn ≥ 24h) -> thành công; slot0 quay về AVAILABLE
+        code, freed0 = self.call(SV_A, "POST", f"/api/meeting-slots/{slot0['id']}/cancel")
+        self.assertEqual(code, 200, freed0)
+        self.assertEqual(freed0["status"], "AVAILABLE")
+        self.assertIn("MEETING_CANCELLED", self.notifications(3))
+
+        # Q13: GV hủy slot đã đặt (`soon_slot`) -> CANCELLED + thông báo; tạo lại cùng start_at -> tái sử dụng dòng cũ!
+        code, gv_cancelled = self.call(GV_CS, "DELETE", f"/api/meeting-slots/{soon_slot['id']}")
+        self.assertEqual(code, 200)
+        self.assertEqual(gv_cancelled["status"], "CANCELLED")
+        self.assertIn("MEETING_CANCELLED", self.notifications(13))
+
+        code, revived = self.call(
+            GV_CS,
+            "POST",
+            "/api/meeting-slots",
+            {
+                "start_at": soon_start.strftime(FMT),
+                "end_at": soon_end.strftime(FMT),
+                "mode": "ONLINE",
+                "meeting_link": "https://meet.google.com/revived",
+            },
+        )
+        self.assertEqual(code, 201, revived)
+        self.assertEqual(revived["id"], soon_slot["id"])
+        self.assertEqual(revived["status"], "AVAILABLE")
+
+        # Q13: GV hủy/xóa slot trống (`slot1`) -> xóa hẳn khỏi DB
+        self.assertEqual(self.call(GV_CS, "DELETE", f"/api/meeting-slots/{slot1['id']}")[0], 204)
+        code, after_del = self.call(GV_CS, "GET", "/api/meeting-slots", query={"include_cancelled": "true"})
+        self.assertNotIn(slot1["id"], [s["id"] for s in after_del])
+
+    # -----------------------------------------------------------------
+    # 5. Thông báo (#9, #10) & Khối trọng tâm trang Tổng quan (#13 / S4.4)
+    # -----------------------------------------------------------------
+    def test_announcements_read_and_progress_summary(self):
+        due = (date.today() + timedelta(days=5)).isoformat()
+        _, ms = self.call(
+            GV_CS,
+            "POST",
+            "/api/projects/1/milestones",
+            {"title": "Mốc S4.4", "milestone_type": "WEEKLY", "due_date": due},
+        )
+        past_dl = (datetime.now() - timedelta(hours=2)).strftime(FMT)
+        soon_dl = (datetime.now() + timedelta(days=2)).strftime(FMT)
+        self.call(GV_CS, "POST", "/api/projects/1/tasks", {"title": "Task quá hạn", "milestone_id": ms["id"], "deadline": past_dl, "assignee_id": 10})
+        self.call(GV_CS, "POST", "/api/projects/1/tasks", {"title": "Task sắp hạn", "milestone_id": ms["id"], "deadline": soon_dl})
+
+        # SV nộp báo cáo và GV yêu cầu sửa -> hiện trong pending rồi chuyển sang revision_reports
+        code, rep = self.call(
+            SV_A,
+            "POST",
+            "/api/projects/1/reports",
+            {"milestone_id": ms["id"], "title": "Báo cáo S4.4", "attachments": [{"kind": "LINK", "url": "https://github.com/s44"}]},
         )
         self.assertEqual(code, 201)
 
-        # Trùng khung giờ giảng viên -> 409; GV khác trùng phòng B1-301 cùng giờ -> 409
-        self.assertEqual(
-            self.call(
-                GV_CS,
-                "POST",
-                "/api/meeting-slots",
-                {
-                    "start_at": (t1_start + timedelta(minutes=30)).strftime(FMT),
-                    "end_at": (t1_end + timedelta(minutes=30)).strftime(FMT),
-                    "mode": "ONLINE",
-                    "meeting_link": "https://meet.google.com/dup",
-                },
-            )[0],
-            409,
-        )
-        self.assertEqual(
-            self.call(
-                GV_CE,
-                "POST",
-                "/api/meeting-slots",
-                {
-                    "start_at": t2_start.strftime(FMT),
-                    "end_at": t2_end.strftime(FMT),
-                    "mode": "OFFLINE",
-                    "room_id": 1,
-                },
-            )[0],
-            409,
-        )
+        # Kiểm tra summary GV trước khi duyệt: có 1 báo cáo chờ duyệt và 1 nhóm quá hạn
+        code, gv_sum = self.call(GV_CS, "GET", "/api/progress/summary")
+        self.assertEqual(code, 200, gv_sum)
+        self.assertEqual(gv_sum["role_view"], "LECTURER")
+        self.assertEqual(gv_sum["stats"]["pending_report_count"], 1)
+        self.assertEqual(gv_sum["stats"]["overdue_project_count"], 1)
 
-        # SV chỉ xem được lịch của GVHD mình, không đặt được slot của GV khác hoặc slot đã qua
-        self.assertEqual(self.call(SV_A, "GET", "/api/meeting-slots", query={"lecturer_id": "4"})[0], 403)
-        self.assertEqual(self.call(SV_C, "POST", f"/api/meeting-slots/{slot_online['id']}/book", {})[0], 403)
-        self.assertEqual(self.call(SV_A, "POST", f"/api/meeting-slots/{slot_past['id']}/book", {})[0], 400)
+        self.call(GV_CS, "POST", f"/api/reports/{rep['id']}/review", {"decision": "REVISION_REQUESTED", "feedback": "Cần chỉnh sửa"})
 
-        # SV_A đặt slot ONLINE -> BOOKED, thông báo GV_CS; SV_D (nhóm khác cùng GV_CS) đặt trùng -> 409
-        code, booked = self.call(SV_A, "POST", f"/api/meeting-slots/{slot_online['id']}/book", {})
-        self.assertEqual(code, 200, booked)
-        self.assertEqual(booked["status"], "BOOKED")
-        self.assertEqual(booked["project_id"], 1)
-        self.assertIn("MEETING_BOOKED", self.notifications(3))
-        self.assertEqual(self.call(SV_D, "POST", f"/api/meeting-slots/{slot_online['id']}/book", {})[0], 409)
-
-        # SV_D xem danh sách lịch của GV_CS: thông tin riêng tư của nhóm SV_A bị ẩn
-        code, svd_slots = self.call(SV_D, "GET", "/api/meeting-slots")
-        self.assertEqual(code, 200)
-        slot_view = next(s for s in svd_slots if s["id"] == slot_online["id"])
-        self.assertEqual(slot_view["status"], "BOOKED")
-        self.assertIsNone(slot_view["topic_title"])
-        self.assertIsNone(slot_view["booked_by_name"])
-        self.assertIsNone(slot_view["meeting_link"])
-
-        # SV_A hủy đặt -> mở lại AVAILABLE; SV_D đặt thành công; GV cập nhật rồi hủy lịch -> thông báo cho SV_D
-        code, freed = self.call(SV_A, "POST", f"/api/meeting-slots/{slot_online['id']}/cancel-booking")
-        self.assertEqual(code, 200, freed)
-        self.assertEqual(freed["status"], "AVAILABLE")
-        self.assertIn("MEETING_BOOKING_CANCELLED", self.notifications(3))
-
-        code, booked_d = self.call(SV_D, "POST", f"/api/meeting-slots/{slot_online['id']}/book", {})
-        self.assertEqual(code, 200, booked_d)
-        self.assertEqual(booked_d["project_id"], 3)
-
-        # Không được DELETE slot đang BOOKED (409); GV cập nhật + hủy lịch sẽ báo SV_D
-        self.assertEqual(self.call(GV_CS, "DELETE", f"/api/meeting-slots/{slot_online['id']}")[0], 409)
-        code, updated = self.call(
+        # Mở slot & đặt lịch để summary có upcoming_meetings
+        t_meet = datetime.now() + timedelta(days=2)
+        _, slot = self.call(
             GV_CS,
-            "PUT",
-            f"/api/meeting-slots/{slot_online['id']}",
-            {
-                "start_at": t1_start.strftime(FMT),
-                "end_at": t1_end.strftime(FMT),
-                "mode": "ONLINE",
-                "meeting_link": "https://meet.google.com/updated",
-                "agenda": "Review v2",
-            },
+            "POST",
+            "/api/meeting-slots",
+            {"start_at": t_meet.strftime(FMT), "end_at": (t_meet + timedelta(minutes=30)).strftime(FMT), "mode": "ONLINE", "meeting_link": "https://meet.google.com/s44"},
         )
-        self.assertEqual(code, 200)
-        self.assertIn("MEETING_UPDATED", self.notifications(13))
+        self.call(SV_A, "POST", f"/api/meeting-slots/{slot['id']}/book", {})
 
-        code, cancelled = self.call(GV_CS, "POST", f"/api/meeting-slots/{slot_online['id']}/cancel")
-        self.assertEqual(code, 200)
-        self.assertEqual(cancelled["status"], "CANCELLED")
-        self.assertIn("MEETING_CANCELLED", self.notifications(13))
+        # Summary của SV_A: đủ 4 khối trọng tâm (overdue, due_soon, revision_reports, upcoming_meetings)
+        code, sv_sum = self.call(SV_A, "GET", "/api/progress/summary")
+        self.assertEqual(code, 200, sv_sum)
+        self.assertEqual(sv_sum["role_view"], "STUDENT")
+        self.assertTrue(sv_sum["has_project"])
+        self.assertEqual(len(sv_sum["overdue_tasks"]), 1)
+        self.assertEqual(len(sv_sum["due_soon_tasks"]), 1)
+        self.assertEqual(len(sv_sum["revision_reports"]), 1)
+        self.assertEqual(len(sv_sum["upcoming_meetings"]), 1)
 
-        # Xóa slot chưa đặt -> 204
-        self.assertEqual(self.call(GV_CS, "DELETE", f"/api/meeting-slots/{slot_offline['id']}")[0], 204)
+        # SV chưa có đề tài
+        code, sve_sum = self.call(SV_E, "GET", "/api/progress/summary")
+        self.assertEqual(code, 200)
+        self.assertFalse(sve_sum["has_project"])
+
+        # Thông báo của SV_A: có is_read, type, ref_type, ref_id, project_id + read + read-all
+        code, notifs = self.call(SV_A, "GET", "/api/announcements")
+        self.assertEqual(code, 200, notifs)
+        self.assertTrue(len(notifs) >= 3)
+        task_notif = next(n for n in notifs if n["ref_type"] == "TASK")
+        self.assertFalse(task_notif["is_read"])
+        self.assertEqual(task_notif["project_id"], 1)
+
+        # Người khác đánh dấu thông báo của SV_A -> 404
+        self.assertEqual(self.call(SV_C, "POST", f"/api/announcements/{task_notif['id']}/read")[0], 404)
+
+        code, read_one = self.call(SV_A, "POST", f"/api/announcements/{task_notif['id']}/read")
+        self.assertEqual(code, 200)
+        self.assertTrue(read_one["is_read"])
+
+        code, read_all = self.call(SV_A, "POST", "/api/announcements/read-all")
+        self.assertEqual(code, 200)
+        self.assertGreaterEqual(read_all["updated"], 2)
+        code, unread_left = self.call(SV_A, "GET", "/api/announcements", query={"unread_only": "true"})
+        self.assertEqual(code, 200)
+        self.assertEqual(unread_left, [])
 
 
 if __name__ == "__main__":

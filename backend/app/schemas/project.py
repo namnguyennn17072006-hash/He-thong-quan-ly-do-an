@@ -1,9 +1,11 @@
 import base64
 import binascii
 from datetime import date, datetime, timedelta, timezone
+import io
 from pathlib import Path
 import re
 from typing import Literal
+import zipfile
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
@@ -38,6 +40,47 @@ def to_naive_vn_dt(value: datetime) -> datetime:
     return value
 
 
+def validate_attachment_file_bytes(file_name: str | None, declared_mime: str | None, data: bytes) -> tuple[str, str]:
+    """
+    Kiểm tra tên tệp, dung lượng (≤ 20 MB), MIME type và nội dung thực của tệp (PDF / DOCX) — S4.2-1.
+    """
+    raw_name = (file_name or "").strip()
+    if not raw_name or "/" in raw_name or "\\" in raw_name or len(raw_name) > 255:
+        raise ValueError("Tên tệp đính kèm không hợp lệ")
+    safe_name = Path(raw_name).name
+    if not safe_name or safe_name in {".", ".."}:
+        raise ValueError("Tên tệp đính kèm không hợp lệ")
+
+    ext = Path(safe_name).suffix.lower()
+    expected_mime = ALLOWED_ATTACHMENT_MIMES.get(ext)
+    if not expected_mime:
+        raise ValueError("Chỉ chấp nhận tệp định dạng PDF (.pdf) hoặc DOCX (.docx)")
+
+    if declared_mime:
+        cleaned_mime = declared_mime.split(";", 1)[0].strip().lower()
+        if cleaned_mime and cleaned_mime not in {expected_mime, "application/octet-stream"}:
+            raise ValueError(f"MIME type của tệp {ext} phải là {expected_mime}")
+
+    if not data:
+        raise ValueError("Tệp đính kèm không được rỗng")
+    if len(data) > MAX_ATTACHMENT_BYTES:
+        raise ValueError("Dung lượng tệp vượt quá giới hạn tối đa 20 MB")
+
+    if ext == ".pdf":
+        if b"%PDF-" not in data[:1024]:
+            raise ValueError("Nội dung tệp không đúng định dạng PDF hợp lệ")
+    else:
+        try:
+            with zipfile.ZipFile(io.BytesIO(data)) as zf:
+                names = set(zf.namelist())
+        except (zipfile.BadZipFile, OSError) as exc:
+            raise ValueError("Nội dung tệp không đúng định dạng DOCX hợp lệ") from exc
+        if "[Content_Types].xml" not in names or not any(n.startswith("word/") for n in names):
+            raise ValueError("Nội dung tệp không phải tài liệu Word (.docx) hợp lệ")
+
+    return safe_name, expected_mime
+
+
 class ProjectMilestoneSaveRequest(BaseModel):
     title: str
     description: str | None = None
@@ -61,6 +104,39 @@ class ProjectMilestoneSaveRequest(BaseModel):
         if value is not None and not (0 <= value <= 65535):
             raise ValueError("Thứ tự hiển thị phải nằm trong khoảng 0 đến 65535")
         return value
+
+
+class ProjectMilestoneBulkRequest(BaseModel):
+    milestone_type: Literal["WEEKLY", "MONTHLY"] = "WEEKLY"
+    start_date: date
+    count: int
+    title_prefix: str | None = None
+    description: str | None = None
+    start_index: int = 1
+
+    @field_validator("count")
+    @classmethod
+    def validate_count(cls, value: int) -> int:
+        if not (1 <= value <= 20):
+            raise ValueError("Số mốc tạo hàng loạt phải từ 1 đến 20")
+        return value
+
+    @field_validator("start_index")
+    @classmethod
+    def validate_start_index(cls, value: int) -> int:
+        if not (1 <= value <= 100):
+            raise ValueError("Chỉ số bắt đầu phải từ 1 đến 100")
+        return value
+
+    @field_validator("title_prefix")
+    @classmethod
+    def validate_prefix(cls, value: str | None) -> str | None:
+        return clean_text(value, "Tiền tố tiêu đề mốc", required=False, min_len=1, max_len=150)
+
+    @field_validator("description")
+    @classmethod
+    def validate_description(cls, value: str | None) -> str | None:
+        return clean_text(value, "Mô tả mốc tiến độ", required=False, max_len=1000)
 
 
 class TaskSaveRequest(BaseModel):
@@ -118,28 +194,9 @@ class ReportAttachmentIn(BaseModel):
             self.content_base64 = None
             return self
 
-        # kind == "FILE"
         if self.url is not None and self.url.strip():
             raise ValueError("Đính kèm dạng FILE không được gửi kèm URL")
         self.url = None
-
-        raw_name = (self.file_name or "").strip()
-        if not raw_name or "/" in raw_name or "\\" in raw_name or len(raw_name) > 255:
-            raise ValueError("Tên tệp đính kèm không hợp lệ")
-        safe_name = Path(raw_name).name
-        if not safe_name or safe_name in {".", ".."}:
-            raise ValueError("Tên tệp đính kèm không hợp lệ")
-
-        ext = Path(safe_name).suffix.lower()
-        expected_mime = ALLOWED_ATTACHMENT_MIMES.get(ext)
-        if not expected_mime:
-            raise ValueError("Chỉ chấp nhận tệp định dạng PDF (.pdf) hoặc DOCX (.docx)")
-
-        mime = (self.mime_type or expected_mime).strip().lower()
-        if mime != expected_mime:
-            raise ValueError(f"MIME type của tệp {ext} phải là {expected_mime}")
-        self.mime_type = expected_mime
-        self.file_name = safe_name
 
         b64 = (self.content_base64 or "").strip()
         if not b64:
@@ -153,10 +210,9 @@ class ReportAttachmentIn(BaseModel):
         except (binascii.Error, ValueError) as exc:
             raise ValueError("Nội dung tệp base64 không hợp lệ") from exc
 
-        if not decoded:
-            raise ValueError("Tệp đính kèm không được rỗng")
-        if len(decoded) > MAX_ATTACHMENT_BYTES:
-            raise ValueError("Dung lượng tệp vượt quá giới hạn tối đa 20 MB")
+        safe_name, expected_mime = validate_attachment_file_bytes(self.file_name, self.mime_type, decoded)
+        self.file_name = safe_name
+        self.mime_type = expected_mime
         self.content_base64 = b64
         return self
 
@@ -184,8 +240,8 @@ class ReportCreateRequest(BaseModel):
             raise ValueError("Báo cáo tiến độ (PROGRESS) phải gắn với một mốc tiến độ")
         if self.report_type == "FINAL" and self.milestone_id is not None:
             raise ValueError("Báo cáo cuối kỳ (FINAL) không gắn với mốc tiến độ cụ thể")
-        if not self.content and not self.attachments:
-            raise ValueError("Vui lòng nhập nội dung báo cáo hoặc đính kèm ít nhất một tài liệu/liên kết")
+        if not self.attachments:
+            raise ValueError("Báo cáo phải có ít nhất một tệp hoặc liên kết đính kèm")
         return self
 
 
@@ -219,6 +275,13 @@ class PeriodMiniOut(BaseModel):
     semester_name: str
 
 
+class FinalWindowOut(BaseModel):
+    name: str | None = None
+    start_at: datetime | None = None
+    end_at: datetime | None = None
+    is_open: bool = False
+
+
 class ProjectMemberOut(BaseModel):
     student_id: int
     student_code: str
@@ -244,6 +307,7 @@ class ReportOut(BaseModel):
     project_id: int
     milestone_id: int | None = None
     milestone_title: str | None = None
+    milestone_due_date: date | None = None
     report_type: Literal["PROGRESS", "FINAL"]
     version_no: int
     submitted_by: int
@@ -251,6 +315,7 @@ class ReportOut(BaseModel):
     title: str
     content: str | None = None
     status: Literal["SUBMITTED", "APPROVED", "REVISION_REQUESTED"]
+    is_late: bool = False
     feedback: str | None = None
     reviewed_by: int | None = None
     reviewed_by_name: str | None = None
@@ -304,6 +369,7 @@ class ProjectSummaryStatsOut(BaseModel):
     task_overdue: int = 0
     completion_percent: float = 0.0
     report_total: int = 0
+    pending_report_count: int = 0
     has_approved_final: bool = False
 
 
@@ -323,12 +389,14 @@ class ProjectSummaryOut(BaseModel):
     task_total: int = 0
     task_done_count: int = 0
     overdue_task_count: int = 0
+    pending_report_count: int = 0
     latest_report_status: str | None = None
     has_approved_final: bool = False
 
 
 class ProjectListOut(BaseModel):
     period: PeriodMiniOut | None = None
+    final_window: FinalWindowOut | None = None
     projects: list[ProjectSummaryOut] = Field(default_factory=list)
 
 
@@ -347,6 +415,7 @@ class ProjectDetailOut(BaseModel):
     advisor_email: str
     status: str
     created_at: datetime
+    final_window: FinalWindowOut | None = None
     members: list[ProjectMemberOut] = Field(default_factory=list)
     milestones: list[MilestoneOut] = Field(default_factory=list)
     tasks: list[TaskOut] = Field(default_factory=list)

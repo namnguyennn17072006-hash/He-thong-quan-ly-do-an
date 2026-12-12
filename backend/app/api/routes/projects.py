@@ -1,7 +1,9 @@
 import base64
-from datetime import datetime
+import calendar
+from datetime import date, datetime, timedelta
 from email.parser import BytesParser
 from email.policy import default as email_policy
+import json
 from pathlib import Path
 import re
 from typing import Literal
@@ -10,6 +12,7 @@ from uuid import uuid4
 
 from fastapi import APIRouter, Depends, Query, Request, Response, status
 from fastapi.responses import FileResponse
+from pydantic import ValidationError
 from sqlalchemy import bindparam, text
 from sqlalchemy.orm import Session
 
@@ -18,16 +21,15 @@ from app.api.routes.topics import _http, _lock, _notify, _now, _writing
 from app.core.config import settings
 from app.db.session import get_db
 from app.schemas.project import (
-    ALLOWED_ATTACHMENT_MIMES,
     AttachmentOut,
+    FinalWindowOut,
     MAX_ATTACHMENT_BYTES,
     MilestoneOut,
     ProjectDetailOut,
     ProjectListOut,
-    ProjectMemberOut,
+    ProjectMilestoneBulkRequest,
     ProjectMilestoneSaveRequest,
     ProjectStatusUpdateRequest,
-    ProjectSummaryOut,
     ProjectSummaryStatsOut,
     ReportAttachmentIn,
     ReportCreateRequest,
@@ -37,6 +39,9 @@ from app.schemas.project import (
     TaskSaveRequest,
     TaskStatusUpdateRequest,
     TaskUpdateRequest,
+    URL_RE,
+    clean_text,
+    validate_attachment_file_bytes,
 )
 
 projects_router = APIRouter(prefix="/projects", tags=["Đồ án & Tiến độ"])
@@ -47,12 +52,30 @@ attachments_router = APIRouter(prefix="/attachments", tags=["Báo cáo tiến đ
 
 
 # ---------------------------------------------------------------------
-# Helpers dùng chung cho Sprint 4 (tránh lặp logic, tương thích MySQL & SQLite)
+# Helpers dùng chung cho Sprint 4 (tương thích MySQL & SQLite)
 # ---------------------------------------------------------------------
 def _parse_dt(value: datetime | str | None) -> datetime | None:
     if value is None or isinstance(value, datetime):
         return value
     return datetime.fromisoformat(str(value).replace(" ", "T"))
+
+
+def _parse_date(value: date | datetime | str | None) -> date | None:
+    if value is None:
+        return None
+    if isinstance(value, datetime):
+        return value.date()
+    if isinstance(value, date):
+        return value
+    return date.fromisoformat(str(value)[:10])
+
+
+def _add_months(start: date, months: int) -> date:
+    total_months = start.month - 1 + months
+    year = start.year + total_months // 12
+    month = total_months % 12 + 1
+    day = min(start.day, calendar.monthrange(year, month)[1])
+    return date(year, month, day)
 
 
 def _upload_root() -> Path:
@@ -91,17 +114,23 @@ def _cleanup_files(paths: list[Path]) -> None:
 
 
 def _resolve_stored_file(storage_path: str) -> Path:
-    """Giải quyết đường dẫn lưu trữ và chặn path traversal."""
+    """Giải quyết đường dẫn lưu trữ an toàn (hỗ trợ cả prefix `uploads/` cũ trong seed)."""
     root = _upload_root().resolve()
-    candidate = Path(storage_path)
-    if candidate.is_absolute():
+    normalized = storage_path.strip().lstrip("/")
+    if Path(storage_path).is_absolute():
         raise _http(status.HTTP_400_BAD_REQUEST, "Đường dẫn tệp không hợp lệ")
-    target = (root / candidate).resolve()
-    if not target.is_relative_to(root):
-        raise _http(status.HTTP_403_FORBIDDEN, "Không được phép truy cập tệp ngoài vùng lưu trữ")
-    if not target.is_file():
-        raise _http(status.HTTP_404_NOT_FOUND, "Không tìm thấy tệp đính kèm trên máy chủ")
-    return target
+
+    candidates = [normalized]
+    if normalized.startswith("uploads/"):
+        candidates.append(normalized.removeprefix("uploads/"))
+
+    for rel in candidates:
+        target = (root / rel).resolve()
+        if not target.is_relative_to(root):
+            raise _http(status.HTTP_403_FORBIDDEN, "Không được phép truy cập tệp ngoài vùng lưu trữ")
+        if target.is_file():
+            return target
+    raise _http(status.HTTP_404_NOT_FOUND, "Không tìm thấy tệp đính kèm trên máy chủ")
 
 
 def _resolve_period(db: Session, period_id: int | None, all_periods: bool) -> dict | None:
@@ -134,6 +163,29 @@ def _resolve_period(db: Session, period_id: int | None, all_periods: bool) -> di
     if not row:
         raise _http(status.HTTP_404_NOT_FOUND, "Hiện chưa có đợt đồ án nào trong học kỳ hiện tại")
     return dict(row)
+
+
+def _get_final_window(db: Session, period_id: int | None, now: datetime | None = None) -> dict:
+    """Thông tin mốc nộp báo cáo cuối kỳ (`REPORT_SUBMISSION`) của đợt."""
+    if period_id is None:
+        return {"name": None, "start_at": None, "end_at": None, "is_open": False}
+    row = db.execute(
+        text("""
+            SELECT name, start_at, end_at
+            FROM period_milestones
+            WHERE period_id = :pid AND type = 'REPORT_SUBMISSION'
+            ORDER BY id ASC
+            LIMIT 1
+        """),
+        {"pid": period_id},
+    ).mappings().first()
+    if not row:
+        return {"name": None, "start_at": None, "end_at": None, "is_open": False}
+    start = _parse_dt(row["start_at"])
+    end = _parse_dt(row["end_at"])
+    cur = now or _now()
+    is_open = bool(start is not None and end is not None and start <= cur <= end)
+    return {"name": row["name"], "start_at": start, "end_at": end, "is_open": is_open}
 
 
 def _user_department_id(db: Session, user_id: int) -> int | None:
@@ -370,40 +422,21 @@ def _serialize_attachment(row: dict) -> dict:
     }
 
 
-def _fetch_reports(
-    db: Session,
-    project_id: int,
-    *,
-    report_type: str | None = None,
-    milestone_id: int | None = None,
-) -> list[dict]:
-    clauses = ["pr.project_id = :pid"]
-    params: dict[str, object] = {"pid": project_id}
-    if report_type is not None:
-        clauses.append("pr.report_type = :rtype")
-        params["rtype"] = report_type
-    if milestone_id is not None:
-        clauses.append("pr.milestone_id = :mid")
-        params["mid"] = milestone_id
+def _compute_report_is_late(report: dict, final_end_at: datetime | None) -> bool:
+    submitted_dt = _parse_dt(report["submitted_at"])
+    if submitted_dt is None:
+        return False
+    if report["report_type"] == "PROGRESS":
+        due_d = _parse_date(report.get("milestone_due_date"))
+        return bool(due_d is not None and submitted_dt.date() > due_d)
+    if final_end_at is not None:
+        return bool(submitted_dt > final_end_at)
+    return False
 
-    rows = db.execute(
-        text(f"""
-            SELECT pr.id, pr.project_id, pr.milestone_id, pm.title AS milestone_title,
-                   pr.report_type, pr.version_no, pr.submitted_by, sub.full_name AS submitted_by_name,
-                   pr.title, pr.content, pr.status, pr.feedback,
-                   pr.reviewed_by, rev.full_name AS reviewed_by_name,
-                   pr.reviewed_at, pr.submitted_at
-            FROM progress_reports pr
-            JOIN users sub ON sub.id = pr.submitted_by
-            LEFT JOIN users rev ON rev.id = pr.reviewed_by
-            LEFT JOIN project_milestones pm ON pm.id = pr.milestone_id
-            WHERE {' AND '.join(clauses)}
-            ORDER BY pr.submitted_at DESC, pr.id DESC
-        """),
-        params,
-    ).mappings().all()
-    reports = [dict(r) for r in rows]
+
+def _attach_report_children(db: Session, reports: list[dict], final_end_at: datetime | None) -> list[dict]:
     for rep in reports:
+        rep["is_late"] = _compute_report_is_late(rep, final_end_at)
         rep["attachments"] = []
     if not reports:
         return reports
@@ -423,6 +456,73 @@ def _fetch_reports(
     return reports
 
 
+def _fetch_reports(
+    db: Session,
+    project_id: int,
+    *,
+    report_type: str | None = None,
+    milestone_id: int | None = None,
+    period_id: int | None = None,
+) -> list[dict]:
+    clauses = ["pr.project_id = :pid"]
+    params: dict[str, object] = {"pid": project_id}
+    if report_type is not None:
+        clauses.append("pr.report_type = :rtype")
+        params["rtype"] = report_type
+    if milestone_id is not None:
+        clauses.append("pr.milestone_id = :mid")
+        params["mid"] = milestone_id
+
+    rows = db.execute(
+        text(f"""
+            SELECT pr.id, pr.project_id, pr.milestone_id,
+                   pm.title AS milestone_title, pm.due_date AS milestone_due_date,
+                   pr.report_type, pr.version_no, pr.submitted_by, sub.full_name AS submitted_by_name,
+                   pr.title, pr.content, pr.status, pr.feedback,
+                   pr.reviewed_by, rev.full_name AS reviewed_by_name,
+                   pr.reviewed_at, pr.submitted_at
+            FROM progress_reports pr
+            JOIN users sub ON sub.id = pr.submitted_by
+            LEFT JOIN users rev ON rev.id = pr.reviewed_by
+            LEFT JOIN project_milestones pm ON pm.id = pr.milestone_id
+            WHERE {' AND '.join(clauses)}
+            ORDER BY pr.submitted_at DESC, pr.id DESC
+        """),
+        params,
+    ).mappings().all()
+    reports = [dict(r) for r in rows]
+    if period_id is None and reports:
+        period_id = db.execute(text("SELECT period_id FROM thesis_projects WHERE id = :pid"), {"pid": project_id}).scalar()
+    final_end_at = _get_final_window(db, int(period_id))["end_at"] if period_id is not None else None
+    return _attach_report_children(db, reports, final_end_at)
+
+
+def _fetch_single_report(db: Session, report_id: int) -> dict:
+    row = db.execute(
+        text("""
+            SELECT pr.id, pr.project_id, pr.milestone_id,
+                   pm.title AS milestone_title, pm.due_date AS milestone_due_date,
+                   pr.report_type, pr.version_no, pr.submitted_by, sub.full_name AS submitted_by_name,
+                   pr.title, pr.content, pr.status, pr.feedback,
+                   pr.reviewed_by, rev.full_name AS reviewed_by_name,
+                   pr.reviewed_at, pr.submitted_at, p.period_id
+            FROM progress_reports pr
+            JOIN thesis_projects p ON p.id = pr.project_id
+            JOIN users sub ON sub.id = pr.submitted_by
+            LEFT JOIN users rev ON rev.id = pr.reviewed_by
+            LEFT JOIN project_milestones pm ON pm.id = pr.milestone_id
+            WHERE pr.id = :rid
+        """),
+        {"rid": report_id},
+    ).mappings().first()
+    if not row:
+        raise _http(status.HTTP_404_NOT_FOUND, "Không tìm thấy báo cáo")
+    rep = dict(row)
+    period_id = rep.pop("period_id", None)
+    final_end_at = _get_final_window(db, int(period_id))["end_at"] if period_id is not None else None
+    return _attach_report_children(db, [rep], final_end_at)[0]
+
+
 def _validate_task_relations(db: Session, project_id: int, milestone_id: int | None, assignee_id: int | None) -> None:
     if milestone_id is not None:
         found = db.execute(
@@ -440,6 +540,25 @@ def _validate_task_relations(db: Session, project_id: int, milestone_id: int | N
             raise _http(status.HTTP_400_BAD_REQUEST, "Sinh viên được giao việc không thuộc nhóm đồ án này")
 
 
+def _insert_file_bytes(
+    db: Session,
+    report_id: int,
+    file_name: str,
+    mime_type: str,
+    raw_bytes: bytes,
+    saved_files: list[Path],
+) -> None:
+    rel_path, size_bytes, disk_path = _save_report_file(report_id, file_name, raw_bytes)
+    saved_files.append(disk_path)
+    db.execute(
+        text("""
+            INSERT INTO report_attachments (report_id, kind, file_name, storage_path, mime_type, file_size_bytes, url)
+            VALUES (:rid, 'FILE', :fname, :spath, :mime, :fsize, NULL)
+        """),
+        {"rid": report_id, "fname": file_name, "spath": rel_path, "mime": mime_type, "fsize": size_bytes},
+    )
+
+
 def _insert_attachment(db: Session, report_id: int, att: ReportAttachmentIn, saved_files: list[Path]) -> None:
     if att.kind == "LINK":
         db.execute(
@@ -452,19 +571,21 @@ def _insert_attachment(db: Session, report_id: int, att: ReportAttachmentIn, sav
         return
 
     raw_bytes = base64.b64decode(att.content_base64 or "")
-    rel_path, size_bytes, disk_path = _save_report_file(report_id, att.file_name or "attachment.pdf", raw_bytes)
-    saved_files.append(disk_path)
-    db.execute(
-        text("""
-            INSERT INTO report_attachments (report_id, kind, file_name, storage_path, mime_type, file_size_bytes, url)
-            VALUES (:rid, 'FILE', :fname, :spath, :mime, :fsize, NULL)
-        """),
-        {"rid": report_id, "fname": att.file_name, "spath": rel_path, "mime": att.mime_type, "fsize": size_bytes},
-    )
+    _insert_file_bytes(db, report_id, att.file_name or "attachment.pdf", att.mime_type or "application/pdf", raw_bytes, saved_files)
+
+
+def _validate_part_file_or_http(raw_name: str, part_mime: str | None, data: bytes) -> tuple[str, str, bytes]:
+    if len(data) > MAX_ATTACHMENT_BYTES:
+        raise _http(413, "Dung lượng tệp vượt quá giới hạn tối đa 20 MB")
+    try:
+        safe_name, expected_mime = validate_attachment_file_bytes(raw_name, part_mime, data)
+    except ValueError as exc:
+        raise _http(422, str(exc)) from exc
+    return safe_name, expected_mime, data
 
 
 async def _extract_uploaded_file(request: Request, file_name_param: str | None) -> tuple[str, str, bytes]:
-    """Tách tệp từ multipart/form-data (stdlib) hoặc binary body mà không cần python-multipart."""
+    """Tách tệp từ multipart/form-data (stdlib) hoặc binary body, kiểm tra nội dung thực PDF/DOCX."""
     cl_header = request.headers.get("content-length")
     if cl_header and cl_header.isdigit() and int(cl_header) > MAX_ATTACHMENT_BYTES + 2 * 1024 * 1024:
         raise _http(413, "Dung lượng tệp vượt quá giới hạn tối đa 20 MB")
@@ -499,31 +620,207 @@ async def _extract_uploaded_file(request: Request, file_name_param: str | None) 
         part_mime = lower_ct.split(";", 1)[0].strip() if lower_ct else None
         data = body
 
-    if not raw_name or "/" in raw_name or "\\" in raw_name or len(raw_name) > 255:
-        raise _http(422, "Tên tệp đính kèm không hợp lệ")
-    safe_name = Path(raw_name).name
-    if not safe_name or safe_name in {".", ".."}:
-        raise _http(422, "Tên tệp đính kèm không hợp lệ")
+    return _validate_part_file_or_http(raw_name, part_mime, data)
 
-    ext = Path(safe_name).suffix.lower()
-    expected_mime = ALLOWED_ATTACHMENT_MIMES.get(ext)
-    if not expected_mime:
-        raise _http(422, "Chỉ chấp nhận tệp định dạng PDF (.pdf) hoặc DOCX (.docx)")
 
-    if part_mime and part_mime not in {expected_mime, "application/octet-stream"}:
-        raise _http(422, f"Định dạng nội dung không khớp với tệp {ext}")
+async def _parse_report_submission(request: Request) -> tuple[ReportCreateRequest, list[tuple[str, str, bytes]]]:
+    """Đọc payload tạo báo cáo từ JSON (`ReportCreateRequest`) hoặc `multipart/form-data`."""
+    content_type = request.headers.get("content-type", "")
+    lower_ct = content_type.lower()
 
-    if not data:
-        raise _http(422, "Tệp đính kèm không được rỗng")
-    if len(data) > MAX_ATTACHMENT_BYTES:
-        raise _http(413, "Dung lượng tệp vượt quá giới hạn tối đa 20 MB")
+    if not lower_ct.startswith("multipart/form-data"):
+        try:
+            raw_json = await request.json()
+            payload = ReportCreateRequest.model_validate(raw_json)
+        except ValidationError as exc:
+            first_msg = exc.errors()[0].get("msg", "Dữ liệu báo cáo không hợp lệ")
+            raise _http(422, first_msg.removeprefix("Value error, ")) from exc
+        except Exception as exc:
+            raise _http(422, "Dữ liệu JSON gửi lên không hợp lệ") from exc
+        return payload, []
 
-    return safe_name, expected_mime, data
+    cl_header = request.headers.get("content-length")
+    if cl_header and cl_header.isdigit() and int(cl_header) > 105 * 1024 * 1024:
+        raise _http(413, "Tổng dung lượng tệp tải lên quá lớn")
+
+    body = await request.body()
+    header = f"Content-Type: {content_type}\r\nMIME-Version: 1.0\r\n\r\n".encode("latin-1", errors="ignore")
+    msg = BytesParser(policy=email_policy).parsebytes(header + body)
+    if not msg.is_multipart():
+        raise _http(status.HTTP_400_BAD_REQUEST, "Dữ liệu multipart không hợp lệ")
+
+    fields: dict[str, list[str]] = {}
+    parsed_files: list[tuple[str, str, bytes]] = []
+    for part in msg.iter_parts():
+        fname = part.get_filename()
+        if fname:
+            raw_name = unquote(fname).strip()
+            part_mime = part.get_content_type().lower() if "content-type" in part else None
+            data = part.get_payload(decode=True) or b""
+            parsed_files.append(_validate_part_file_or_http(raw_name, part_mime, data))
+        else:
+            field_name = part.get_param("name", header="content-disposition")
+            if field_name:
+                raw_field = part.get_payload(decode=True)
+                field_text = (
+                    raw_field.decode("utf-8", errors="replace")
+                    if isinstance(raw_field, bytes)
+                    else str(part.get_payload() or "")
+                ).strip()
+                fields.setdefault(field_name, []).append(field_text)
+
+    links: list[ReportAttachmentIn] = []
+    raw_link_values = fields.get("links", []) + fields.get("link", []) + fields.get("url", [])
+    for val in raw_link_values:
+        if not val:
+            continue
+        if val.startswith("["):
+            try:
+                arr = json.loads(val)
+            except Exception as exc:
+                raise _http(422, "Danh sách liên kết (links) không đúng định dạng JSON") from exc
+            if not isinstance(arr, list):
+                raise _http(422, "Danh sách liên kết (links) phải là mảng URL")
+            for item in arr:
+                u = item.get("url") if isinstance(item, dict) else str(item)
+                try:
+                    links.append(ReportAttachmentIn(kind="LINK", url=u))
+                except ValidationError as exc:
+                    raise _http(422, exc.errors()[0].get("msg", "Liên kết không hợp lệ").removeprefix("Value error, ")) from exc
+        else:
+            try:
+                links.append(ReportAttachmentIn(kind="LINK", url=val))
+            except ValidationError as exc:
+                raise _http(422, exc.errors()[0].get("msg", "Liên kết không hợp lệ").removeprefix("Value error, ")) from exc
+
+    if len(parsed_files) + len(links) > 10:
+        raise _http(422, "Tối đa 10 tệp hoặc liên kết đính kèm cho mỗi báo cáo")
+    if not parsed_files and not links:
+        raise _http(422, "Báo cáo phải có ít nhất một tệp hoặc liên kết đính kèm")
+
+    raw_mid = (fields.get("milestone_id") or [None])[0]
+    milestone_id: int | None = None
+    if raw_mid:
+        try:
+            milestone_id = int(raw_mid)
+        except ValueError as exc:
+            raise _http(422, "Mã mốc tiến độ không hợp lệ") from exc
+
+    report_type = ((fields.get("report_type") or ["PROGRESS"])[0] or "PROGRESS").upper()
+    if report_type not in ("PROGRESS", "FINAL"):
+        raise _http(422, "Loại báo cáo phải là PROGRESS hoặc FINAL")
+    if report_type == "PROGRESS" and milestone_id is None:
+        raise _http(422, "Báo cáo tiến độ (PROGRESS) phải gắn với một mốc tiến độ")
+    if report_type == "FINAL" and milestone_id is not None:
+        raise _http(422, "Báo cáo cuối kỳ (FINAL) không gắn với mốc tiến độ cụ thể")
+
+    try:
+        title = clean_text((fields.get("title") or [""])[0], "Tiêu đề báo cáo", required=True, min_len=3, max_len=200) or ""
+        content = clean_text((fields.get("content") or [None])[0], "Nội dung báo cáo", required=False, max_len=20000)
+    except ValueError as exc:
+        raise _http(422, str(exc)) from exc
+
+    # Tạo bản ReportCreateRequest giả chỉ chứa metadata + links; parsed_files được chèn riêng
+    meta = ReportCreateRequest.model_construct(
+        milestone_id=milestone_id,
+        report_type=report_type,
+        title=title,
+        content=content,
+        attachments=links,
+    )
+    return meta, parsed_files
 
 
 # =====================================================================
 # US3.1 — Danh sách đồ án, chi tiết & trạng thái đủ điều kiện bảo vệ
 # =====================================================================
+def _query_project_summaries(db: Session, where_sql: str, params: dict[str, object]) -> list[dict]:
+    """Lấy danh sách đồ án kèm thành viên, đếm mốc/công việc quá hạn và báo cáo chờ duyệt."""
+    rows = db.execute(
+        text(f"""
+            SELECT p.id, p.topic_id, t.title AS topic_title,
+                   p.period_id, tp.name AS period_name,
+                   t.department_id, d.name AS department_name,
+                   p.advisor_id, adv.full_name AS advisor_name,
+                   p.status
+            FROM thesis_projects p
+            JOIN topics t ON t.id = p.topic_id
+            JOIN departments d ON d.id = t.department_id
+            JOIN thesis_periods tp ON tp.id = p.period_id
+            JOIN users adv ON adv.id = p.advisor_id
+            {where_sql}
+            ORDER BY p.id ASC
+        """),
+        params,
+    ).mappings().all()
+
+    projects = [dict(r) for r in rows]
+    if not projects:
+        return []
+
+    pids = [p["id"] for p in projects]
+    members_map = _fetch_project_members(db, pids)
+
+    ms_counts = {
+        r["project_id"]: int(r["cnt"] or 0)
+        for r in db.execute(
+            text("SELECT project_id, COUNT(*) AS cnt FROM project_milestones WHERE project_id IN :ids GROUP BY project_id")
+            .bindparams(bindparam("ids", expanding=True)),
+            {"ids": pids},
+        ).mappings().all()
+    }
+
+    now = _now()
+    task_totals: dict[int, int] = {pid: 0 for pid in pids}
+    task_done_counts: dict[int, int] = {pid: 0 for pid in pids}
+    task_overdue_counts: dict[int, int] = {pid: 0 for pid in pids}
+    for tk in db.execute(
+        text("SELECT project_id, status, deadline FROM tasks WHERE project_id IN :ids")
+        .bindparams(bindparam("ids", expanding=True)),
+        {"ids": pids},
+    ).mappings().all():
+        pid = tk["project_id"]
+        task_totals[pid] += 1
+        if tk["status"] == "DONE":
+            task_done_counts[pid] += 1
+        else:
+            dl = _parse_dt(tk["deadline"])
+            if dl is not None and dl < now:
+                task_overdue_counts[pid] += 1
+
+    latest_report_status: dict[int, str] = {}
+    pending_report_counts: dict[int, int] = {pid: 0 for pid in pids}
+    has_approved_final: dict[int, bool] = {pid: False for pid in pids}
+    for rep in db.execute(
+        text("""
+            SELECT project_id, report_type, status
+            FROM progress_reports
+            WHERE project_id IN :ids
+            ORDER BY submitted_at DESC, id DESC
+        """).bindparams(bindparam("ids", expanding=True)),
+        {"ids": pids},
+    ).mappings().all():
+        pid = rep["project_id"]
+        latest_report_status.setdefault(pid, rep["status"])
+        if rep["status"] == "SUBMITTED":
+            pending_report_counts[pid] += 1
+        if rep["report_type"] == "FINAL" and rep["status"] == "APPROVED":
+            has_approved_final[pid] = True
+
+    for p in projects:
+        pid = p["id"]
+        p["members"] = members_map[pid]
+        p["milestone_count"] = ms_counts.get(pid, 0)
+        p["task_total"] = task_totals[pid]
+        p["task_done_count"] = task_done_counts[pid]
+        p["overdue_task_count"] = task_overdue_counts[pid]
+        p["pending_report_count"] = pending_report_counts[pid]
+        p["latest_report_status"] = latest_report_status.get(pid)
+        p["has_approved_final"] = has_approved_final[pid]
+
+    return projects
+
+
 @projects_router.get("", response_model=ProjectListOut, summary="Danh sách đồ án theo vai trò người dùng")
 def list_projects(
     period_id: int | None = None,
@@ -534,14 +831,8 @@ def list_projects(
     user: dict = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    """
-    Liệt kê đồ án theo quyền:
-    - Sinh viên: đồ án của mình.
-    - Giảng viên: đồ án mình hướng dẫn.
-    - CNBM: mặc định đồ án thuộc bộ môn (hỗ trợ `?scope=mine` để xem đồ án mình trực tiếp hướng dẫn).
-    - Giáo vụ / Admin: toàn bộ đồ án.
-    """
     period = _resolve_period(db, period_id, all_periods)
+    final_window = _get_final_window(db, period["id"]) if period is not None else None
     roles = set(user["roles"])
     clauses: list[str] = []
     params: dict[str, object] = {}
@@ -583,85 +874,30 @@ def list_projects(
         raise _http(status.HTTP_403_FORBIDDEN, "Bạn không có quyền xem danh sách đồ án")
 
     where_sql = f"WHERE {' AND '.join(clauses)}" if clauses else ""
-    rows = db.execute(
-        text(f"""
-            SELECT p.id, p.topic_id, t.title AS topic_title,
-                   p.period_id, tp.name AS period_name,
-                   t.department_id, d.name AS department_name,
-                   p.advisor_id, adv.full_name AS advisor_name,
-                   p.status
-            FROM thesis_projects p
-            JOIN topics t ON t.id = p.topic_id
-            JOIN departments d ON d.id = t.department_id
-            JOIN thesis_periods tp ON tp.id = p.period_id
-            JOIN users adv ON adv.id = p.advisor_id
-            {where_sql}
-            ORDER BY p.id ASC
-        """),
-        params,
-    ).mappings().all()
+    projects = _query_project_summaries(db, where_sql, params)
+    return {"period": period, "final_window": final_window, "projects": projects}
 
-    projects = [dict(r) for r in rows]
-    if not projects:
-        return {"period": period, "projects": []}
 
-    pids = [p["id"] for p in projects]
-    members_map = _fetch_project_members(db, pids)
-
-    ms_counts = {
-        r["project_id"]: int(r["cnt"] or 0)
-        for r in db.execute(
-            text("SELECT project_id, COUNT(*) AS cnt FROM project_milestones WHERE project_id IN :ids GROUP BY project_id")
-            .bindparams(bindparam("ids", expanding=True)),
-            {"ids": pids},
-        ).mappings().all()
-    }
-
-    now = _now()
-    task_totals: dict[int, int] = {pid: 0 for pid in pids}
-    task_done_counts: dict[int, int] = {pid: 0 for pid in pids}
-    task_overdue_counts: dict[int, int] = {pid: 0 for pid in pids}
-    for tk in db.execute(
-        text("SELECT project_id, status, deadline FROM tasks WHERE project_id IN :ids")
-        .bindparams(bindparam("ids", expanding=True)),
-        {"ids": pids},
-    ).mappings().all():
-        pid = tk["project_id"]
-        task_totals[pid] += 1
-        if tk["status"] == "DONE":
-            task_done_counts[pid] += 1
-        else:
-            dl = _parse_dt(tk["deadline"])
-            if dl is not None and dl < now:
-                task_overdue_counts[pid] += 1
-
-    latest_report_status: dict[int, str] = {}
-    has_approved_final: dict[int, bool] = {pid: False for pid in pids}
-    for rep in db.execute(
+@projects_router.get("/me", response_model=ProjectDetailOut, summary="Đồ án của sinh viên đang đăng nhập trong đợt hiện tại")
+def get_my_project(
+    user: dict = Depends(require_roles("STUDENT")),
+    db: Session = Depends(get_db),
+):
+    period = _resolve_period(db, None, False)
+    pid = db.execute(
         text("""
-            SELECT project_id, report_type, status
-            FROM progress_reports
-            WHERE project_id IN :ids
-            ORDER BY submitted_at DESC, id DESC
-        """).bindparams(bindparam("ids", expanding=True)),
-        {"ids": pids},
-    ).mappings().all():
-        pid = rep["project_id"]
-        latest_report_status.setdefault(pid, rep["status"])
-        if rep["report_type"] == "FINAL" and rep["status"] == "APPROVED":
-            has_approved_final[pid] = True
-
-    for p in projects:
-        pid = p["id"]
-        p["members"] = members_map[pid]
-        p["milestone_count"] = ms_counts.get(pid, 0)
-        p["task_total"] = task_totals[pid]
-        p["task_done_count"] = task_done_counts[pid]
-        p["overdue_task_count"] = task_overdue_counts[pid]
-        p["latest_report_status"] = latest_report_status.get(pid)
-        p["has_approved_final"] = has_approved_final[pid]
-
-    return {"period": period, "projects": projects}
+            SELECT p.id
+            FROM thesis_project_members m
+            JOIN thesis_projects p ON p.id = m.project_id
+            WHERE m.student_id = :sid AND p.period_id = :pid AND p.status <> 'CANCELLED'
+            ORDER BY p.id DESC
+            LIMIT 1
+        """),
+        {"sid": user["id"], "pid": period["id"]},
+    ).scalar()
+    if pid is None:
+        raise _http(status.HTTP_404_NOT_FOUND, "Bạn chưa có đề tài trong đợt đồ án hiện tại")
+    return get_project_detail(int(pid), user, db)
 
 
 @projects_router.get("/{project_id}", response_model=ProjectDetailOut, summary="Chi tiết đồ án, mốc, công việc và báo cáo")
@@ -674,7 +910,8 @@ def get_project_detail(
     members = _require_project_view(db, project, user)
     milestones = _fetch_milestones(db, project_id)
     tasks = _fetch_tasks(db, project_id)
-    reports = _fetch_reports(db, project_id)
+    reports = _fetch_reports(db, project_id, period_id=int(project["period_id"]))
+    final_window = _get_final_window(db, int(project["period_id"]))
 
     task_total = len(tasks)
     task_todo = sum(1 for tk in tasks if tk["status"] == "TODO")
@@ -682,10 +919,12 @@ def get_project_detail(
     task_done = sum(1 for tk in tasks if tk["status"] == "DONE")
     task_overdue = sum(1 for tk in tasks if tk["is_overdue"])
     completion_percent = round((task_done / task_total) * 100.0, 2) if task_total else 0.0
+    pending_report_count = sum(1 for r in reports if r["status"] == "SUBMITTED")
     has_approved_final = any(r["report_type"] == "FINAL" and r["status"] == "APPROVED" for r in reports)
 
     return {
         **project,
+        "final_window": final_window,
         "members": members,
         "milestones": milestones,
         "tasks": tasks,
@@ -699,9 +938,21 @@ def get_project_detail(
             task_overdue=task_overdue,
             completion_percent=completion_percent,
             report_total=len(reports),
+            pending_report_count=pending_report_count,
             has_approved_final=has_approved_final,
         ),
     }
+
+
+@projects_router.get("/{project_id}/final-window", response_model=FinalWindowOut, summary="Khung thời gian nộp báo cáo cuối kỳ của đồ án")
+def get_project_final_window(
+    project_id: int,
+    user: dict = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    project = _get_project_row(db, project_id)
+    _require_project_view(db, project, user)
+    return _get_final_window(db, int(project["period_id"]))
 
 
 @projects_router.patch("/{project_id}/status", response_model=ProjectDetailOut, summary="GVHD xác nhận đồ án đủ điều kiện bảo vệ")
@@ -739,7 +990,7 @@ def update_project_status(
                     "PROJECT_ELIGIBLE",
                     "Đồ án đủ điều kiện bảo vệ",
                     f"{user['full_name']} đã xác nhận đồ án \"{project['topic_title']}\" đủ điều kiện bảo vệ",
-                    "PROGRESS_REPORT",
+                    "PROJECT",
                     project_id,
                 )
     return get_project_detail(project_id, user, db)
@@ -773,7 +1024,7 @@ def create_milestone(
 ):
     now = _now()
     with _writing(db):
-        project = _require_project_advisor(db, project_id, user, lock=True)
+        _require_project_advisor(db, project_id, user, lock=True)
         sort_order = payload.sort_order
         if sort_order is None:
             max_sort = db.execute(
@@ -807,10 +1058,75 @@ def create_milestone(
             "MILESTONE_CREATED",
             "Có mốc tiến độ mới",
             f"{user['full_name']} đã tạo mốc \"{payload.title}\" (hạn {payload.due_date.isoformat()})",
-            "PROGRESS_REPORT",
-            project_id,
+            "PROJECT_MILESTONE",
+            milestone_id,
         )
     return next(m for m in _fetch_milestones(db, project_id) if m["id"] == milestone_id)
+
+
+@projects_router.post(
+    "/{project_id}/milestones/bulk",
+    response_model=list[MilestoneOut],
+    status_code=status.HTTP_201_CREATED,
+    summary="GVHD tạo hàng loạt 1–20 mốc tiến độ theo tuần hoặc tháng (R3)",
+)
+def bulk_create_milestones(
+    project_id: int,
+    payload: ProjectMilestoneBulkRequest,
+    user: dict = Depends(require_roles("LECTURER")),
+    db: Session = Depends(get_db),
+):
+    now = _now()
+    prefix = payload.title_prefix or ("Tuần" if payload.milestone_type == "WEEKLY" else "Tháng")
+    created_ids: list[int] = []
+    with _writing(db):
+        _require_project_advisor(db, project_id, user, lock=True)
+        max_sort = int(
+            db.execute(
+                text("SELECT COALESCE(MAX(sort_order), 0) FROM project_milestones WHERE project_id = :pid"),
+                {"pid": project_id},
+            ).scalar()
+            or 0
+        )
+        for i in range(payload.count):
+            due_date = (
+                payload.start_date + timedelta(days=7 * i)
+                if payload.milestone_type == "WEEKLY"
+                else _add_months(payload.start_date, i)
+            )
+            title = f"{prefix} {payload.start_index + i}"
+            res = db.execute(
+                text("""
+                    INSERT INTO project_milestones (
+                        project_id, title, description, milestone_type, due_date, sort_order,
+                        created_by, created_at, updated_at
+                    )
+                    VALUES (:pid, :title, :desc, :mtype, :due, :sort, :uid, :now, :now)
+                """),
+                {
+                    "pid": project_id,
+                    "title": title[:200],
+                    "desc": payload.description,
+                    "mtype": payload.milestone_type,
+                    "due": due_date,
+                    "sort": max_sort + i + 1,
+                    "uid": user["id"],
+                    "now": now,
+                },
+            )
+            created_ids.append(int(res.lastrowid))
+
+        _notify_members(
+            db,
+            project_id,
+            "MILESTONE_CREATED",
+            f"GVHD đã tạo {payload.count} mốc tiến độ mới",
+            f"{user['full_name']} vừa thiết lập {payload.count} mốc theo {'tuần' if payload.milestone_type == 'WEEKLY' else 'tháng'} từ {payload.start_date.isoformat()}",
+            "PROJECT",
+            project_id,
+        )
+    created_set = set(created_ids)
+    return [m for m in _fetch_milestones(db, project_id) if m["id"] in created_set]
 
 
 @milestones_router.put("/{milestone_id}", response_model=MilestoneOut, summary="GVHD cập nhật mốc tiến độ")
@@ -850,7 +1166,7 @@ def update_milestone(
     return next(m for m in _fetch_milestones(db, project_id) if m["id"] == milestone_id)
 
 
-@milestones_router.delete("/{milestone_id}", status_code=status.HTTP_204_NO_CONTENT, summary="GVHD xóa mốc tiến độ")
+@milestones_router.delete("/{milestone_id}", status_code=status.HTTP_204_NO_CONTENT, summary="GVHD xóa mốc tiến độ (xóa kèm task nếu chưa có báo cáo — R5)")
 def delete_milestone(
     milestone_id: int,
     user: dict = Depends(require_roles("LECTURER")),
@@ -872,13 +1188,8 @@ def delete_milestone(
         if has_reports:
             raise _http(status.HTTP_409_CONFLICT, "Mốc tiến độ đã có báo cáo nộp, không thể xóa")
 
-        has_tasks = db.execute(
-            text("SELECT 1 FROM tasks WHERE milestone_id = :mid LIMIT 1"),
-            {"mid": milestone_id},
-        ).scalar()
-        if has_tasks:
-            raise _http(status.HTTP_409_CONFLICT, "Mốc tiến độ đang có công việc gắn kèm, vui lòng gỡ hoặc xóa công việc trước")
-
+        # Xóa rõ ràng các task gắn với mốc để đảm bảo nhất quán trên cả SQLite và MySQL (R5)
+        db.execute(text("DELETE FROM tasks WHERE milestone_id = :mid"), {"mid": milestone_id})
         db.execute(text("DELETE FROM project_milestones WHERE id = :mid"), {"mid": milestone_id})
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
@@ -1008,7 +1319,7 @@ def update_task(
     return next(t for t in _fetch_tasks(db, project_id) if t["id"] == task_id)
 
 
-@tasks_router.patch("/{task_id}/status", response_model=TaskOut, summary="Sinh viên hoặc GVHD cập nhật trạng thái công việc")
+@tasks_router.patch("/{task_id}/status", response_model=TaskOut, summary="Sinh viên hoặc GVHD cập nhật trạng thái công việc (Q2/R6)")
 def update_task_status(
     task_id: int,
     payload: TaskStatusUpdateRequest,
@@ -1042,6 +1353,8 @@ def update_task_status(
         if is_student and not is_advisor:
             if task["assignee_id"] is not None and task["assignee_id"] != user["id"]:
                 raise _http(status.HTTP_403_FORBIDDEN, "Công việc này được giao cho thành viên khác trong nhóm")
+            if task["status"] == "DONE" and payload.status != "DONE":
+                raise _http(status.HTTP_403_FORBIDDEN, "Chỉ giảng viên hướng dẫn mới có quyền mở lại công việc đã hoàn thành")
 
         now = _now()
         completed_at = now if payload.status == "DONE" else None
@@ -1093,7 +1406,25 @@ def list_project_reports(
 ):
     project = _get_project_row(db, project_id)
     _require_project_view(db, project, user)
-    return _fetch_reports(db, project_id, report_type=report_type, milestone_id=milestone_id)
+    return _fetch_reports(
+        db,
+        project_id,
+        report_type=report_type,
+        milestone_id=milestone_id,
+        period_id=int(project["period_id"]),
+    )
+
+
+@reports_router.get("/{report_id}", response_model=ReportOut, summary="Chi tiết một báo cáo kèm danh sách đính kèm")
+def get_report_detail(
+    report_id: int,
+    user: dict = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    report = _fetch_single_report(db, report_id)
+    project = _get_project_row(db, int(report["project_id"]))
+    _require_project_view(db, project, user)
+    return report
 
 
 @projects_router.post(
@@ -1101,18 +1432,41 @@ def list_project_reports(
     response_model=ReportOut,
     status_code=status.HTTP_201_CREATED,
     summary="Sinh viên nộp báo cáo tiến độ hoặc báo cáo cuối kỳ",
+    openapi_extra={
+        "requestBody": {
+            "required": True,
+            "content": {
+                "application/json": {"schema": ReportCreateRequest.model_json_schema()},
+                "multipart/form-data": {
+                    "schema": {
+                        "type": "object",
+                        "properties": {
+                            "milestone_id": {"type": "integer"},
+                            "report_type": {"type": "string", "enum": ["PROGRESS", "FINAL"]},
+                            "title": {"type": "string"},
+                            "content": {"type": "string"},
+                            "links": {"type": "string"},
+                            "files": {"type": "array", "items": {"type": "string", "format": "binary"}},
+                        },
+                        "required": ["title"],
+                    }
+                },
+            },
+        }
+    },
 )
-def submit_project_report(
+async def submit_project_report(
     project_id: int,
-    payload: ReportCreateRequest,
+    request: Request,
     user: dict = Depends(require_roles("STUDENT")),
     db: Session = Depends(get_db),
 ):
     """
-    Nộp báo cáo (tự động tăng `version_no` khi nộp lại cùng loại/mốc).
-    Hỗ trợ đính kèm nhiều LINK (`https://...`) và FILE (`PDF`/`DOCX` ≤ 20 MB qua base64) ngay khi tạo,
-    hoặc tải file nhị phân bổ sung sau qua `POST /api/reports/{report_id}/attachments/upload`.
+    Nộp báo cáo (Q11: chỉ nộp lại khi bản mới nhất là `REVISION_REQUESTED`; R7: bắt buộc ≥ 1 đính kèm;
+    Q15/R11: báo cáo `FINAL` chỉ nộp trong mốc `REPORT_SUBMISSION`).
+    Hỗ trợ cả JSON (`application/json`) và `multipart/form-data`.
     """
+    payload, multipart_files = await _parse_report_submission(request)
     now = _now()
     saved_files: list[Path] = []
     try:
@@ -1126,18 +1480,36 @@ def submit_project_report(
                 if not found_ms:
                     raise _http(status.HTTP_400_BAD_REQUEST, "Mốc tiến độ không thuộc đồ án này")
 
+            if payload.report_type == "FINAL":
+                fw = _get_final_window(db, int(project["period_id"]), now)
+                if not fw["is_open"]:
+                    if fw["start_at"] is None:
+                        raise _http(status.HTTP_400_BAD_REQUEST, "Đợt đồ án chưa thiết lập mốc thời gian nộp báo cáo cuối kỳ")
+                    raise _http(
+                        status.HTTP_400_BAD_REQUEST,
+                        f"Ngoài thời gian nộp báo cáo cuối kỳ (mở từ {fw['start_at'].strftime('%d/%m/%Y %H:%M')} đến {fw['end_at'].strftime('%d/%m/%Y %H:%M')})",
+                    )
+
             mkey = payload.milestone_id or 0
-            next_version = int(
-                db.execute(
-                    text("""
-                        SELECT COALESCE(MAX(version_no), 0) + 1
-                        FROM progress_reports
-                        WHERE project_id = :pid AND report_type = :rtype AND COALESCE(milestone_id, 0) = :mkey
-                    """),
-                    {"pid": project_id, "rtype": payload.report_type, "mkey": mkey},
-                ).scalar()
-                or 1
-            )
+            latest = db.execute(
+                text("""
+                    SELECT id, version_no, status
+                    FROM progress_reports
+                    WHERE project_id = :pid AND report_type = :rtype AND COALESCE(milestone_id, 0) = :mkey
+                    ORDER BY version_no DESC, id DESC
+                    LIMIT 1
+                """),
+                {"pid": project_id, "rtype": payload.report_type, "mkey": mkey},
+            ).mappings().first()
+
+            if latest is not None:
+                if latest["status"] == "SUBMITTED":
+                    raise _http(status.HTTP_409_CONFLICT, "Báo cáo hiện tại đang chờ giảng viên duyệt, chưa thể nộp lại")
+                if latest["status"] == "APPROVED":
+                    raise _http(status.HTTP_409_CONFLICT, "Báo cáo đã được duyệt, không cần nộp phiên bản mới")
+                next_version = int(latest["version_no"]) + 1
+            else:
+                next_version = 1
 
             result = db.execute(
                 text("""
@@ -1160,6 +1532,8 @@ def submit_project_report(
             )
             report_id = int(result.lastrowid)
 
+            for fname, mime, data in multipart_files:
+                _insert_file_bytes(db, report_id, fname, mime, data, saved_files)
             for att in payload.attachments:
                 _insert_attachment(db, report_id, att, saved_files)
 
@@ -1177,7 +1551,7 @@ def submit_project_report(
         _cleanup_files(saved_files)
         raise
 
-    return next(r for r in _fetch_reports(db, project_id) if r["id"] == report_id)
+    return _fetch_single_report(db, report_id)
 
 
 @reports_router.post(
@@ -1279,7 +1653,7 @@ def delete_attachment(
     with _writing(db):
         row = db.execute(
             text(f"""
-                SELECT a.id, a.kind, a.storage_path, r.project_id, r.status AS report_status
+                SELECT a.id, a.report_id, a.kind, a.storage_path, r.project_id, r.status AS report_status
                 FROM report_attachments a
                 JOIN progress_reports r ON r.id = a.report_id
                 WHERE a.id = :aid{_lock(db)}
@@ -1291,6 +1665,17 @@ def delete_attachment(
         _require_project_member(db, int(row["project_id"]), user)
         if row["report_status"] != "SUBMITTED":
             raise _http(status.HTTP_400_BAD_REQUEST, "Không thể xóa đính kèm của báo cáo đã được nhận xét")
+
+        remaining = int(
+            db.execute(
+                text("SELECT COUNT(*) FROM report_attachments WHERE report_id = :rid AND id <> :aid"),
+                {"rid": row["report_id"], "aid": attachment_id},
+            ).scalar()
+            or 0
+        )
+        if remaining < 1:
+            raise _http(status.HTTP_400_BAD_REQUEST, "Báo cáo phải giữ lại ít nhất một tệp hoặc liên kết đính kèm")
+
         db.execute(text("DELETE FROM report_attachments WHERE id = :aid"), {"aid": attachment_id})
         if row["kind"] == "FILE" and row["storage_path"]:
             root = _upload_root().resolve()
@@ -1302,12 +1687,7 @@ def delete_attachment(
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
-@attachments_router.get("/{attachment_id}/download", summary="Tải tệp đính kèm báo cáo (có kiểm tra phân quyền)")
-def download_attachment(
-    attachment_id: int,
-    user: dict = Depends(get_current_user),
-    db: Session = Depends(get_db),
-):
+def _serve_attachment_download(attachment_id: int, user: dict, db: Session) -> FileResponse:
     row = db.execute(
         text("""
             SELECT a.id, a.kind, a.file_name, a.storage_path, a.mime_type, r.project_id
@@ -1327,6 +1707,24 @@ def download_attachment(
 
     file_path = _resolve_stored_file(row["storage_path"])
     return FileResponse(path=file_path, media_type=row["mime_type"], filename=row["file_name"])
+
+
+@attachments_router.get("/{attachment_id}", summary="Tải tệp đính kèm báo cáo")
+def get_attachment_file(
+    attachment_id: int,
+    user: dict = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    return _serve_attachment_download(attachment_id, user, db)
+
+
+@attachments_router.get("/{attachment_id}/download", summary="Tải tệp đính kèm báo cáo (có kiểm tra phân quyền)")
+def download_attachment(
+    attachment_id: int,
+    user: dict = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    return _serve_attachment_download(attachment_id, user, db)
 
 
 @reports_router.post("/{report_id}/review", response_model=ReportOut, summary="GVHD duyệt hoặc yêu cầu chỉnh sửa báo cáo")
@@ -1386,4 +1784,4 @@ def review_report(
             notif_body = f"{user['full_name']} yêu cầu chỉnh sửa \"{report['title']}\": {payload.feedback}"
 
         _notify_members(db, project_id, "REPORT_REVIEWED", notif_title, notif_body, "PROGRESS_REPORT", report_id)
-    return next(r for r in _fetch_reports(db, project_id) if r["id"] == report_id)
+    return _fetch_single_report(db, report_id)
