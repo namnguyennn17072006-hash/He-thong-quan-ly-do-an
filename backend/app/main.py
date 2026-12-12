@@ -6,6 +6,7 @@ from fastapi.staticfiles import StaticFiles
 from app.api.routes.announcements import router as announcements_router
 from app.api.routes.auth import router as auth_router
 from app.api.routes.meetings import meetings_router, rooms_router
+from app.api.routes.progress import progress_router
 from app.api.routes.projects import (
     attachments_router,
     milestones_router,
@@ -39,6 +40,7 @@ api_router.include_router(reports_router)         # Sprint 4: nhận xét báo c
 api_router.include_router(attachments_router)     # Sprint 4: tải/xóa tệp đính kèm báo cáo
 api_router.include_router(rooms_router)           # Sprint 4: danh sách phòng họp (US3.3)
 api_router.include_router(meetings_router)        # Sprint 4: khung lịch họp 1-1 & đặt lịch (US3.3)
+api_router.include_router(progress_router)        # Sprint 4: khối trọng tâm tiến độ trang Tổng quan (S4.4-2)
 app.include_router(api_router)
 
 # Keep /api/v1 aliases hidden from docs for backwards compatibility.
