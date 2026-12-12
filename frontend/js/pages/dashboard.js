@@ -384,8 +384,10 @@
 
     function dueBadge(t) {
         if (t.is_overdue) return '<span class="badge badge-danger">Quá hạn</span>';
-        const days = Math.ceil((GPM.toDate(t.deadline) - now) / DAY);
-        return `<span class="badge badge-warning">${days <= 0 ? "Hôm nay" : `Còn ${days} ngày`}</span>`;
+        // Đếm theo ngày lịch như trang Mốc & task (hạn 17/12 23:59, hôm nay 12/12 → còn 5 ngày)
+        const days = GPM.daysUntil(t.deadline);
+        const label = days <= 0 ? "Hôm nay" : days === 1 ? "Ngày mai" : `Còn ${days} ngày`;
+        return `<span class="badge badge-warning">${label}</span>`;
     }
 
     function studentProgressHtml(d) {

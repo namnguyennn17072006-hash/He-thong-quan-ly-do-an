@@ -26,9 +26,7 @@
     /* ---------- Ngày giờ ---------- */
     const pad = (n) => String(n).padStart(2, "0");
     const toDateInput = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-    const startOfToday = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; };
-    /** Số ngày từ hôm nay tới ngày (âm = đã qua) */
-    const daysUntil = (value) => Math.round((GPM.toDate(String(value).slice(0, 10)) - startOfToday()) / DAY);
+    const daysUntil = GPM.daysUntil;
 
     function dueText(value, done) {
         const n = daysUntil(value);

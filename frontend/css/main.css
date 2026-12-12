@@ -1,14 +1,14 @@
 /* Điểm nạp CSS chung cho mọi trang. CSS riêng của trang đặt trong css/pages/. */
-@import url("variables.css?v=20261212s4c");
-@import url("reset.css?v=20261212s4c");
-@import url("global.css?v=20261212s4c");
-@import url("components/button.css?v=20261212s4c");
-@import url("components/form.css?v=20261212s4c");
-@import url("components/card.css?v=20261212s4c");
-@import url("components/badge.css?v=20261212s4c");
-@import url("components/table.css?v=20261212s4c");
-@import url("components/feedback.css?v=20261212s4c");
-@import url("components/timeline.css?v=20261212s4c");
-@import url("components/navigation.css?v=20261212s4c");
-@import url("components/upload.css?v=20261212s4c");
-@import url("layout/app-shell.css?v=20261212s4c");
+@import url("variables.css?v=20261212s4d");
+@import url("reset.css?v=20261212s4d");
+@import url("global.css?v=20261212s4d");
+@import url("components/button.css?v=20261212s4d");
+@import url("components/form.css?v=20261212s4d");
+@import url("components/card.css?v=20261212s4d");
+@import url("components/badge.css?v=20261212s4d");
+@import url("components/table.css?v=20261212s4d");
+@import url("components/feedback.css?v=20261212s4d");
+@import url("components/timeline.css?v=20261212s4d");
+@import url("components/navigation.css?v=20261212s4d");
+@import url("components/upload.css?v=20261212s4d");
+@import url("layout/app-shell.css?v=20261212s4d");
