@@ -1,12 +1,13 @@
 # Sprint 4 — Sprint Backlog: Tiến độ đồ án
 
-**Sprint 4: Theo dõi tiến độ đồ án** (EP3 — US3.1, US3.2, US3.3)
-Nhánh: `feature/sprint-4` (tách từ `main` sau khi gộp Sprint 2 và Sprint 3).
-Thời gian: ……/12 – ……/12/2026 *(nhóm điền)*
+**Sprint 4: Theo dõi tiến độ đồ án** (EP3/EP5 — US3.1, US3.2, US3.3 / US-5.1–US-5.6 & US-4.1–US-4.2)
+Nhánh: `feature/sprint-4`, `feature/sprint-4-backend` — **Đã hoàn thành và gộp vào `main`** (PR #5 `610b172`, PR #8 `4362710`; 5/5 unit test `test_sprint4.py` đạt).
+Thời gian thực hiện: 11/12 – 12/12/2026.
 
 Tài liệu liên quan:
-- Luồng chi tiết: AD5, AD6, AD7 trong [`database/use-case-activity-diagram.md`](../database/use-case-activity-diagram.md)
+- Luồng chi tiết: AD5, AD6, AD7 trong [`docs/diagrams/activity-diagram.md`](diagrams/activity-diagram.md)
 - Bảng dữ liệu: mục 6 (Tiến độ) và mục 7 (Lịch họp) trong [`database/db/init/01-schema.sql`](../database/db/init/01-schema.sql)
+- Tổng hợp các Sprint & tiến độ: [`sprint_backlogs.md`](sprint_backlogs.md), [`sprint_progress.md`](sprint_progress.md)
 - Cách viết theo mẫu Sprint 3: [`sprint3_bao_cao_cong_viec.md`](sprint3_bao_cao_cong_viec.md), [`sprint3_luong_hoat_dong_va_kiem_thu.md`](sprint3_luong_hoat_dong_va_kiem_thu.md)
 
 Cả 15 quyết định ở mục 4 đã được nhóm chốt ngày 11/12/2026.
@@ -28,10 +29,10 @@ Sau Sprint 4, giảng viên hướng dẫn (GVHD) và nhóm sinh viên theo dõi
 
 | Task | Nội dung | User story | Ưu tiên | Điểm | Trạng thái |
 |---|---|---|:-:|:-:|:-:|
-| **S4.1** | Mốc tiến độ & task | S4.1-1 → S4.1-4 | Cao | 13 | Chưa làm |
-| **S4.2** | Báo cáo tiến độ | S4.2-1 → S4.2-4 | Cao | 13 | Chưa làm |
-| **S4.3** | Lịch họp với GVHD | S4.3-1 → S4.3-4 | Trung bình | 13 | Chưa làm |
-| **S4.4** | Thông báo & trang Tổng quan | S4.4-1 → S4.4-2 | Trung bình | 5 | Chưa làm |
+| **S4.1** | Mốc tiến độ & task | S4.1-1 → S4.1-4 | Cao | 13 | Hoàn thành |
+| **S4.2** | Báo cáo tiến độ | S4.2-1 → S4.2-4 | Cao | 13 | Hoàn thành |
+| **S4.3** | Lịch họp với GVHD | S4.3-1 → S4.3-4 | Trung bình | 13 | Hoàn thành |
+| **S4.4** | Thông báo & trang Tổng quan | S4.4-1 → S4.4-2 | Trung bình | 5 | Hoàn thành |
 | | | | | **44** | |
 
 *Điểm (story point) ước lượng theo dãy 1, 2, 3, 5, 8: càng lớn càng tốn công. Cả nhóm ước lượng lại ở buổi lập kế hoạch sprint.*
