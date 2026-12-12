@@ -157,6 +157,10 @@ CREATE TABLE thesis_projects (
     period_id INTEGER NOT NULL,
     advisor_id INTEGER NOT NULL,
     status TEXT NOT NULL DEFAULT 'IN_PROGRESS',
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE (id, period_id),
+    UNIQUE (id, advisor_id),
     FOREIGN KEY (topic_id) REFERENCES topics (id),
     FOREIGN KEY (period_id) REFERENCES thesis_periods (id),
     FOREIGN KEY (advisor_id) REFERENCES lecturer_profiles (user_id)
@@ -165,10 +169,112 @@ CREATE TABLE thesis_project_members (
     project_id INTEGER NOT NULL,
     student_id INTEGER NOT NULL,
     period_id INTEGER NOT NULL,
+    joined_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (project_id, student_id),
     UNIQUE (student_id, period_id),
     FOREIGN KEY (project_id) REFERENCES thesis_projects (id) ON DELETE CASCADE,
     FOREIGN KEY (student_id) REFERENCES student_profiles (user_id)
+);
+CREATE TABLE project_milestones (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    project_id INTEGER NOT NULL,
+    title TEXT NOT NULL,
+    description TEXT,
+    milestone_type TEXT NOT NULL DEFAULT 'CUSTOM',
+    due_date DATE NOT NULL,
+    sort_order INTEGER NOT NULL DEFAULT 0,
+    created_by INTEGER NOT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE (id, project_id),
+    FOREIGN KEY (project_id) REFERENCES thesis_projects (id) ON DELETE CASCADE,
+    FOREIGN KEY (created_by) REFERENCES users (id)
+);
+CREATE TABLE tasks (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    project_id INTEGER NOT NULL,
+    milestone_id INTEGER,
+    title TEXT NOT NULL,
+    description TEXT,
+    priority TEXT NOT NULL DEFAULT 'MEDIUM',
+    deadline DATETIME NOT NULL,
+    status TEXT NOT NULL DEFAULT 'TODO',
+    assignee_id INTEGER,
+    created_by INTEGER NOT NULL,
+    completed_at DATETIME,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (project_id) REFERENCES thesis_projects (id) ON DELETE CASCADE,
+    FOREIGN KEY (milestone_id, project_id) REFERENCES project_milestones (id, project_id) ON DELETE CASCADE,
+    FOREIGN KEY (project_id, assignee_id) REFERENCES thesis_project_members (project_id, student_id) ON DELETE CASCADE,
+    FOREIGN KEY (created_by) REFERENCES users (id)
+);
+CREATE TABLE progress_reports (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    project_id INTEGER NOT NULL,
+    milestone_id INTEGER,
+    report_type TEXT NOT NULL DEFAULT 'PROGRESS',
+    version_no INTEGER NOT NULL DEFAULT 1,
+    submitted_by INTEGER NOT NULL,
+    title TEXT NOT NULL,
+    content TEXT,
+    status TEXT NOT NULL DEFAULT 'SUBMITTED',
+    feedback TEXT,
+    reviewed_by INTEGER,
+    reviewed_at DATETIME,
+    submitted_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    milestone_key INTEGER GENERATED ALWAYS AS (IFNULL(milestone_id, 0)) STORED,
+    UNIQUE (project_id, report_type, milestone_key, version_no),
+    CHECK (report_type = 'FINAL' OR milestone_id IS NOT NULL),
+    CHECK (status = 'SUBMITTED' OR reviewed_by IS NOT NULL),
+    FOREIGN KEY (project_id) REFERENCES thesis_projects (id) ON DELETE CASCADE,
+    FOREIGN KEY (milestone_id, project_id) REFERENCES project_milestones (id, project_id),
+    FOREIGN KEY (project_id, submitted_by) REFERENCES thesis_project_members (project_id, student_id),
+    FOREIGN KEY (reviewed_by) REFERENCES users (id)
+);
+CREATE TABLE report_attachments (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    report_id INTEGER NOT NULL,
+    kind TEXT NOT NULL,
+    file_name TEXT,
+    storage_path TEXT,
+    mime_type TEXT,
+    file_size_bytes INTEGER,
+    url TEXT,
+    FOREIGN KEY (report_id) REFERENCES progress_reports (id) ON DELETE CASCADE
+);
+CREATE TABLE rooms (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    code TEXT NOT NULL UNIQUE,
+    building TEXT,
+    name TEXT NOT NULL,
+    capacity INTEGER NOT NULL DEFAULT 30,
+    layout_image_url TEXT,
+    is_active INTEGER NOT NULL DEFAULT 1
+);
+CREATE TABLE meeting_slots (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    lecturer_id INTEGER NOT NULL,
+    start_at DATETIME NOT NULL,
+    end_at DATETIME NOT NULL,
+    mode TEXT NOT NULL DEFAULT 'ONLINE',
+    meeting_link TEXT,
+    room_id INTEGER,
+    agenda TEXT,
+    status TEXT NOT NULL DEFAULT 'AVAILABLE',
+    project_id INTEGER,
+    booked_by INTEGER,
+    booked_at DATETIME,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE (lecturer_id, start_at),
+    CHECK (end_at > start_at),
+    CHECK (mode <> 'OFFLINE' OR room_id IS NOT NULL),
+    CHECK (status <> 'BOOKED' OR (project_id IS NOT NULL AND booked_by IS NOT NULL AND booked_at IS NOT NULL)),
+    FOREIGN KEY (lecturer_id) REFERENCES lecturer_profiles (user_id),
+    FOREIGN KEY (room_id) REFERENCES rooms (id),
+    FOREIGN KEY (project_id, lecturer_id) REFERENCES thesis_projects (id, advisor_id),
+    FOREIGN KEY (project_id, booked_by) REFERENCES thesis_project_members (project_id, student_id)
 );
 CREATE TABLE grade_rubrics (
     id INTEGER PRIMARY KEY AUTOINCREMENT,

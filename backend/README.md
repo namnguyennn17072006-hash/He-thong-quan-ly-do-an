@@ -93,8 +93,56 @@ Khi giảng viên **chấp nhận** một nguyện vọng (một transaction, kh
 
 Các thao tác duyệt / quyết định đều ghi `notifications` cho người liên quan (hiện ở khối Thông báo của trang Tổng quan).
 
+### Sprint 4 — Theo dõi tiến độ, Báo cáo & Lịch họp (`app/api/routes/projects.py`, `meetings.py`, `progress.py`)
+
+#### Đồ án, mốc tiến độ & công việc (`US3.1`)
+| Endpoint | Vai trò | Ghi chú |
+|---|---|---|
+| `GET /api/projects` | Mọi vai trò | Lọc theo vai trò + kèm `pending_report_count`, `overdue_task_count`, `final_window`. Hỗ trợ `?period_id=`, `?all_periods=true`, `?status=`, `?scope=`, `?q=` |
+| `GET /api/projects/me` | `STUDENT` | Trả chi tiết đồ án của sinh viên trong đợt hiện tại (`404` nếu chưa có đề tài) |
+| `GET /api/projects/{project_id}` | Thành viên / GVHD / CNBM bộ môn / Giáo vụ / Admin | Trả chi tiết đồ án, thành viên, mốc tiến độ, công việc (`is_overdue`), báo cáo (`is_late`) + đính kèm, `final_window` và thống kê |
+| `GET /api/projects/{project_id}/final-window` | Quyền xem đồ án | Khung thời gian nộp báo cáo cuối kỳ `{name, start_at, end_at, is_open}` |
+| `PATCH /api/projects/{project_id}/status` | `LECTURER` (GVHD) | Chuyển `ELIGIBLE_FOR_DEFENSE` / `IN_PROGRESS` |
+| `GET /api/projects/{project_id}/milestones` | Quyền xem đồ án | Danh sách mốc tiến độ kèm số công việc và trạng thái báo cáo mới nhất |
+| `POST /api/projects/{project_id}/milestones` | `LECTURER` (GVHD) | Tạo mốc (`WEEKLY` \| `MONTHLY` \| `CUSTOM`) |
+| `POST /api/projects/{project_id}/milestones/bulk` | `LECTURER` (GVHD) | Tạo hàng loạt `1..20` mốc theo tuần (`WEEKLY`) hoặc tháng (`MONTHLY`) |
+| `PUT /api/milestones/{milestone_id}` | `LECTURER` (GVHD) | Cập nhật mốc tiến độ |
+| `DELETE /api/milestones/{milestone_id}` | `LECTURER` (GVHD) | Chặn `409` nếu đã có báo cáo nộp; nếu chỉ có công việc thì xóa kèm công việc |
+| `GET /api/projects/{project_id}/tasks` | Quyền xem đồ án | Hỗ trợ `?status=`, `?milestone_id=`, `?assignee_id=`, `?overdue_only=true`; tự tính `is_overdue` |
+| `POST /api/projects/{project_id}/tasks` | `LECTURER` (GVHD) | Giao công việc (`LOW` \| `MEDIUM` \| `HIGH`), kiểm tra `milestone_id` thuộc đồ án và `assignee_id` thuộc nhóm |
+| `PUT /api/tasks/{task_id}` | `LECTURER` (GVHD) | Chỉnh sửa công việc (kể cả mở lại công việc đã `DONE`) |
+| `PATCH /api/tasks/{task_id}/status` | Sinh viên được giao / GVHD | Chuyển `TODO` \| `IN_PROGRESS` \| `DONE`; chỉ GVHD mới mở lại được công việc đã `DONE` (`403` nếu SV mở lại) |
+| `DELETE /api/tasks/{task_id}` | `LECTURER` (GVHD) | Xóa công việc |
+
+#### Báo cáo tiến độ, báo cáo cuối kỳ & tệp đính kèm (`US3.2`)
+| Endpoint | Vai trò | Ghi chú |
+|---|---|---|
+| `GET /api/projects/{project_id}/reports` | Quyền xem đồ án | Hỗ trợ `?report_type=PROGRESS\|FINAL`, `?milestone_id=`; kèm `is_late` và danh sách `attachments` |
+| `GET /api/reports/{report_id}` | Quyền xem đồ án | Chi tiết một báo cáo kèm danh sách đính kèm |
+| `POST /api/projects/{project_id}/reports` | `STUDENT` (thành viên nhóm) | Hỗ trợ `application/json` và `multipart/form-data`; bắt buộc `≥ 1` đính kèm (PDF/DOCX kiểm tra nội dung thực ≤ 20 MB hoặc link `http(s)://`); chỉ nộp lại khi bản mới nhất `REVISION_REQUESTED` (`409` nếu đang `SUBMITTED`/`APPROVED`); `FINAL` chỉ nộp trong mốc `REPORT_SUBMISSION` |
+| `POST /api/reports/{report_id}/attachments` | `STUDENT` (thành viên nhóm) | Bổ sung đính kèm `LINK` hoặc `FILE` base64 khi báo cáo còn `SUBMITTED` |
+| `POST /api/reports/{report_id}/attachments/upload` | `STUDENT` (thành viên nhóm) | Tải lên trực tiếp `multipart/form-data` hoặc binary body (`PDF`/`DOCX` ≤ 20 MB) |
+| `GET /api/attachments/{attachment_id}` / `.../download` | Quyền xem đồ án | Tải tệp đính kèm có kiểm tra quyền và chặn path traversal |
+| `DELETE /api/attachments/{attachment_id}` | `STUDENT` (thành viên nhóm) | Gỡ đính kèm khi báo cáo còn `SUBMITTED` (giữ tối thiểu 1 đính kèm) |
+| `POST /api/reports/{report_id}/review` | `LECTURER` (GVHD) | `{decision: APPROVED \| REVISION_REQUESTED, feedback}` — yêu cầu sửa bắt buộc `feedback` |
+
+#### Phòng họp, lịch họp 1-1 (`US3.3`) & Trang Tổng quan (`S4.4`)
+| Endpoint | Vai trò | Ghi chú |
+|---|---|---|
+| `GET /api/rooms` | Mọi vai trò | Danh sách phòng đang hoạt động (`?include_inactive=true` cho giảng viên/bộ môn/giáo vụ/admin) |
+| `GET /api/meeting-slots` | Mọi vai trò | SV chỉ xem khung giờ của GVHD mình (ẩn `project_id`, `topic_title`, `booked_by*`, `meeting_link`, `agenda` của nhóm khác); GV xem lịch mình |
+| `POST /api/meeting-slots` | `LECTURER` | Nhận `{date, start_time, end_time, mode, meeting_link\|room_id, agenda}` tự chia slot 30 phút trong tương lai và trả `{created, skipped}` (hoặc slot đơn `start_at`/`end_at`), tự tái sử dụng slot `CANCELLED` cùng `start_at` |
+| `PUT /api/meeting-slots/{slot_id}` | `LECTURER` (chủ lịch) | Cập nhật khung giờ; thông báo sinh viên nếu lịch đã `BOOKED` |
+| `POST /api/meeting-slots/{slot_id}/book` | `STUDENT` (thành viên nhóm) | Đặt lịch của đúng GVHD (khóa `FOR UPDATE`, mỗi nhóm tối đa 1 lịch sắp diễn ra `409`); báo GVHD và các thành viên khác |
+| `POST /api/meeting-slots/{slot_id}/cancel-booking` | `STUDENT` (thành viên nhóm) | Hủy đặt lịch khi còn `≥ MEETING_CANCEL_MIN_HOURS` (mặc định 24 giờ, dưới 24 giờ trả `409`) |
+| `POST /api/meeting-slots/{slot_id}/cancel` | `LECTURER` / `STUDENT` | GV hủy bất kỳ lúc nào (slot trống → xóa hẳn; slot đã đặt → `CANCELLED` + thông báo); SV hủy theo quy tắc 24 giờ |
+| `DELETE /api/meeting-slots/{slot_id}` | `LECTURER` (chủ lịch) | Slot trống → xóa hẳn (`204`); slot đã đặt → chuyển `CANCELLED` (`200`) và thông báo |
+| `GET /api/progress/summary` | Mọi vai trò | Dữ liệu trọng tâm tiến độ cho trang Tổng quan (task quá hạn / 7 ngày tới, báo cáo cần sửa / chờ duyệt, lịch họp sắp tới) |
+
 ### Thông báo & Health
-- `GET /api/announcements` (đọc từ `notifications` của người dùng hiện tại)
+- `GET /api/announcements` (trả thêm `is_read`, `type`, `ref_type`, `ref_id`, `project_id`)
+- `POST /api/announcements/{announcement_id}/read` (đánh dấu 1 thông báo đã đọc)
+- `POST /api/announcements/read-all` (đánh dấu tất cả thông báo đã đọc)
 - `GET /health`
 
 ## Test
@@ -110,4 +158,4 @@ cd backend
 
 Tài khoản demo: xem bảng "Tài khoản demo" trong [README ở thư mục gốc](../README.md#tài-khoản-demo) (mật khẩu chung `Password@123`, chỉ dùng local/dev).
 
-Unit test (`tests/test_api.py`, `tests/test_sprint3.py`) dùng dữ liệu riêng trong SQLite, không phụ thuộc file seed.
+Unit test (`tests/test_api.py`, `tests/test_sprint3.py`, `tests/test_sprint4.py`) dùng dữ liệu riêng trong SQLite, không phụ thuộc file seed.

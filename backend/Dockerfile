@@ -20,7 +20,8 @@ RUN python -m pip install --upgrade pip \
 COPY backend /app/backend
 COPY frontend /app/frontend
 
-RUN chown -R appuser:appgroup /app
+RUN mkdir -p /app/backend/uploads \
+    && chown -R appuser:appgroup /app
 USER appuser
 
 EXPOSE 8000
