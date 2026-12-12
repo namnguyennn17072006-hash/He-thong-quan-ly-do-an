@@ -415,7 +415,7 @@
                     return;
                 }
                 close();
-                const skipped = res.skipped.length ? ` Bỏ qua: ${res.skipped.map((x) => `đã có slot lúc ${hm(x.start_at)}`).join(", ")}.` : "";
+                const skipped = res.skipped.length ? ` Bỏ qua: ${res.skipped.map((x) => `${hm(x.start_at)} (${x.reason})`).join(", ")}.` : "";
                 GPM.toast(`Đã mở ${res.created.length} slot.${skipped}`, res.skipped.length ? "info" : "success", 6000);
                 goWeek(GPM.toDate(f.date.value));
             } catch (err) {
