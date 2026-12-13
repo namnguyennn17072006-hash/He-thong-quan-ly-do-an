@@ -34,14 +34,18 @@ def login(payload: LoginRequest, db: Session = Depends(get_db)):
     if not verify_password(payload.password, user["password_hash"]):
         if user["status"] != "ACTIVE":
             raise invalid
-        failures = int(user["failed_login_count"]) + 1
-        lock_until = now + timedelta(minutes=15) if failures >= 3 else None
+        # Cộng số lần sai NGAY TRONG câu UPDATE (không đọc - cộng - ghi): nhiều lượt sai gửi đồng thời
+        # vẫn được đếm đủ và khóa tài khoản. (Phát hiện nhờ integration_tests/test_mysql.py)
+        # locked_until đứng trước để MySQL (gán trái -> phải) và SQLite (dùng giá trị cũ) cho cùng kết quả.
         db.execute(text("""
-            UPDATE users SET failed_login_count = :failures, locked_until = :locked_until
+            UPDATE users
+            SET locked_until = CASE WHEN failed_login_count + 1 >= 3 THEN :lock_until ELSE NULL END,
+                failed_login_count = CASE WHEN failed_login_count >= 255 THEN 255 ELSE failed_login_count + 1 END
             WHERE id = :id
-        """), {"failures": min(failures, 255), "locked_until": lock_until, "id": user["id"]})
+        """), {"lock_until": now + timedelta(minutes=15), "id": user["id"]})
         db.commit()
-        if lock_until:
+        failures = db.execute(text("SELECT failed_login_count FROM users WHERE id = :id"), {"id": user["id"]}).scalar()
+        if int(failures or 0) >= 3:
             raise HTTPException(status_code=423, detail="Tài khoản tạm khóa 15 phút do đăng nhập sai nhiều lần")
         raise invalid
 
