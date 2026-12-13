@@ -32,7 +32,7 @@
         STUDENT: { id: 0, full_name: "Nguyễn Minh Đức", email: "sv01@sis.hust.edu.vn", roles: ["STUDENT"] },
         LECTURER: { id: 0, full_name: "Lê Thị Bình", email: "binh.le@hust.edu.vn", roles: ["LECTURER"] },
         HEAD_OF_DEPT: { id: 0, full_name: "Trần Văn An", email: "an.tran@hust.edu.vn", roles: ["LECTURER", "HEAD_OF_DEPT"] },
-        HEAD_OF_FACULTY: { id: 0, full_name: "Lê Thanh Hải", email: "truongkhoa@hust.edu.vn", roles: ["HEAD_OF_FACULTY"] },
+        HEAD_OF_FACULTY: { id: 0, full_name: "Lã Thế Vinh", email: "vinh.lt@hust.edu.vn", roles: ["LECTURER", "HEAD_OF_FACULTY"] },
         ACADEMIC_STAFF: { id: 0, full_name: "Nguyễn Thu Hà", email: "ha.nguyen@hust.edu.vn", roles: ["ACADEMIC_STAFF"] },
         ADMIN: { id: 0, full_name: "Quản trị hệ thống", email: "admin@hust.edu.vn", roles: ["ADMIN"] },
     };

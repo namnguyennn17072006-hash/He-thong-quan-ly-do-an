@@ -39,7 +39,7 @@ ROLE_LABEL = {"CHAIR": "Chủ tịch", "SECRETARY": "Thư ký", "MEMBER": "Ủy 
 GRADE_ROLES = ("ADVISOR", "REVIEWER", "COUNCIL")
 GRADE_LABEL = {"ADVISOR": "điểm hướng dẫn", "REVIEWER": "điểm phản biện", "COUNCIL": "điểm bảo vệ"}
 STATUS_LABEL = {"DRAFT": "Nháp", "APPROVED": "Đã chốt", "COMPLETED": "Hoàn thành", "CANCELLED": "Đã hủy"}
-FACULTY_HEAD = "HEAD_OF_FACULTY"   # Chủ nhiệm khoa: hội đồng gom theo chủ đề, gồm đồ án nhiều bộ môn -> việc cấp khoa
+FACULTY_HEAD = "HEAD_OF_FACULTY"   # Chủ nhiệm khoa (giảng viên kiêm, faculties.head_id): chốt hội đồng của khoa mình
 VIEW_ALL = {"ACADEMIC_STAFF", FACULTY_HEAD, "HEAD_OF_DEPT", "ADMIN"}
 
 
@@ -160,7 +160,7 @@ def _sessions_of(db: Session, council_ids: list[int]) -> dict[int, list[dict]]:
                    s.reviewer_id, ru.full_name AS reviewer_name,
                    p.advisor_id, au.full_name AS advisor_name, p.status AS project_status,
                    t.title AS topic_title, t.department_id, d.name AS department_name,
-                   t.theme_id, th.name AS theme_name
+                   t.theme_id, th.name AS theme_name, th.faculty_id, f.code AS faculty_code, f.name AS faculty_name
             FROM defense_sessions s
             JOIN users ru ON ru.id = s.reviewer_id
             JOIN thesis_projects p ON p.id = s.project_id
@@ -168,6 +168,7 @@ def _sessions_of(db: Session, council_ids: list[int]) -> dict[int, list[dict]]:
             JOIN topics t ON t.id = p.topic_id
             JOIN departments d ON d.id = t.department_id
             LEFT JOIN topic_themes th ON th.id = t.theme_id
+            LEFT JOIN faculties f ON f.id = th.faculty_id
             WHERE s.council_id IN :ids
             ORDER BY s.council_id, s.order_no
         """).bindparams(bindparam("ids", expanding=True)),
@@ -189,15 +190,43 @@ def _has_grades(db: Session, council_id: int) -> bool:
     ).first())
 
 
+def _council_faculty(sessions: list[dict]) -> dict | None:
+    """Khoa của hội đồng = khoa của chủ đề các đồ án (R4b bảo đảm chỉ một khoa). None khi chưa có đồ án."""
+    found = {(s["faculty_id"], s["faculty_code"], s["faculty_name"]) for s in sessions if s["faculty_id"] is not None}
+    if len(found) != 1:
+        return None
+    fid, code, name = found.pop()
+    return {"id": fid, "code": code, "name": name}
+
+
+def _headed_faculties(db: Session, user: dict) -> set[int]:
+    """Các khoa người đang đăng nhập làm Chủ nhiệm khoa (faculties.head_id)."""
+    if FACULTY_HEAD not in user["roles"]:
+        return set()
+    return set(db.execute(text("SELECT id FROM faculties WHERE head_id = :uid"), {"uid": user["id"]}).scalars())
+
+
+def _is_head_of(db: Session, sessions: list[dict], user: dict) -> bool:
+    faculty = _council_faculty(sessions)
+    return faculty is not None and faculty["id"] in _headed_faculties(db, user)
+
+
+def _require_head_of(db: Session, council_id: int, user: dict) -> None:
+    """R1: Chủ nhiệm khoa chỉ chốt / mở lại / mở khóa điểm hội đồng của khoa mình."""
+    if not _is_head_of(db, _sessions_of(db, [council_id])[council_id], user):
+        raise _http(status.HTTP_403_FORBIDDEN, "Hội đồng không thuộc khoa bạn phụ trách")
+
+
 def _council_out(db: Session, c: dict, members: list[dict], sessions: list[dict], user: dict) -> dict:
     roles = set(user["roles"])
     st = c["status"]
     staff = "ACADEMIC_STAFF" in roles
-    head = FACULTY_HEAD in roles   # Chủ nhiệm khoa chốt / mở lại / mở khóa điểm mọi hội đồng (R1)
+    head = FACULTY_HEAD in roles and _is_head_of(db, sessions, user)   # Chủ nhiệm khoa của khoa hội đồng (R1)
     chair = next((m for m in members if m["role"] == "CHAIR"), None)
     graded = _has_grades(db, c["id"]) if st in ("DRAFT", "APPROVED") else st == "COMPLETED"
     return {
         **c,
+        "faculty": _council_faculty(sessions),
         "status_label": STATUS_LABEL[st],
         "members": members,
         "sessions": sessions,
@@ -342,10 +371,12 @@ def _validate(db: Session, period: dict, data: dict, council_id: int | None) -> 
     if project_ids:
         rows = db.execute(
             text("""
-                SELECT p.id, p.period_id, p.status, p.advisor_id, t.title,
+                SELECT p.id, p.period_id, p.status, p.advisor_id, t.title, th.faculty_id, f.name AS faculty_name,
                        (SELECT c.code FROM defense_sessions s JOIN defense_councils c ON c.id = s.council_id
                         WHERE s.project_id = p.id AND s.council_id <> :cid AND c.status <> 'CANCELLED' LIMIT 1) AS other_council
                 FROM thesis_projects p JOIN topics t ON t.id = p.topic_id
+                LEFT JOIN topic_themes th ON th.id = t.theme_id
+                LEFT JOIN faculties f ON f.id = th.faculty_id
                 WHERE p.id IN :ids
             """).bindparams(bindparam("ids", expanding=True)),
             {"ids": project_ids, "cid": self_id},
@@ -366,6 +397,15 @@ def _validate(db: Session, period: dict, data: dict, council_id: int | None) -> 
                 f'{names.get(p["advisor_id"], "GVHD")} là GV hướng dẫn đồ án "{p["title"]}" '
                 "nên không được ngồi hội đồng này"
             )
+
+    # R4b: hội đồng gom theo chủ đề, mỗi chủ đề thuộc một khoa -> một hội đồng chỉ gồm đồ án của một khoa
+    # (khoa của đồ án = khoa của chủ đề đề tài; giảng viên ngồi hội đồng thì không giới hạn khoa)
+    no_faculty = [p["title"] for p in projects.values() if p["faculty_id"] is None]
+    if no_faculty:
+        raise bad(f'Đề tài "{no_faculty[0]}" chưa có chủ đề thuộc khoa nào nên chưa xếp vào hội đồng được')
+    faculty_names = sorted({p["faculty_name"] for p in projects.values()})
+    if len(faculty_names) > 1:
+        raise bad(f"Một hội đồng chỉ gồm đồ án của một khoa (đang lẫn {' và '.join(faculty_names)}). Lọc theo chủ đề để chọn đồ án")
 
     slots = _schedule(start, end, len(sessions), data["slot_minutes"])
 
@@ -512,13 +552,18 @@ def _notify_council(db: Session, council: dict, type_: str, title: str, body: st
 
 
 def _notify_faculty_heads(db: Session, council_id: int, code: str, verb: str) -> None:
-    """Giáo vụ lập / sửa xong hội đồng: báo Chủ nhiệm khoa có hội đồng chờ chốt lịch."""
+    """Giáo vụ lập / sửa xong hội đồng: báo Chủ nhiệm khoa CỦA KHOA HỘI ĐỒNG có hội đồng chờ chốt lịch.
+    Hội đồng chưa có đồ án thì chưa biết khoa nên chưa báo ai."""
+    faculty = _council_faculty(_sessions_of(db, [council_id])[council_id])
+    if faculty is None:
+        return
     heads = db.execute(
         text("""
-            SELECT u.id FROM users u JOIN user_roles ur ON ur.user_id = u.id JOIN roles r ON r.id = ur.role_id
-            WHERE r.code = :role AND u.status = 'ACTIVE'
+            SELECT u.id FROM faculties f JOIN users u ON u.id = f.head_id
+            JOIN user_roles ur ON ur.user_id = u.id JOIN roles r ON r.id = ur.role_id
+            WHERE f.id = :fid AND r.code = :role AND u.status = 'ACTIVE'
         """),
-        {"role": FACULTY_HEAD},
+        {"fid": faculty["id"], "role": FACULTY_HEAD},
     ).scalars().all()
     for uid in heads:
         _notify(db, uid, "COUNCIL_PENDING", "Có hội đồng chờ chốt lịch",
@@ -561,6 +606,7 @@ def list_councils(
         "councils": councils,
         "unscheduled_projects": int(waiting or 0),
         "can_create": "ACADEMIC_STAFF" in user["roles"],
+        "headed_faculties": sorted(_headed_faculties(db, user)),   # Chủ nhiệm khoa: các khoa mình phụ trách
         "limits": {"min_members": MIN_MEMBERS, "max_members": MAX_MEMBERS, "max_projects": MAX_PROJECTS,
                    "slot_minutes": SLOT_DEFAULT, "lunch": [LUNCH_START.strftime("%H:%M"), LUNCH_END.strftime("%H:%M")]},
     }
@@ -604,12 +650,14 @@ def _eligible_projects(db: Session, period_id: int, council_id: int | None, ids:
     extra = " AND p.id IN :ids" if ids is not None else ""
     stmt = text(f"""
         SELECT p.id, t.title AS topic_title, p.advisor_id, u.full_name AS advisor_name,
-               t.department_id, d.name AS department_name, t.theme_id, th.name AS theme_name
+               t.department_id, d.name AS department_name, t.theme_id, th.name AS theme_name,
+               th.faculty_id, f.code AS faculty_code
         FROM thesis_projects p
         JOIN topics t ON t.id = p.topic_id
         JOIN users u ON u.id = p.advisor_id
         JOIN departments d ON d.id = t.department_id
         LEFT JOIN topic_themes th ON th.id = t.theme_id
+        LEFT JOIN faculties f ON f.id = th.faculty_id
         WHERE p.period_id = :pid AND p.status = 'ELIGIBLE_FOR_DEFENSE'
           AND NOT EXISTS (SELECT 1 FROM defense_sessions s JOIN defense_councils c ON c.id = s.council_id
                           WHERE s.project_id = p.id AND c.status <> 'CANCELLED' AND c.id <> :cid){extra}
@@ -632,7 +680,10 @@ def council_options(
 ):
     period = _period(db)
     rooms = db.execute(text("SELECT id, code, name, building, capacity FROM rooms WHERE is_active = 1 ORDER BY code")).mappings().all()
-    themes = db.execute(text("SELECT id, code, name FROM topic_themes WHERE is_active = 1 ORDER BY sort_order, name")).mappings().all()
+    themes = db.execute(text("""
+        SELECT th.id, th.code, th.name, th.faculty_id, f.code AS faculty_code FROM topic_themes th
+        LEFT JOIN faculties f ON f.id = th.faculty_id WHERE th.is_active = 1 ORDER BY th.sort_order, th.name
+    """)).mappings().all()
     departments = db.execute(text("SELECT id, name FROM departments ORDER BY name")).mappings().all()
     busy = _engagements(db, period["id"], council_id)
     load: dict[int, int] = {}
@@ -825,7 +876,7 @@ def update_council(
     return _council_detail(db, council_id, user)
 
 
-@councils_router.post("/{council_id}/approve", summary="Chủ nhiệm khoa chốt lịch hội đồng (R9)")
+@councils_router.post("/{council_id}/approve", summary="Chủ nhiệm khoa (của khoa hội đồng) chốt lịch hội đồng (R9)")
 def approve_council(
     council_id: int,
     user: dict = Depends(require_roles(FACULTY_HEAD)),
@@ -838,6 +889,7 @@ def approve_council(
     data = _stored_dict(db, c)
     if not data["sessions"]:
         raise _http(status.HTTP_400_BAD_REQUEST, "Hội đồng chưa có đồ án nào")
+    _require_head_of(db, council_id, user)
     _lock_resources(db, data)
     if _council_row(db, council_id, lock=True)["status"] != "DRAFT":   # người khác vừa chốt / giáo vụ vừa hủy
         raise _http(status.HTTP_409_CONFLICT, "Hội đồng vừa được chốt hoặc hủy, tải lại trang")
@@ -862,6 +914,7 @@ def reopen_council(
     c = _council_row(db, council_id, lock=True)
     if c["status"] != "APPROVED":
         raise _http(status.HTTP_409_CONFLICT, "Chỉ mở lại được hội đồng đã chốt")
+    _require_head_of(db, council_id, user)
     if _has_grades(db, council_id):
         raise _http(status.HTTP_409_CONFLICT, "Đã có người chấm điểm trong hội đồng này, không mở lại được")
     with _writing(db):
@@ -1045,6 +1098,7 @@ def unlock_council(
     c = _council_row(db, council_id, lock=True)
     if c["status"] != "COMPLETED":
         raise _http(status.HTTP_409_CONFLICT, "Hội đồng chưa chốt điểm")
+    _require_head_of(db, council_id, user)
     now = _now()
     project_ids = [s["project_id"] for s in _sessions_of(db, [council_id])[council_id]]
     with _writing(db):

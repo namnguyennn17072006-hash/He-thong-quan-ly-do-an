@@ -8,7 +8,7 @@ INSERT INTO roles (id, code, name, description) VALUES
   (3, 'HEAD_OF_DEPT', 'Chủ nhiệm bộ môn (Head of Dept)', 'Duyệt đề tài, phân công sinh viên chưa có đề tài, theo dõi tiến độ đồ án của bộ môn và thống kê.'),
   (4, 'ACADEMIC_STAFF', 'Giáo vụ Khoa (Academic Staff)', 'Tổ chức hội đồng, phân công phòng ốc, lên lịch bảo vệ chính thức.'),
   (5, 'ADMIN', 'Quản trị hệ thống (System Admin)', 'Thiết lập môi trường, cấp phát tài khoản, phân quyền và bảo trì dữ liệu.'),
-  (6, 'HEAD_OF_FACULTY', 'Chủ nhiệm khoa (Head of Faculty)', 'Chốt lịch hội đồng bảo vệ, mở lại hội đồng về nháp, mở khóa điểm đã chốt (hội đồng gồm đồ án nhiều bộ môn).');
+  (6, 'HEAD_OF_FACULTY', 'Chủ nhiệm khoa (Head of Faculty)', 'Giảng viên kiêm. Chốt lịch, mở lại hội đồng bảo vệ và mở khóa điểm đã chốt của khoa mình (khoa của chủ đề đề tài).');
 
 INSERT INTO resources (id, code, group_name, name) VALUES
   (1, 'PROFILE', 'Tài khoản', 'Thông tin cá nhân (Profile)'),

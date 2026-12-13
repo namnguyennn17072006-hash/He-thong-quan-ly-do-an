@@ -177,14 +177,27 @@ CREATE TABLE period_milestones (
 -- ---------------------------------------------------------------------
 -- 4. ĐỀ TÀI & ĐĂNG KÝ  -- EP2 (US2.1, US2.2, US2.3)
 -- ---------------------------------------------------------------------
+CREATE TABLE faculties (
+  id         BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  code       VARCHAR(20)  NOT NULL,
+  name       VARCHAR(150) NOT NULL,
+  head_id    BIGINT UNSIGNED NULL COMMENT 'Chủ nhiệm khoa: một giảng viên kiêm (có vai trò HEAD_OF_FACULTY)',
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_faculties_code (code),
+  CONSTRAINT fk_faculties_head FOREIGN KEY (head_id) REFERENCES users (id)
+) ENGINE=InnoDB COMMENT='Khoa (KHMT, KTMT). Khoa gắn với CHỦ ĐỀ đề tài, không gắn với giảng viên / bộ môn (Sprint 5)';
+
 CREATE TABLE topic_themes (
   id         BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   code       VARCHAR(30)  NOT NULL,
   name       VARCHAR(150) NOT NULL,
+  faculty_id BIGINT UNSIGNED NULL COMMENT 'Khoa phụ trách chủ đề: hội đồng gom theo chủ đề nên thuộc một khoa',
   is_active  TINYINT(1) NOT NULL DEFAULT 1,
   sort_order SMALLINT UNSIGNED NOT NULL DEFAULT 0,
   PRIMARY KEY (id),
-  UNIQUE KEY uq_topic_themes_code (code)
+  UNIQUE KEY uq_topic_themes_code (code),
+  KEY idx_topic_themes_faculty (faculty_id),
+  CONSTRAINT fk_topic_themes_faculty FOREIGN KEY (faculty_id) REFERENCES faculties (id)
 ) ENGINE=InnoDB COMMENT='Chủ đề / hướng đề tài (AIoT, An toàn không gian số...): gom đồ án vào hội đồng bảo vệ (Sprint 5)';
 
 CREATE TABLE topics (

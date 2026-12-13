@@ -18,7 +18,7 @@ Tài liệu này quy định các hạng mục công việc (Product Backlog Ite
 | `STUDENT` | Sinh viên | Xem danh sách đề tài đã duyệt, đăng ký đề tài trong thời gian mở đợt, theo dõi trạng thái đăng ký. |
 | `LECTURER` | Giảng viên | Đề xuất đề tài mới, chỉnh sửa đề tài bị yêu cầu sửa, xem danh sách sinh viên đăng ký vào đề tài của mình. |
 | `HEAD_OF_DEPT` | Chủ nhiệm bộ môn | Duyệt / từ chối / yêu cầu chỉnh sửa đề tài thuộc bộ môn; phê duyệt phân công GVHD. |
-| `HEAD_OF_FACULTY` | Chủ nhiệm khoa | Chốt lịch / mở lại hội đồng bảo vệ, mở khóa điểm đã chốt (thêm ở Sprint 5: hội đồng gom theo chủ đề, gồm đồ án nhiều bộ môn). |
+| `HEAD_OF_FACULTY` | Chủ nhiệm khoa | Giảng viên kiêm, mỗi khoa (KHMT, KTMT) một người. Chốt lịch / mở lại hội đồng bảo vệ, mở khóa điểm của khoa mình — khoa gắn với chủ đề đề tài (thêm ở Sprint 5). |
 | `ACADEMIC_STAFF` | Giáo vụ Khoa | Khởi tạo và quản lý kỳ đồ án, thiết lập mốc thời gian các đợt đăng ký, quản lý danh sách sinh viên/giảng viên đủ điều kiện. |
 | `ADMIN` | Quản trị hệ thống | Quản lý tài khoản, gán vai trò (`roles`), cấu hình tham số hệ thống và giám sát nhật ký truy cập. |
 

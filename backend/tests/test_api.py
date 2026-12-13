@@ -109,10 +109,18 @@ CREATE TABLE period_milestones (
     end_at DATETIME NOT NULL,
     FOREIGN KEY (period_id) REFERENCES thesis_periods (id) ON DELETE CASCADE
 );
+CREATE TABLE faculties (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    code TEXT NOT NULL UNIQUE,
+    name TEXT NOT NULL,
+    head_id INTEGER NULL,
+    FOREIGN KEY (head_id) REFERENCES users (id)
+);
 CREATE TABLE topic_themes (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     code TEXT NOT NULL UNIQUE,
     name TEXT NOT NULL,
+    faculty_id INTEGER NULL,
     is_active INTEGER NOT NULL DEFAULT 1,
     sort_order INTEGER NOT NULL DEFAULT 0
 );

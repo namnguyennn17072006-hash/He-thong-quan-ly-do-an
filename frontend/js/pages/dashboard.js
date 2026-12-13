@@ -324,15 +324,18 @@
         const link = { href: GPM.pageHref("councils"), label: "Hội đồng bảo vệ" };
         setFocusHead("Hội đồng chờ bạn chốt lịch", { link });
         const d = await GPM.data.councils.list();
-        const drafts = d.councils.filter((c) => c.status === "DRAFT");
+        // Chỉ hội đồng của khoa mình (khoa của chủ đề đề tài)
+        const mine = d.councils.filter((c) => c.faculty && (d.headed_faculties || []).includes(c.faculty.id));
+        const by = (st) => mine.filter((c) => c.status === st);
+        const drafts = by("DRAFT");
         focusBox.innerHTML = `
             <div class="focus-hero focus-hero-row">
                 <span class="focus-big num">${drafts.length}</span>
                 <div>
                     <p class="focus-hero-title">hội đồng đang chờ chốt lịch</p>
                     <div class="props">
-                        <span class="prop"><span class="prop-label">Đã chốt lịch</span> <span class="num">${d.councils.filter((c) => c.status === "APPROVED").length}</span></span>
-                        <span class="prop"><span class="prop-label">Đã chốt điểm</span> <span class="num">${d.councils.filter((c) => c.status === "COMPLETED").length}</span></span>
+                        <span class="prop"><span class="prop-label">Đã chốt lịch</span> <span class="num">${by("APPROVED").length}</span></span>
+                        <span class="prop"><span class="prop-label">Đã chốt điểm</span> <span class="num">${by("COMPLETED").length}</span></span>
                     </div>
                 </div>
             </div>

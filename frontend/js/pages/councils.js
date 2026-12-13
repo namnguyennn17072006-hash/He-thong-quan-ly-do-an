@@ -39,7 +39,7 @@
         const { period, councils } = data;
         const win = period.defense;
         document.getElementById("subtitle").textContent = {
-            HEAD_OF_FACULTY: `${period.name}. Xem lại hội đồng giáo vụ lập rồi bấm Chốt lịch; sinh viên và giảng viên chỉ thấy lịch đã chốt.`,
+            HEAD_OF_FACULTY: `${period.name}. Xem lại hội đồng giáo vụ lập rồi bấm Chốt lịch (hội đồng thuộc khoa bạn, theo chủ đề đề tài); sinh viên và giảng viên chỉ thấy lịch đã chốt.`,
             HEAD_OF_DEPT: `${period.name}. Chỉ xem: giáo vụ lập hội đồng, Chủ nhiệm khoa chốt lịch.`,
         }[role] || `${period.name}. Lập hội đồng, chọn thành viên và xếp đồ án; Chủ nhiệm khoa chốt lịch.`;
         document.getElementById("props").innerHTML = `
@@ -99,7 +99,7 @@
         return `<article class="topic-card council-card" aria-labelledby="c-${c.id}">
             <div class="topic-card-head">
                 <div class="topic-card-title">
-                    <h2 class="topic-title" id="c-${c.id}"><span class="mono">${esc(c.code)}</span> · ${esc(c.name)}</h2>
+                    <h2 class="topic-title" id="c-${c.id}"><span class="mono">${esc(c.code)}</span> · ${esc(c.name)}${c.faculty ? ` <span class="badge badge-info">${esc(c.faculty.code)}</span>` : ""}</h2>
                     ${GPM.badge(GPM.COUNCIL_STATUS, c.status)}
                 </div>
                 <div class="topic-card-actions">${actions}</div>
@@ -282,7 +282,7 @@
             return `<div class="project-filters">
                     <select class="select" data-filter="theme" aria-label="Lọc theo chủ đề">
                         <option value="">Mọi chủ đề (${free.length})</option>
-                        ${opts.themes.map((t) => `<option value="${t.id}"${state.filter.theme === String(t.id) ? " selected" : ""}>${esc(t.name)} (${count((p) => p.theme_id === t.id)})</option>`).join("")}
+                        ${opts.themes.map((t) => `<option value="${t.id}"${state.filter.theme === String(t.id) ? " selected" : ""}>${esc(t.name)}${t.faculty_code ? ` · ${esc(t.faculty_code)}` : ""} (${count((p) => p.theme_id === t.id)})</option>`).join("")}
                         ${count((p) => !p.theme_id) ? `<option value="none"${state.filter.theme === "none" ? " selected" : ""}>Chưa có chủ đề (${count((p) => !p.theme_id)})</option>` : ""}
                     </select>
                     <select class="select" data-filter="dept" aria-label="Lọc theo bộ môn">

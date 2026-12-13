@@ -53,7 +53,7 @@ INSERT INTO users (id, email, password_hash, full_name, phone, status, failed_lo
   (28, 'long.th235033@sis.demo.edu.vn',    '$2b$10$AdCNYR2CTjpsypjen.AFWOAf.tgsBLzmeVtg.l2KpsTamVmOtqtam', 'Tạ Hoàng Long',         NULL,         'ACTIVE', 0, NULL, 0),
   (29, 'uyen.mp235218@sis.demo.edu.vn',    '$2b$10$AdCNYR2CTjpsypjen.AFWOAf.tgsBLzmeVtg.l2KpsTamVmOtqtam', 'Mai Phương Uyên',       NULL,         'ACTIVE', 0, NULL, 0);
 
--- 1 STUDENT, 2 LECTURER, 3 HEAD_OF_DEPT, 4 ACADEMIC_STAFF, 5 ADMIN, 6 HEAD_OF_FACULTY (tài khoản id 59, ngay trước mục Hội đồng bảo vệ)
+-- 1 STUDENT, 2 LECTURER, 3 HEAD_OF_DEPT, 4 ACADEMIC_STAFF, 5 ADMIN, 6 HEAD_OF_FACULTY (giảng viên kiêm, gán ở cuối mục Sprint 5)
 INSERT INTO user_roles (user_id, role_id) VALUES
   (1, 5),
   (2, 2), (2, 3),            -- Trần Vĩnh Đức: GV kiêm Chủ nhiệm Bộ môn An ninh mạng
@@ -122,15 +122,23 @@ INSERT INTO period_milestones (period_id, type, name, start_at, end_at) VALUES
 
 -- ---------- Chủ đề đề tài (Sprint 5: gom đồ án theo chủ đề vào hội đồng) ----------
 -- Chủ đề của từng đề tài gán ở cuối file (UPDATE topics SET theme_id ...).
-INSERT INTO topic_themes (id, code, name, sort_order) VALUES
-  (1, 'AIOT',       'Trí tuệ nhân tạo và Internet vạn vật (AIoT)', 1),
-  (2, 'ATKGS',      'An toàn không gian số',                      2),
-  (3, 'BLOCKCHAIN', 'Blockchain và ứng dụng',                     3),
-  (4, 'AI',         'Trí tuệ nhân tạo và học máy',                4),
-  (5, 'CV',         'Thị giác máy tính và xử lý ảnh, video',      5),
-  (6, 'GAME',       'Đồ họa, trò chơi và thực tế ảo',             6),
-  (7, 'RS',         'Viễn thám và dữ liệu không gian',            7),
-  (8, 'SE',         'Công nghệ phần mềm và hệ thống thông tin',   8);
+-- ---------- Khoa ----------
+-- Khoa gắn với CHỦ ĐỀ đề tài, không gắn với giảng viên / bộ môn (vd giảng viên Bộ môn An ninh mạng vẫn hướng dẫn
+-- đề tài Blockchain của KHMT). Hội đồng gom theo chủ đề nên thuộc một khoa. Chủ nhiệm khoa (head_id) là giảng viên kiêm,
+-- gán ở cuối mục Sprint 5 (sau khi có tài khoản giảng viên 41, 46).
+INSERT INTO faculties (id, code, name, head_id) VALUES
+  (1, 'KHMT', 'Khoa Khoa học Máy tính', NULL),
+  (2, 'KTMT', 'Khoa Kỹ thuật Máy tính', NULL);
+
+INSERT INTO topic_themes (id, code, name, faculty_id, sort_order) VALUES
+  (1, 'AIOT',       'Trí tuệ nhân tạo và Internet vạn vật (AIoT)', 2, 1),
+  (2, 'ATKGS',      'An toàn không gian số',                      2, 2),
+  (3, 'BLOCKCHAIN', 'Blockchain và ứng dụng',                     1, 3),
+  (4, 'AI',         'Trí tuệ nhân tạo và học máy',                1, 4),
+  (5, 'CV',         'Thị giác máy tính và xử lý ảnh, video',      1, 5),
+  (6, 'GAME',       'Đồ họa, trò chơi và thực tế ảo',             1, 6),
+  (7, 'RS',         'Viễn thám và dữ liệu không gian',            2, 7),
+  (8, 'SE',         'Công nghệ phần mềm và hệ thống thông tin',   1, 8);
 
 -- ---------- Đề tài ----------
 -- Kỳ hiện tại: 26 đề tài của 7 giảng viên — 20 đã duyệt, 3 chờ duyệt, 2 cần chỉnh sửa, 1 bị từ chối.
@@ -547,19 +555,11 @@ INSERT INTO report_attachments (report_id, kind, url) VALUES
   (12, 'LINK', 'https://github.com/example-team/amm-v3-cosmos'),  (13, 'LINK', 'https://github.com/example-team/nft-defi-wallet'),
   (14, 'LINK', 'https://github.com/example-team/pki-signing');
 
--- ---------- Chủ nhiệm khoa ----------
--- Chốt lịch / mở lại hội đồng, mở khóa điểm (hội đồng gom theo chủ đề, gồm đồ án nhiều bộ môn -> việc cấp khoa).
--- Tên demo, không gắn với người thật. 6 = HEAD_OF_FACULTY
-INSERT INTO users (id, email, password_hash, full_name, phone, status, failed_login_count, locked_until, must_change_password) VALUES
-  (59, 'truongkhoa@demo.edu.vn', '$2b$10$AdCNYR2CTjpsypjen.AFWOAf.tgsBLzmeVtg.l2KpsTamVmOtqtam', 'Lê Thanh Hải', '0900000059', 'ACTIVE', 0, NULL, 0);
-INSERT INTO user_roles (user_id, role_id) VALUES (59, 6);
-INSERT INTO notifications (user_id, type, title, body, ref_type, ref_id, is_read) VALUES
-  (59, 'COUNCIL_PENDING', 'Có hội đồng chờ chốt lịch', 'Giáo vụ đã lập hội đồng AIOT01. Xem lại rồi bấm Chốt lịch ở trang Hội đồng bảo vệ.', 'DEFENSE_COUNCIL', 2, 0);
-
 -- ---------- Hội đồng bảo vệ ----------
--- Giáo vụ (id 7) lập; Chủ nhiệm khoa (id 59) chốt ATKGS01. GVHD của các đồ án KHÔNG ngồi hội đồng tương ứng (R6).
+-- Giáo vụ (id 7) lập. ATKGS01 (An toàn không gian số -> KTMT) do Chủ nhiệm khoa KTMT (id 46) chốt: approved_by
+-- tạm ghi 2, đổi sang 46 ở cuối mục Sprint 5 (tài khoản 46 tạo sau). GVHD của các đồ án KHÔNG ngồi hội đồng tương ứng (R6).
 INSERT INTO defense_councils (id, period_id, code, name, room_id, start_at, end_at, status, created_by, approved_by, approved_at) VALUES
-  (1, 2, 'ATKGS01', 'Hội đồng An toàn không gian số 01',   1, '2027-01-06 08:00:00', '2027-01-06 11:40:00', 'APPROVED', 7, 59, '2026-12-12 10:00:00'),
+  (1, 2, 'ATKGS01', 'Hội đồng An toàn không gian số 01',   1, '2027-01-06 08:00:00', '2027-01-06 11:40:00', 'APPROVED', 7, 2, '2026-12-12 10:00:00'),
   (2, 2, 'AIOT01',  'Hội đồng Trí tuệ nhân tạo và IoT 01', 2, '2027-01-07 08:00:00', '2027-01-07 11:40:00', 'DRAFT',    7, NULL, NULL);
 
 INSERT INTO council_members (council_id, lecturer_id, role) VALUES
@@ -630,9 +630,9 @@ END;
 -- =====================================================================
 INSERT INTO departments (id, code, name) VALUES (3, 'DS', 'Bộ môn Khoa học dữ liệu');
 
-INSERT INTO topic_themes (id, code, name, sort_order) VALUES
-  (9,  'DLL',    'Dữ liệu lớn và khai phá dữ liệu', 9),
-  (10, 'DINHVI', 'Định vị và mạng cảm biến',        10);
+INSERT INTO topic_themes (id, code, name, faculty_id, sort_order) VALUES
+  (9,  'DLL',    'Dữ liệu lớn và khai phá dữ liệu', 1, 9),
+  (10, 'DINHVI', 'Định vị và mạng cảm biến',        2, 10);
 
 INSERT INTO users (id, email, password_hash, full_name, phone, status, failed_login_count, locked_until, must_change_password) VALUES
   (39, 'dung.ct@demo.edu.vn',    '$2b$10$AdCNYR2CTjpsypjen.AFWOAf.tgsBLzmeVtg.l2KpsTamVmOtqtam', 'Cao Tuấn Dũng',        '0900000039', 'ACTIVE', 0, NULL, 0),
@@ -660,6 +660,14 @@ INSERT INTO user_roles (user_id, role_id) VALUES
   (39, 2), (39, 3),          -- Cao Tuấn Dũng: GV kiêm Chủ nhiệm Bộ môn Khoa học dữ liệu
   (40, 2), (41, 2), (42, 2), (43, 2), (44, 2), (45, 2), (46, 2), (47, 2),
   (48, 1), (49, 1), (50, 1), (51, 1), (52, 1), (53, 1), (54, 1), (55, 1), (56, 1), (57, 1), (58, 1);
+
+-- Chủ nhiệm khoa: giảng viên kiêm (vai trò gán cho demo). Nguyễn Hồng Phương -> KHMT, Lã Thế Vinh -> KTMT
+INSERT INTO user_roles (user_id, role_id) VALUES (41, 6), (46, 6);
+UPDATE faculties SET head_id = 41 WHERE id = 1;
+UPDATE faculties SET head_id = 46 WHERE id = 2;
+UPDATE defense_councils SET approved_by = 46 WHERE id = 1;
+INSERT INTO notifications (user_id, type, title, body, ref_type, ref_id, is_read) VALUES
+  (46, 'COUNCIL_PENDING', 'Có hội đồng chờ chốt lịch', 'Giáo vụ đã lập hội đồng AIOT01. Xem lại rồi bấm Chốt lịch ở trang Hội đồng bảo vệ.', 'DEFENSE_COUNCIL', 2, 0);
 
 INSERT INTO lecturer_profiles (user_id, lecturer_code, academic_title, expertise, department_id) VALUES
   (39, 'GV008', NULL, 'Agentic AI, mô hình ngôn ngữ lớn, đồ thị tri thức, chatbot',        3),

@@ -38,7 +38,7 @@ Các quyết định ở mục 4 được nhóm chốt ngày 13/12/2026.
 | Vai trò                             | Làm gì                                                     |
 | ------------------------------------ | ------------------------------------------------------------ |
 | Giáo vụ                            | Lập, sửa (khi Nháp), hủy hội đồng                     |
-| Chủ nhiệm khoa (`HEAD_OF_FACULTY`, mới) | Chốt lịch, mở lại về Nháp, mở khóa điểm đã chốt — với **mọi** hội đồng; nhận thông báo khi giáo vụ lập / sửa hội đồng |
+| Chủ nhiệm khoa (`HEAD_OF_FACULTY`, mới) | Giảng viên kiêm, mỗi khoa một người (`faculties.head_id`). Chốt lịch, mở lại về Nháp, mở khóa điểm — với hội đồng **thuộc khoa mình** (khoa của chủ đề đề tài); nhận thông báo khi giáo vụ lập / sửa hội đồng của khoa mình |
 | Chủ nhiệm bộ môn               | Chỉ xem hội đồng (không có nút thao tác) |
 | Chủ tịch hội đồng               | Chốt điểm cả hội đồng                                 |
 | GVHD / GV phản biện / thành viên | Chấm điểm hướng dẫn / phản biện / bảo vệ           |
@@ -50,7 +50,7 @@ Các quyết định ở mục 4 được nhóm chốt ngày 13/12/2026.
 | --- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
 | Q1  | Ai lập, ai chốt hội đồng               | Giáo vụ lập; Chủ nhiệm khoa chốt                                                                                           |
 | Q2  | Ai chọn GV phản biện                     | Giáo vụ, khi xếp đồ án; Chủ nhiệm khoa xem lại khi chốt. Làm theo user story "Tổ chức Hội đồng" của đặc tả Sprint 1 (giáo vụ chọn GV phản biện, chủ tịch, thư ký) |
-| Q3  | Hội đồng có thuộc bộ môn không      | Không: hội đồng gom theo chủ đề nên gồm đồ án nhiều bộ môn, là việc **cấp khoa**. Vì vậy thêm vai trò **Chủ nhiệm khoa** (`HEAD_OF_FACULTY`) để chốt / mở lại / mở khóa điểm; CNBM chỉ xem. Đặc tả Sprint 1 ghi một vai trò "Chủ nhiệm bộ môn / Quản lý Khoa"; nhóm tách thành hai: Chủ nhiệm bộ môn (đề tài, phân công, tiến độ của bộ môn — Sprint 2–4) và Chủ nhiệm khoa (hội đồng, điểm — Sprint 5) |
+| Q3  | Hội đồng có thuộc bộ môn không      | Không. Cơ cấu thật có **2 khoa (KHMT, KTMT)**; **khoa gắn với chủ đề đề tài**, không gắn với giảng viên / bộ môn (giảng viên Bộ môn An ninh mạng vẫn hướng dẫn đề tài Blockchain của KHMT). Hội đồng gom theo chủ đề nên thuộc **một khoa**; **Chủ nhiệm khoa** của khoa đó (giảng viên kiêm) chốt / mở lại / mở khóa điểm; CNBM chỉ xem. Đặc tả Sprint 1 gộp một vai trò "Chủ nhiệm bộ môn / Quản lý Khoa"; nhóm tách thành Chủ nhiệm bộ môn (Sprint 2–4) và Chủ nhiệm khoa (Sprint 5). Giáo vụ: một người chung cho cả 2 khoa |
 | Q4  | Đồ án nào được xếp                  | Chỉ đồ án "Đủ điều kiện bảo vệ" (Sprint 4), chưa có lịch                                                    |
 | Q5  | Số thành viên                            | 3–5: 1 Chủ tịch, 1 Thư ký, ít nhất 1 Ủy viên                                                                     |
 | Q6  | GV phản biện                              | Bắt buộc khác GVHD; không bắt buộc là thành viên hội đồng                                                     |
@@ -75,10 +75,11 @@ Các quyết định ở mục 4 được nhóm chốt ngày 13/12/2026.
 
 | #  | Quy tắc                                                                                                |
 | -- | ------------------------------------------------------------------------------------------------------- |
-| R1 | Giáo vụ lập, sửa, hủy. Chủ nhiệm khoa chốt, mở lại, mở khóa điểm. CNBM, GV, SV chỉ xem (gọi API thao tác → 403) |
+| R1 | Giáo vụ lập, sửa, hủy. Chủ nhiệm khoa **của khoa hội đồng** chốt, mở lại, mở khóa điểm. Chủ nhiệm khoa khác, CNBM, GV, SV chỉ xem (gọi API thao tác → 403) |
 | R2 | Mã không trùng trong đợt; 1 phòng, 1 ngày; nằm trong mốc bảo vệ của đợt                   |
 | R3 | 3–5 thành viên: đúng 1 Chủ tịch, 1 Thư ký, ≥ 1 Ủy viên, không trùng người               |
 | R4 | Tối đa 10 đồ án; chỉ đồ án "Đủ điều kiện bảo vệ" của đợt, chưa có lịch            |
+| R4b | Một hội đồng chỉ gồm đồ án của **một khoa** (khoa của chủ đề đề tài); đề tài chưa có chủ đề thì chưa xếp được. Thành viên hội đồng không giới hạn khoa |
 | R5 | Mỗi đồ án 1 GV phản biện, khác GVHD                                                              |
 | R6 | GVHD không được là thành viên hội đồng có đồ án mình hướng dẫn                        |
 | R7 | Lượt mặc định 40 phút, xếp liên tiếp, bỏ qua 12:00–13:30, phải xong trước giờ kết thúc |
@@ -90,7 +91,7 @@ Các quyết định ở mục 4 được nhóm chốt ngày 13/12/2026.
 | --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | R9  | Nháp → Đã chốt lịch → Đã chốt điểm, hoặc Hủy. Chốt lịch thì kiểm tra lại toàn bộ R2–R8, cần ≥ 1 đồ án                                          |
 | R10 | Đã chốt thì khóa sửa. Chủ nhiệm khoa mở lại về Nháp hoặc giáo vụ hủy được, nhưng chỉ khi chưa có phiếu điểm. Hủy thì đồ án trở lại "chưa có lịch" |
-| R11 | Chốt / mở lại / hủy: thông báo SV, GVHD, GV phản biện, thành viên. Giáo vụ lập / sửa: thông báo Chủ nhiệm khoa (`COUNCIL_PENDING`) |
+| R11 | Chốt / mở lại / hủy: thông báo SV, GVHD, GV phản biện, thành viên. Giáo vụ lập / sửa: thông báo Chủ nhiệm khoa của khoa hội đồng (`COUNCIL_PENDING`) |
 
 **Xem lịch**
 
@@ -158,6 +159,15 @@ Chạy `docker compose down -v` rồi `docker compose up -d --build` để có d
 
 10 chủ đề: AIoT, An toàn không gian số, Blockchain, Trí tuệ nhân tạo, Thị giác máy tính, Đồ họa – trò chơi – VR, Viễn thám, Công nghệ phần mềm, Dữ liệu lớn, Định vị và mạng cảm biến. Mọi đề tài mẫu đã được gán chủ đề.
 
+**2 khoa, chủ đề thuộc khoa** (Chủ nhiệm khoa là giảng viên kiêm, vai trò gán cho demo):
+
+| Khoa | Chủ nhiệm khoa | Chủ đề |
+| --- | --- | --- |
+| Khoa học Máy tính (KHMT) | phuong.nh (Nguyễn Hồng Phương) | Blockchain; Dữ liệu lớn; Trí tuệ nhân tạo; Thị giác máy tính; Đồ họa – trò chơi – VR; Công nghệ phần mềm |
+| Kỹ thuật Máy tính (KTMT) | vinh.lt (Lã Thế Vinh) | AIoT; An toàn không gian số; Định vị và mạng cảm biến; Viễn thám |
+
+ATKGS01 và AIOT01 thuộc KTMT; 14 đồ án chưa có lịch: Blockchain 8, Dữ liệu lớn 3 (KHMT), Định vị 2, An toàn không gian số 1 (KTMT).
+
 **16 giảng viên, 3 bộ môn** (tên và hướng đề tài theo trang "Định hướng đề tài"):
 
 | Bộ môn | CNBM | Giảng viên |
@@ -170,7 +180,7 @@ Chạy `docker compose down -v` rồi `docker compose up -d --build` để có d
 
 ## 9. Kịch bản kiểm thử trên giao diện
 
-Mở http://localhost:8000. Chủ nhiệm khoa: `truongkhoa@demo.edu.vn` (Lê Thanh Hải, tên demo). Người nhiều vai trò (duc.tv, ngoc.tn) đổi vai trò ở nút **Vai trò** trên thanh trên.
+Mở http://localhost:8000. Chủ nhiệm khoa (giảng viên kiêm): `phuong.nh` (KHMT), `vinh.lt` (KTMT). Người nhiều vai trò (duc.tv, ngoc.tn, phuong.nh, vinh.lt) đổi vai trò ở nút **Vai trò** trên thanh trên.
 
 ### KB-S5-01 — Giáo vụ tạo hội đồng
 
@@ -189,7 +199,7 @@ Mở http://localhost:8000. Chủ nhiệm khoa: `truongkhoa@demo.edu.vn` (Lê Th
 
 | Bước | Tài khoản                                                      | Thao tác                                                                                            | Kết quả mong đợi                                                                                                                                                         |
 | ------ | ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1      | `truongkhoa@demo.edu.vn` | Tổng quan: khối "Hội đồng chờ bạn chốt lịch" có AIOT01; chuông có "Có hội đồng chờ chốt lịch". **Hội đồng bảo vệ**, tab **Nháp** → AIOT01 → **Chốt lịch** → xác nhận | Báo "Đã chốt lịch hội đồng AIOT01"; không còn nút Sửa                                                                                                            |
+| 1      | `vinh.lt@demo.edu.vn`, vai trò **Chủ nhiệm khoa** (AIOT01 thuộc KTMT) | Tổng quan: khối "Hội đồng chờ bạn chốt lịch" có AIOT01; chuông có "Có hội đồng chờ chốt lịch". **Hội đồng bảo vệ**, tab **Nháp** → AIOT01 → **Chốt lịch** → xác nhận | Báo "Đã chốt lịch hội đồng AIOT01"; không còn nút Sửa                                                                                                            |
 | 2      | `hang.pt224297@sis.demo.edu.vn`                                | **Lịch bảo vệ**                                                                             | Thấy AIOT01, 07/01/2027 08:00–08:40, phòng D9-301, GV phản biện Nguyễn Thị Hoàng Lan, danh sách thành viên; chuông có thông báo "Lịch bảo vệ chính thức" |
 | 3      | `duc.tv@demo.edu.vn`, vai trò **Giảng viên**          | **Lịch bảo vệ**                                                                             | ATKGS01 (vai trò Hướng dẫn, Phản biện) và AIOT01 (nhãn "Bạn: Chủ tịch")                                                                                           |
 
@@ -209,8 +219,8 @@ Mở http://localhost:8000. Chủ nhiệm khoa: `truongkhoa@demo.edu.vn` (Lê Th
 
 | Bước | Tài khoản                                          | Thao tác                                                                                                                          | Kết quả mong đợi                                                        |
 | ------ | ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| 1      | `truongkhoa` | **Hội đồng bảo vệ**, tab **Đã chốt điểm** → ATKGS01 → **Bảng điểm** → **Mở khóa điểm** | Hội đồng về "Đã chốt lịch"; SV Châu tạm thời không thấy điểm |
-| 2      | `truongkhoa` | Tab **Nháp** → BLOCKCHAIN01 (tạo ở KB-S5-01) → **Chốt lịch**, rồi **Mở lại** | Chốt được; mở lại về Nháp được vì chưa ai chấm |
+| 1      | `vinh.lt`, vai trò **Chủ nhiệm khoa** | **Hội đồng bảo vệ**, tab **Đã chốt điểm** → ATKGS01 → **Bảng điểm** → **Mở khóa điểm** | Hội đồng về "Đã chốt lịch"; SV Châu tạm thời không thấy điểm |
+| 2      | `phuong.nh`, vai trò **Chủ nhiệm khoa** (Blockchain thuộc KHMT) | Tab **Nháp** → BLOCKCHAIN01 (tạo ở KB-S5-01) → **Chốt lịch**, rồi **Mở lại**. `vinh.lt` mở BLOCKCHAIN01 thì không có nút | Chốt được; mở lại về Nháp được vì chưa ai chấm |
 | 2b     | `duc.tv`, vai trò **Chủ nhiệm bộ môn** | **Hội đồng bảo vệ** | Xem được mọi hội đồng nhưng không có nút Chốt lịch / Mở lại / Mở khóa điểm |
 | 3      | `ha.nguyen`                                        | BLOCKCHAIN01 → **Hủy**                                                                                                     | Trạng thái "Đã hủy"; dòng "đồ án chưa có lịch" trở lại 14      |
 
@@ -227,6 +237,8 @@ Mở http://localhost:8000. Chủ nhiệm khoa: `truongkhoa@demo.edu.vn` (Lê Th
 | C7 | `trung.tt@demo.edu.vn` | **Chấm điểm** khi ATKGS01 đã chốt điểm                                                 | Phiếu ghi "Đã chốt", không sửa được                                                                         |
 | C8 | `lan.nth`              | **Chấm điểm** → nhập điểm 11                                                            | "Nhập điểm từ 0 đến 10"                                                                                        |
 | C9 | `ngoc.tn`, vai trò **Giảng viên** | **Đề tài của tôi** → **Đề xuất đề tài** (khi mốc đề xuất mở) bỏ trống Chủ đề | "Chọn chủ đề của đề tài" |
+| C10 | `ha.nguyen` | Tạo hội đồng chọn cả đồ án Blockchain (KHMT) và Định vị (KTMT): ô chủ đề để "Tất cả" rồi tick 2 đồ án | "Một hội đồng chỉ gồm đồ án của một khoa (đang lẫn …)" |
+| C11 | `phuong.nh`, vai trò **Chủ nhiệm khoa** | Mở AIOT01 (KTMT) | Không có nút Chốt lịch; gọi API `/approve` → 403 "Hội đồng không thuộc khoa bạn phụ trách" |
 
 ### KB-S5-05 — Trang Tổng quan
 
@@ -246,7 +258,7 @@ Mở http://localhost:8000. Chủ nhiệm khoa: `truongkhoa@demo.edu.vn` (Lê Th
 | `test_council_rules_and_schedule`           | R2 (mốc, mã trùng), R3, R4 (đủ điều kiện, tối đa 10), R5, R6, R7 (xếp giờ, nghỉ trưa, không đủ giờ), giảng viên không tạo được                           |
 | `test_schedule_conflicts`                   | R8: trùng phòng, trùng thành viên, đồ án đã có lịch, phản biện trùng giờ (thành viên hội đồng khác / lượt phản biện khác)                              |
 | `test_approve_reopen_cancel_and_visibility` | R9–R13: chốt, thông báo, khóa sửa, SV/GV xem lịch đúng vai trò, mở lại, hủy trả đồ án về chưa có lịch                                                        |
-| `test_faculty_head_approves_and_head_of_dept_only_views` | R1, R11: Chủ nhiệm khoa chốt / mở lại hội đồng gồm đồ án hai bộ môn; nhận thông báo `COUNCIL_PENDING` khi giáo vụ lập / sửa; CNBM xem được nhưng gọi API thao tác → 403, không có cờ thao tác |
+| `test_faculty_head_scope_and_head_of_dept_only_views` | R1, R4b, R11: không lẫn đồ án 2 khoa; chỉ Chủ nhiệm khoa của khoa hội đồng nhận `COUNCIL_PENDING`, chốt, mở lại; Chủ nhiệm khoa khác và CNBM → 403, không có cờ thao tác |
 | `test_grading_finalize_and_unlock`          | R14–R19: đúng người chấm, điểm 0–10, nháp không tính, thiếu điểm không chốt được, chỉ chủ tịch chốt, tính điểm, SV thấy điểm, khóa, CNBM mở khóa |
 | `test_grading_list_for_lecturer`            | Danh sách phiếu theo vai trò; chủ tịch có `chair_council_ids`; SV bị chặn                                                                                               |
 | `test_options_and_suggest`                  | Chủ đề trong options; lịch bận (thành viên cả khung giờ, phản biện theo lượt); gợi ý không chọn GVHD, ưu tiên CNBM làm Chủ tịch, giữ người đã chọn nếu hợp lệ, bỏ người đang bận, cảnh báo khi thiếu người |

@@ -32,7 +32,8 @@ GV4 = "gv4@demo.edu.vn"       # id 4: GVHD đồ án 2
 GV5 = "gv5@demo.edu.vn"       # id 5: GVHD đồ án 3
 GV7 = "gv7@demo.edu.vn"       # id 7: giảng viên bộ môn 2
 STAFF = "staff@demo.edu.vn"   # id 6: giáo vụ
-DEAN = "dean@demo.edu.vn"     # id 15: Chủ nhiệm khoa (chốt / mở lại hội đồng, mở khóa điểm)
+DEAN = "dean@demo.edu.vn"     # id 15: Chủ nhiệm khoa KHMT (chủ đề 1 Blockchain: đồ án 1, 2)
+DEAN2 = "dean2@demo.edu.vn"   # id 16: Chủ nhiệm khoa KTMT (chủ đề 2 AIoT: đồ án 3, 4)
 SV10, SV11, SV12, SV13, SV14 = (f"sv{i}@sis.demo.edu.vn" for i in (10, 11, 12, 13, 14))
 
 
@@ -89,8 +90,8 @@ class Sprint5Tests(unittest.TestCase):
                 f"(8,'gv8@demo.edu.vn','{pw}','Giảng viên Tám',0),(9,'gv9@demo.edu.vn','{pw}','Giảng viên Chín',0),"
                 f"(10,'{SV10}','{pw}','Sinh viên Mười',0),(11,'{SV11}','{pw}','Sinh viên Mười Một',0),"
                 f"(12,'{SV12}','{pw}','Sinh viên Mười Hai',0),(13,'{SV13}','{pw}','Sinh viên Mười Ba',0),"
-                f"(14,'{SV14}','{pw}','Sinh viên Mười Bốn',0),(15,'{DEAN}','{pw}','Chủ nhiệm khoa',0)",
-                "INSERT INTO user_roles (user_id, role_id) VALUES (2,2),(2,3),(3,2),(4,2),(5,2),(6,4),(7,2),(8,2),(9,2),(10,1),(11,1),(12,1),(13,1),(14,1),(15,6)",
+                f"(14,'{SV14}','{pw}','Sinh viên Mười Bốn',0),(15,'{DEAN}','{pw}','Chủ nhiệm khoa KHMT',0),(16,'{DEAN2}','{pw}','Chủ nhiệm khoa KTMT',0)",
+                "INSERT INTO user_roles (user_id, role_id) VALUES (2,2),(2,3),(3,2),(4,2),(5,2),(6,4),(7,2),(8,2),(9,2),(10,1),(11,1),(12,1),(13,1),(14,1),(15,6),(16,6)",
                 "INSERT INTO lecturer_profiles (user_id, lecturer_code, department_id) VALUES "
                 "(2,'GV02',1),(3,'GV03',1),(4,'GV04',1),(5,'GV05',2),(7,'GV07',2),(8,'GV08',2),(9,'GV09',2)",
                 "INSERT INTO student_profiles (user_id, student_code, department_id) VALUES "
@@ -101,7 +102,8 @@ class Sprint5Tests(unittest.TestCase):
                 f"INSERT INTO period_milestones (period_id, type, name, start_at, end_at) VALUES "
                 f"(1,'DEFENSE','Bảo vệ trước hội đồng','{win_start.strftime(FMT)}','{win_end.strftime(FMT)}')",
                 "INSERT INTO rooms (id, code, name) VALUES (1,'D6-101','Phòng D6-101'),(2,'D9-301','Phòng D9-301')",
-                "INSERT INTO topic_themes (id, code, name) VALUES (1,'BC','Blockchain'),(2,'IOT','AIoT')",
+                "INSERT INTO faculties (id, code, name, head_id) VALUES (1,'KHMT','Khoa Khoa học Máy tính',15),(2,'KTMT','Khoa Kỹ thuật Máy tính',16)",
+                "INSERT INTO topic_themes (id, code, name, faculty_id) VALUES (1,'BC','Blockchain',1),(2,'IOT','AIoT',2)",
                 "INSERT INTO topics (id, period_id, department_id, lecturer_id, theme_id, title, description, max_students, status) VALUES "
                 "(1,1,1,3,1,'Đề tài Một','Mô tả đề tài một đủ dài',2,'CLOSED'),(2,1,1,4,1,'Đề tài Hai','Mô tả đề tài hai đủ dài',1,'CLOSED'),"
                 "(3,1,2,5,2,'Đề tài Ba','Mô tả đề tài ba đủ dài',1,'CLOSED'),(4,1,1,3,2,'Đề tài Bốn','Mô tả đề tài bốn đủ dài',1,'CLOSED')",
@@ -282,38 +284,50 @@ class Sprint5Tests(unittest.TestCase):
         # Hội đồng đã hủy không chốt được
         self.assertEqual(self.call(DEAN, "POST", f"/api/councils/{cid}/approve")[0], 409)
 
-    def test_faculty_head_approves_and_head_of_dept_only_views(self):
-        # Hội đồng gồm đồ án của cả hai bộ môn (1 và 3): Chủ nhiệm khoa chốt; CNBM chỉ xem (R1)
-        cid = self.create(members=[{"lecturer_id": 2, "role": "CHAIR"}, {"lecturer_id": 8, "role": "SECRETARY"},
-                                   {"lecturer_id": 9, "role": "MEMBER"}],
-                          sessions=[{"project_id": 1, "reviewer_id": 4}, {"project_id": 3, "reviewer_id": 7}])["id"]
-        # Giáo vụ lập xong -> Chủ nhiệm khoa nhận thông báo chờ chốt; CNBM không nhận
-        self.assertEqual(self.notes(15), ["COUNCIL_PENDING"])
+    def test_faculty_head_scope_and_head_of_dept_only_views(self):
+        members = [{"lecturer_id": 2, "role": "CHAIR"}, {"lecturer_id": 8, "role": "SECRETARY"}, {"lecturer_id": 9, "role": "MEMBER"}]
+        # R4b: khoa gắn với chủ đề -> không lẫn đồ án hai khoa (đồ án 1: Blockchain/KHMT, đồ án 3: AIoT/KTMT)
+        code, data = self.call(STAFF, "POST", "/api/councils", self.council_body(
+            members=members, sessions=[{"project_id": 1, "reviewer_id": 4}, {"project_id": 3, "reviewer_id": 7}]))
+        self.assertEqual(code, 400, data)
+        self.assertIn("một khoa", data["detail"])
+        # Hội đồng KTMT (đồ án 3): chỉ Chủ nhiệm khoa KTMT nhận thông báo chờ chốt
+        cid = self.create(members=members, sessions=[{"project_id": 3, "reviewer_id": 7}])["id"]
+        self.assertEqual(self.notes(16), ["COUNCIL_PENDING"])
+        self.assertEqual(self.notes(15), [])
         self.assertNotIn("COUNCIL_PENDING", self.notes(2))
-        # CNBM xem được danh sách và chi tiết, không có nút, gọi API chốt -> 403
+        # CNBM xem được, không có nút, gọi API chốt -> 403
         code, data = self.call(HEAD, "GET", "/api/councils")
         self.assertEqual(code, 200, data)
         self.assertFalse(data["can_create"])
         head_view = next(c for c in data["councils"] if c["id"] == cid)
+        self.assertEqual(head_view["faculty"]["code"], "KTMT")
         self.assertFalse(head_view["can_approve"] or head_view["can_edit"] or head_view["can_cancel"])
         self.assertEqual(self.call(HEAD, "POST", f"/api/councils/{cid}/approve")[0], 403)
-        # Chủ nhiệm khoa thấy nút chốt, không thấy nút sửa / hủy của giáo vụ
-        code, dean_view = self.call(DEAN, "GET", f"/api/councils/{cid}")
-        self.assertEqual(code, 200, dean_view)
+        # Chủ nhiệm khoa KHMT: hội đồng khoa khác -> không có nút, gọi API -> 403
+        code, data = self.call(DEAN, "GET", "/api/councils")
+        self.assertEqual(data["headed_faculties"], [1])
+        self.assertFalse(next(c for c in data["councils"] if c["id"] == cid)["can_approve"])
+        code, data = self.call(DEAN, "POST", f"/api/councils/{cid}/approve")
+        self.assertEqual(code, 403, data)
+        self.assertIn("khoa bạn phụ trách", data["detail"])
+        # Chủ nhiệm khoa KTMT: có nút chốt, không có nút sửa / hủy của giáo vụ
+        code, dean_view = self.call(DEAN2, "GET", f"/api/councils/{cid}")
         self.assertTrue(dean_view["can_approve"])
         self.assertFalse(dean_view["can_edit"] or dean_view["can_cancel"])
-        self.assertEqual(self.call(DEAN, "PUT", f"/api/councils/{cid}", self.council_body())[0], 403)
-        # Giáo vụ sửa -> báo lại Chủ nhiệm khoa
+        self.assertEqual(self.call(DEAN2, "PUT", f"/api/councils/{cid}", self.council_body())[0], 403)
+        # Giáo vụ sửa -> báo lại Chủ nhiệm khoa KTMT
         code, data = self.call(STAFF, "PUT", f"/api/councils/{cid}", self.council_body(
-            members=[{"lecturer_id": 2, "role": "CHAIR"}, {"lecturer_id": 8, "role": "SECRETARY"}, {"lecturer_id": 9, "role": "MEMBER"}],
-            sessions=[{"project_id": 3, "reviewer_id": 7}]))
+            members=members, sessions=[{"project_id": 3, "reviewer_id": 4}]))
         self.assertEqual(code, 200, data)
-        self.assertEqual(self.notes(15), ["COUNCIL_PENDING", "COUNCIL_PENDING"])
-        code, data = self.call(DEAN, "POST", f"/api/councils/{cid}/approve")
+        self.assertEqual(self.notes(16), ["COUNCIL_PENDING", "COUNCIL_PENDING"])
+        code, data = self.call(DEAN2, "POST", f"/api/councils/{cid}/approve")
         self.assertEqual((code, data["status"]), (200, "APPROVED"))
-        # CNBM không mở lại được; Chủ nhiệm khoa mở lại được
+        # Mở lại: CNBM, Chủ nhiệm khoa khác -> 403; Chủ nhiệm khoa KTMT được
         self.assertEqual(self.call(HEAD, "POST", f"/api/councils/{cid}/reopen")[0], 403)
-        self.assertTrue(self.call(DEAN, "GET", f"/api/councils/{cid}")[1]["can_reopen"])
+        self.assertEqual(self.call(DEAN, "POST", f"/api/councils/{cid}/reopen")[0], 403)
+        code, data = self.call(DEAN2, "POST", f"/api/councils/{cid}/reopen")
+        self.assertEqual((code, data["status"]), (200, "DRAFT"))
 
     # =================================================================
     # S5.3 — Chấm điểm và chốt điểm
@@ -376,6 +390,7 @@ class Sprint5Tests(unittest.TestCase):
         self.assertEqual(self.grade(GV3, 1, 10, "ADVISOR", 9)[0], 409)
         self.assertEqual(self.call(STAFF, "POST", f"/api/councils/{cid}/cancel")[0], 409)
 
+        self.assertEqual(self.call(DEAN2, "POST", f"/api/councils/{cid}/unlock")[0], 403)   # Chủ nhiệm khoa khác khoa
         # CNBM không mở khóa được (R1); Chủ nhiệm khoa mở khóa -> sửa được, đồ án trở lại đủ điều kiện, chủ tịch nhận thông báo
         self.assertEqual(self.call(HEAD, "POST", f"/api/councils/{cid}/unlock")[0], 403)
         code, data = self.call(DEAN, "POST", f"/api/councils/{cid}/unlock")

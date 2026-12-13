@@ -7,7 +7,7 @@
 | Sinh viên | `STUDENT` | Đăng ký nguyện vọng đề tài, thực hiện task, nộp báo cáo tiến độ, đặt lịch họp, xem lịch bảo vệ, xem điểm |
 | Giảng viên | `LECTURER` | Đề xuất đề tài, duyệt nguyện vọng sinh viên, giao task, duyệt báo cáo, mở slot họp, chấm điểm (theo ngữ cảnh: GV hướng dẫn / phản biện / thành viên hội đồng) |
 | Chủ nhiệm bộ môn | `HEAD_OF_DEPT` | Duyệt đề tài, xem nguyện vọng đăng ký, phân công sinh viên chưa có đề tài (sau mốc ĐK), xem tiến độ đồ án của bộ môn, xem hội đồng |
-| Chủ nhiệm khoa | `HEAD_OF_FACULTY` | Chốt lịch / mở lại hội đồng bảo vệ, mở khóa điểm đã chốt (hội đồng gồm đồ án nhiều bộ môn) |
+| Chủ nhiệm khoa | `HEAD_OF_FACULTY` | Giảng viên kiêm, mỗi khoa một người: chốt lịch / mở lại hội đồng bảo vệ, mở khóa điểm đã chốt của khoa mình (khoa của chủ đề đề tài) |
 | Giáo vụ Khoa | `ACADEMIC_STAFF` | Quản lý học kỳ/đợt đồ án, lập hội đồng, xếp phòng, lên lịch bảo vệ, cấu hình barem, điều chỉnh điểm bảo vệ |
 | System Admin | `ADMIN` | Cấp tài khoản, import người dùng, phân quyền |
 | Dịch vụ Email, Google Meet / Teams | (hệ thống ngoài) | Gửi mật khẩu mặc định; tạo link họp trực tuyến |
