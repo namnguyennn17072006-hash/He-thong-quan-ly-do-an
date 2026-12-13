@@ -468,7 +468,9 @@
     /* ---------- GV duyệt ---------- */
     function openReviewForm(report) {
         const g = groups().find((x) => x.latest && x.latest.id === report.id);
-        const where = report.report_type === "FINAL" ? "Báo cáo cuối kỳ" : (g && g.milestone ? g.milestone.title : "");
+        const isFinal = report.report_type === "FINAL";
+        const alreadyEligible = Boolean(data && data.project && data.project.status === "ELIGIBLE_FOR_DEFENSE");
+        const where = isFinal ? "Báo cáo cuối kỳ" : (g && g.milestone ? g.milestone.title : "");
         const close = GPM.openModal({
             title: "Duyệt báo cáo",
             size: "lg",
@@ -490,6 +492,15 @@
                         <label class="choice"><input type="radio" name="decision" value="REVISION_REQUESTED"> Yêu cầu sửa</label>
                     </div>
                 </fieldset>
+                ${isFinal ? `<div class="field" id="rv-eligible-field">
+                    <label class="checkbox" for="rv-eligible">
+                        <input type="checkbox" id="rv-eligible" name="mark_eligible"${alreadyEligible ? " checked disabled" : ""}>
+                        <span>Xác nhận đồ án đủ điều kiện bảo vệ</span>
+                    </label>
+                    <p class="hint">${alreadyEligible
+                        ? "Đồ án đã ở trạng thái đủ điều kiện bảo vệ."
+                        : "Khi chọn, đồ án chuyển sang trạng thái Đủ điều kiện bảo vệ để giáo vụ xếp lịch hội đồng."}</p>
+                </div>` : ""}
                 <div class="field">
                     <label class="label" for="rv-feedback">Nhận xét <span class="required" aria-hidden="true" id="rv-required" hidden>*</span></label>
                     <textarea class="textarea" id="rv-feedback" name="feedback" rows="4" maxlength="2000" data-count="rv-feedback-count" placeholder="Không bắt buộc khi duyệt"></textarea>
@@ -504,6 +515,8 @@
         const form = document.getElementById("review-form");
         const submitBtn = document.querySelector(".modal-footer .btn:last-child");
         const feedback = form.elements.feedback;
+        const eligibleField = document.getElementById("rv-eligible-field");
+        const eligibleInput = document.getElementById("rv-eligible");
         ui.bindCounters(form);
 
         form.addEventListener("click", (e) => {
@@ -514,6 +527,8 @@
             if (e.target.name !== "decision") return;
             const revise = e.target.value === "REVISION_REQUESTED";
             document.getElementById("rv-required").hidden = !revise;
+            if (eligibleField) eligibleField.hidden = revise;
+            if (revise && eligibleInput && !alreadyEligible) eligibleInput.checked = false;
             feedback.placeholder = revise ? "Nhóm cần sửa hoặc bổ sung gì" : "Không bắt buộc khi duyệt";
             submitBtn.textContent = revise ? "Yêu cầu sửa" : "Duyệt";
             GPM.setFieldError(feedback, "");
@@ -529,11 +544,17 @@
                 feedback.focus();
                 return;
             }
+            const markEligible = isFinal && decision === "APPROVED"
+                && Boolean(eligibleInput && !eligibleInput.disabled && eligibleInput.checked);
             GPM.busy(submitBtn, true);
             try {
-                await GPM.data.reports.review(report.id, { decision, feedback: text || null });
+                await GPM.data.reports.review(report.id, { decision, feedback: text || null, mark_eligible: markEligible });
                 close();
-                GPM.toast(decision === "APPROVED" ? "Đã duyệt báo cáo" : "Đã gửi yêu cầu sửa cho nhóm");
+                GPM.toast(
+                    decision === "APPROVED"
+                        ? (markEligible ? "Đã duyệt báo cáo và xác nhận đồ án đủ điều kiện bảo vệ" : "Đã duyệt báo cáo")
+                        : "Đã gửi yêu cầu sửa cho nhóm",
+                );
                 loadDetail({ keepScroll: true });
             } catch (err) {
                 GPM.busy(submitBtn, false);

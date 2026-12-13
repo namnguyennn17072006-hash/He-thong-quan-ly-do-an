@@ -743,7 +743,7 @@
             return delay(r);
         },
 
-        /** body: {decision, feedback} — chỉ GVHD, chỉ bản đang SUBMITTED (R9) */
+        /** body: {decision, feedback, mark_eligible} — chỉ GVHD, chỉ bản đang SUBMITTED (R9) */
         async reviewReport(id, body) {
             const v = viewer();
             const r = db.reports.items.find((x) => x.id === id);
@@ -753,11 +753,15 @@
             if (!ACTIVE_PROJECT.includes(p.status)) fail(409, "Đồ án đã kết thúc, chỉ xem được");
             if (r.status !== "SUBMITTED") fail(409, "Báo cáo này đã được duyệt trước đó");
             if (!["APPROVED", "REVISION_REQUESTED"].includes(body.decision)) fail(422, "Chọn Duyệt hoặc Yêu cầu sửa");
+            if (body.mark_eligible && body.decision !== "APPROVED") fail(422, "Chỉ được xác nhận đủ điều kiện bảo vệ khi đồng thời duyệt báo cáo");
+            if (body.mark_eligible && r.report_type !== "FINAL") fail(400, "Chỉ có thể xác nhận đủ điều kiện bảo vệ khi duyệt báo cáo cuối kỳ (FINAL)");
             const feedback = (body.feedback || "").trim();
             if (body.decision === "REVISION_REQUESTED" && !feedback) fail(422, "Nhập nhận xét để nhóm biết cần sửa gì");
             Object.assign(r, { status: body.decision, feedback: feedback || null, reviewed_by: v.id, reviewed_at: nowLocal() });
+            if (body.mark_eligible && p.status !== "ELIGIBLE_FOR_DEFENSE") p.status = "ELIGIBLE_FOR_DEFENSE";
+            const extra = body.mark_eligible ? " (Đồ án đã được xác nhận đủ điều kiện bảo vệ)" : "";
             notify(p.member_ids, "REPORT_REVIEWED", body.decision === "APPROVED" ? "Báo cáo đã được duyệt" : "Báo cáo cần sửa",
-                `${r.title}${feedback ? ` — ${feedback}` : ""}`, "PROGRESS_REPORT", r.id, p.id);
+                `${r.title}${extra}${feedback ? ` — ${feedback}` : ""}`, "PROGRESS_REPORT", r.id, p.id);
             save();
             return delay(r);
         },
