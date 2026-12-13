@@ -111,17 +111,7 @@ Tài liệu này bổ sung kịch bản E2E tổng thể. Test case giao diện 
 
 | Mã | Kết quả (Chưa chạy/Đạt/Không đạt) | Người chạy | Ngày chạy | Link ảnh/log | Mã lỗi (nếu có) |
 |---|---|---|---|---|---|
-| E2E-01 | Chưa chạy |  |  |  |  |
-| E2E-02 | Chưa chạy |  |  |  |  |
-| E2E-03 | Chưa chạy |  |  |  |  |
-| E2E-04 | Chưa chạy |  |  |  |  |
-
-## 8. Tài liệu liên quan
-
-- [Test plan](test-plan.md)
-- [Kết quả kiểm thử Sprint 2](sprint-2/ket-qua-kiem-thu.md)
-- [Kết quả kiểm thử Sprint 3](sprint-3/ket-qua-kiem-thu.md)
-- [Kết quả kiểm thử Sprint 4](sprint-4/ket-qua-kiem-thu.md)
-- [Kết quả kiểm thử Sprint 5](sprint-5/ket-qua-kiem-thu.md)
-- [Integration test trên MySQL thật](integration-test.md)
-- [Hướng dẫn chạy script E2E theo Sprint](../../tests/e2e/README.md)
+| E2E-01 | Đạt | Toàn | 13/12/2026 |  | — |
+| E2E-02 | Đạt | Toàn | 13/12/2026 |  | — |
+| E2E-03 | Đạt | Toàn | 13/12/2026 |  | — |
+| E2E-04 | Đạt | Toàn | 13/12/2026 |  | — |
