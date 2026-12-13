@@ -251,6 +251,8 @@ Mở http://localhost:8000. Chủ nhiệm khoa (giảng viên kiêm): `phuong.nh
 
 ## 10. Unit test
 
+> Integration test trên MySQL thật (`backend/integration_tests/`) nằm ở PR `test/test-plan-integration`, gộp vào `main` **sau** PR này. Chỉ checkout `feature/sprint-5` thì chưa có thư mục đó; muốn chạy trước khi gộp: `git merge origin/test/test-plan-integration` vào một nhánh tạm.
+
 `backend/tests/test_sprint5.py` (chạy SQLite, không cần MySQL):
 
 | Test                                          | Kiểm tra                                                                                                                                                                         |
@@ -266,10 +268,12 @@ Mở http://localhost:8000. Chủ nhiệm khoa (giảng viên kiêm): `phuong.nh
 
 Chạy tất cả: `docker compose exec backend python -m unittest discover -s tests` → 25 test đạt (cả bộ test backend Sprint 2–5).
 
-**Integration test trên MySQL thật** (`backend/integration_tests/test_mysql.py`, 9 test, tự dọn dữ liệu): trigger và ràng buộc (đề tài đủ người, trùng lịch hội đồng, phản biện = GVHD, barem khác đợt, điểm ngoài 0–10, 2 chủ tịch); **thao tác đồng thời** (nhận 2 sinh viên vào đề tài 1 chỗ, 2 hội đồng trùng phòng, 2 hội đồng chung giảng viên, 2 CNBM cùng chốt); API của mọi vai trò; luồng gợi ý → tạo → chốt → mở lại.
-Chạy: `docker compose exec backend python -m unittest discover -s integration_tests -v` → 9 test đạt.
+**Integration test trên MySQL thật** (`backend/integration_tests/test_mysql.py`, 19 test cho Sprint 2–5, tự dọn dữ liệu): trigger và ràng buộc (đề tài đủ người, trùng lịch hội đồng, phản biện = GVHD, barem khác đợt, điểm ngoài 0–10, 2 chủ tịch); **thao tác đồng thời** (S2: nhiều lần sai mật khẩu, 2 lượt nhập cùng email; S3: 2 lượt nhận vào đề tài 1 chỗ, 2 CNBM phân công cùng sinh viên; S4: 2 nhóm cùng đặt 1 slot, 1 nhóm đặt 2 slot, 2 lượt nộp báo cáo; S5: 2 hội đồng trùng phòng / chung giảng viên, Chủ nhiệm khoa bấm chốt 2 lần cùng lúc); phân quyền theo vai trò (đề tài chưa duyệt, lịch họp bộ môn khác, CNBM không chốt được hội đồng); khóa tài khoản sau 3 lần sai; nhập danh sách trùng email; nộp và tải tệp PDF thật; API của mọi vai trò; luồng gợi ý → tạo → chốt → mở lại.
+Chạy: `docker compose exec backend python -m unittest discover -s integration_tests -v` → 19 test đạt (sau khi gộp cùng `feature/sprint-5`).
 
 > **Lỗi tìm được nhờ integration test (đã sửa 13/12):** hai giáo vụ lưu hai hội đồng **trùng phòng, trùng giờ cùng lúc** thì cả hai đều được lưu. Nguyên nhân: MySQL đọc dữ liệu theo "ảnh chụp" đầu giao dịch nên người thứ hai kiểm tra trùng trên dữ liệu cũ; trigger chỉ chặn trùng giảng viên, không chặn trùng phòng. Sửa: khóa dòng phòng + giảng viên ngay đầu một giao dịch mới rồi mới kiểm tra (`_lock_resources` trong `defense.py`); chốt / sửa hội đồng kiểm tra lại trạng thái sau khi khóa. Unit test SQLite không phát hiện được lỗi này.
+>
+> Bộ test mở rộng cho Sprint 2–4 tìm thêm 3 lỗi đồng thời (đã sửa 13/12): **(1)** gửi nhiều lần sai mật khẩu cùng lúc chỉ đếm 1 lần nên không khóa tài khoản → cộng số lần sai ngay trong câu UPDATE (`auth.py`); **(2)** hai lượt nhập danh sách cùng một email mới → lỗi 500 → bắt lỗi trùng của database, báo DUPLICATE_EMAIL (`users.py`); **(3)** hai bạn cùng nhóm đặt hai slot khác nhau cùng lúc đều được → khóa dòng đồ án trước khi kiểm tra lịch sắp diễn ra (`meetings.py`).
 
 ## 11. Ngoài phạm vi (backlog sau)
 
