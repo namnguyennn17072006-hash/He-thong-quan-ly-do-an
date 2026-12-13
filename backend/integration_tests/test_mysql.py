@@ -161,6 +161,30 @@ class TriggerTests(MySQLTestCase):
         self.assertBlocked("INSERT INTO council_members (council_id, lecturer_id, role) VALUES (2, 44, 'CHAIR')",
                            {}, "Duplicate")
 
+    def test_council_one_faculty(self):
+        """R4b (BUG-S5-04): mọi hội đồng trong database (kể cả dữ liệu mẫu) thuộc đúng một khoa; trigger chặn xếp lẫn khoa."""
+        with engine.connect() as conn:
+            rows = conn.execute(text("""
+                SELECT c.code, COUNT(DISTINCT th.faculty_id) AS faculties, SUM(th.faculty_id IS NULL) AS no_faculty
+                FROM defense_councils c JOIN defense_sessions s ON s.council_id = c.id
+                JOIN thesis_projects p ON p.id = s.project_id JOIN topics t ON t.id = p.topic_id
+                LEFT JOIN topic_themes th ON th.id = t.theme_id
+                GROUP BY c.id, c.code
+            """)).mappings().all()
+        self.assertTrue(rows)
+        for r in rows:
+            with self.subTest(council=r["code"]):
+                self.assertEqual((r["faculties"], r["no_faculty"]), (1, 0))
+        # AIOT01 (id 2, KTMT) + đồ án 22 (chủ đề Dữ liệu lớn, KHMT) -> trigger chặn
+        self.assertBlocked(
+            "INSERT INTO defense_sessions (council_id, project_id, reviewer_id, order_no, start_at, end_at) "
+            "VALUES (2, 22, 44, 99, '2027-01-07 10:00:00', '2027-01-07 10:40:00')",
+            {}, "Một hội đồng chỉ gồm đồ án của một khoa")
+        # Hội đồng mẫu ATKGS01 xác định được khoa KTMT -> Chủ nhiệm khoa KTMT có quyền thao tác
+        code, data = call("vinh.lt@demo.edu.vn", "GET", "/councils/1")
+        self.assertEqual(code, 200, data)
+        self.assertEqual(data["faculty"]["code"], "KTMT")
+
     def test_grade_constraints(self):
         # Barem của đợt khác
         self.assertBlocked(

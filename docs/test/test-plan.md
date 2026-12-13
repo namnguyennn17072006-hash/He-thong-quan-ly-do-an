@@ -38,7 +38,7 @@ Mỗi test case ghi rõ căn cứ (quy tắc hoặc tiêu chí chấp nhận) m�
 | Mức | Công cụ / cách làm | Ai | Khi nào | Nằm ở đâu |
 |---|---|---|---|---|
 | **Unit test** (logic máy chủ) | `unittest`, database SQLite trong bộ nhớ, dữ liệu riêng từng test | Người code từng sprint | Trước mỗi lần mở PR | `backend/tests/` (25 test) |
-| **Integration test** (MySQL thật) | `unittest` gọi API qua HTTP + SQL trực tiếp trên stack Docker: trigger, ràng buộc, khóa dòng khi thao tác đồng thời, API của mọi vai trò | Thiện | Trước khi gộp vào `main` | `backend/integration_tests/` (18 test); danh sách + kết quả: [`integration-test.md`](integration-test.md) |
+| **Integration test** (MySQL thật) | `unittest` gọi API qua HTTP + SQL trực tiếp trên stack Docker: trigger, ràng buộc, khóa dòng khi thao tác đồng thời, API của mọi vai trò | Thiện | Trước khi gộp vào `main` | `backend/integration_tests/` (19 test); danh sách + kết quả: [`integration-test.md`](integration-test.md) |
 | **Kiểm thử chức năng trên giao diện** | Bấm thật trên trình duyệt theo test case, chụp ảnh | Hùng (S2–S4), Anousone (S5) | Sau khi tính năng gộp vào nhánh | `docs/test/sprint-x/` |
 | **Kiểm thử API** | Swagger / `curl`, ghi mã HTTP và phản hồi | Anousone (S3) | Song song với giao diện | `docs/test/sprint-3/` |
 | **Kịch bản đầu cuối (E2E)** | Nối nhiều chức năng, nhiều vai trò trong một kịch bản | Hùng | Sau khi gộp hết vào `main` | `docs/test/kich-ban-e2e.md` |
@@ -137,7 +137,7 @@ Quy trình: người test ghi lỗi (bước tái hiện, mong đợi, thực t�
 | Việc | Người | Bắt đầu | Xong | Trạng thái |
 |---|---|---|---|---|
 | Unit test S2 / S3 / S4 / S5 | Hữu Đạt / Thiện / Hữu Đạt, Dương / Thiện | …… | …… | Đạt |
-| Integration test MySQL | Thiện | 13/12 | 13/12 | Đạt (18/18, trên bản gộp `feature/sprint-5`) |
+| Integration test MySQL | Thiện | 13/12 | 13/12 | Đạt (19/19, trên bản gộp `feature/sprint-5`) |
 | Giao diện S2, S3, S4 | Hùng | …… | …… | …… |
 | API S3 | Anousone | …… | …… | …… |
 | Giao diện + API S5 | Anousone | …… | …… | …… |
@@ -160,7 +160,7 @@ Quy trình: người test ghi lỗi (bước tái hiện, mong đợi, thực t�
 | Mức | Tổng | Đạt | Không đạt | Chưa chạy |
 |---|---:|---:|---:|---:|
 | Unit test | 25 | 25 | 0 | 0 |
-| Integration test (MySQL) | 18 | 18 | 0 | 0 |
+| Integration test (MySQL) | 19 | 19 | 0 | 0 |
 | Giao diện S2 / S3 / S4 / S5 | …… | …… | …… | …… |
 | API S3 | …… | …… | …… | …… |
 | Kịch bản E2E | …… | …… | …… | …… |

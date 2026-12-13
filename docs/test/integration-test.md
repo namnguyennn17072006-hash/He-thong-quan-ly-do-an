@@ -1,7 +1,7 @@
 # Integration test trên MySQL thật (Checklist mục 8 — Integration test case)
 
 Code: [`backend/integration_tests/test_mysql.py`](../../backend/integration_tests/test_mysql.py) · Kế hoạch chung: [`test-plan.md`](test-plan.md)
-Người viết: Thiện · Số test case: **18** (Sprint 2–5) · Kết quả: **18/18 Đạt** (chạy trên bản đã gộp `feature/sprint-5`, xem mục 5)
+Người viết: Thiện · Số test case: **19** (Sprint 2–5) · Kết quả: **19/19 Đạt** (chạy trên bản đã gộp `feature/sprint-5`, xem mục 5)
 
 ---
 
@@ -46,8 +46,9 @@ Mỗi test **tự tạo dữ liệu riêng và tự dọn** (hoặc chạy trong
 | IT-16 | S5 | Luồng hội đồng trên MySQL | R1, R6, R7, R9–R12 | Gợi ý → tạo hội đồng Dữ liệu lớn (KHMT) → phuong.nh nhận thông báo → CNBM và Chủ nhiệm khoa KTMT thử chốt → phuong.nh chốt → SV thấy lịch → mở lại | Gợi ý không có GVHD; lượt 13:30 / 14:10 / 14:50; `COUNCIL_PENDING` gửi đúng Chủ nhiệm khoa KHMT; CNBM và vinh.lt nhận 403; các bước đúng trạng thái | Đạt | — |
 | IT-17 | S2–S5 | API chính của cả 6 vai trò chạy được trên MySQL | Ma trận phân quyền (test plan mục 5) | Gọi 31 API GET bằng tài khoản từng vai trò (Chủ nhiệm khoa: vinh.lt, phuong.nh) | Tất cả 200 | Đạt | — |
 | IT-18 | S2, S4, S5 | Phân quyền theo vai trò (không đổi dữ liệu) | Test plan mục 5; sprint5_backlog R1, R4b | GV thường xem đề tài chưa duyệt; CNBM xem lịch họp GV cùng / khác bộ môn; CNBM, giáo vụ, Chủ nhiệm khoa khác khoa gọi chốt / mở lại / mở khóa điểm; giáo vụ lưu hội đồng lẫn đồ án KHMT + KTMT | GV chỉ thấy đề tài chưa duyệt của mình; lịch họp bộ môn khác 403; các lệnh thao tác 403; `can_approve` chỉ đúng với Chủ nhiệm khoa của khoa hội đồng; hội đồng lẫn khoa bị chặn 400 | Đạt | **BUG-S2-04**, **BUG-S4-03**, **BUG-S5-02** |
+| IT-19 | S5 | Mỗi hội đồng thuộc **đúng một khoa** (kể cả dữ liệu mẫu) | R4b; BUG-S5-04 | Đếm khoa của đồ án trong từng hội đồng có sẵn; chèn đồ án KHMT vào AIOT01 (KTMT); Chủ nhiệm khoa KTMT xem ATKGS01 | Mọi hội đồng đúng 1 khoa; trigger chặn "Một hội đồng chỉ gồm đồ án của một khoa"; ATKGS01 thuộc KTMT | Đạt | **BUG-S5-04** (Hùng) |
 
-Ánh xạ sang tên hàm trong code: IT-01 `test_lock_after_three_wrong_passwords` · IT-02 `test_wrong_passwords_at_once_still_lock` · IT-03 `test_import_duplicates` · IT-04 `test_import_same_email_at_once` · IT-05 `test_registration_triggers` · IT-06 `test_two_accepts_on_one_slot_topic` · IT-07 `test_two_heads_assign_same_student_at_once` · IT-08 `test_two_groups_book_same_slot_at_once` · IT-09 `test_same_group_books_two_slots_at_once` · IT-10 `test_report_submit_at_once_and_file_roundtrip` · IT-11 `test_council_triggers` · IT-12 `test_grade_constraints` · IT-13 `test_two_councils_same_room_at_once` · IT-14 `test_two_councils_share_lecturer_at_once` · IT-15 `test_faculty_head_double_approve_at_once` · IT-16 `test_suggest_create_approve_reopen` · IT-17 `test_main_endpoints_per_role` · IT-18 `test_role_scope_on_mysql`.
+Ánh xạ sang tên hàm trong code: IT-01 `test_lock_after_three_wrong_passwords` · IT-02 `test_wrong_passwords_at_once_still_lock` · IT-03 `test_import_duplicates` · IT-04 `test_import_same_email_at_once` · IT-05 `test_registration_triggers` · IT-06 `test_two_accepts_on_one_slot_topic` · IT-07 `test_two_heads_assign_same_student_at_once` · IT-08 `test_two_groups_book_same_slot_at_once` · IT-09 `test_same_group_books_two_slots_at_once` · IT-10 `test_report_submit_at_once_and_file_roundtrip` · IT-11 `test_council_triggers` · IT-12 `test_grade_constraints` · IT-13 `test_two_councils_same_room_at_once` · IT-14 `test_two_councils_share_lecturer_at_once` · IT-15 `test_faculty_head_double_approve_at_once` · IT-16 `test_suggest_create_approve_reopen` · IT-17 `test_main_endpoints_per_role` · IT-18 `test_role_scope_on_mysql` · IT-19 `test_council_one_faculty`.
 
 ## 4. Lỗi tìm được (đều đã sửa ngày 13/12/2026)
 
@@ -70,10 +71,10 @@ Cả 4 lỗi **chỉ xảy ra khi thao tác đồng thời trên MySQL**, unit t
 
 ## 5. Nhật ký chạy (bằng chứng)
 
-Lần chạy: 13/12/2026 · nhánh này **gộp tạm với `feature/sprint-5` (`6a5d4aa`)**, MySQL 8.4 + backend dựng mới từ dữ liệu mẫu · lệnh ở mục 2.
+Lần chạy: 13/12/2026 · nhánh này **gộp tạm với `feature/sprint-5` (`16c794a`)**, MySQL 8.4 + backend dựng mới từ dữ liệu mẫu · lệnh ở mục 2.
 Unit test trên cùng bản gộp: 25/25 đạt.
 
-> **Lưu ý thứ tự gộp PR:** IT-15, IT-16, IT-18 cần bảng khoa và vai trò Chủ nhiệm khoa (có ở `feature/sprint-5`). Chạy trên riêng nhánh này (chưa có code đó) thì 3 test này không đạt. Gộp `feature/sprint-5` vào `main` trước, rồi mới gộp nhánh này.
+> **Lưu ý thứ tự gộp PR:** IT-15, IT-16, IT-18, IT-19 cần bảng khoa, vai trò Chủ nhiệm khoa và trigger R4b (có ở `feature/sprint-5`). Chạy trên riêng nhánh này (chưa có code đó) thì 3 test này không đạt. Gộp `feature/sprint-5` vào `main` trước, rồi mới gộp nhánh này.
 
 ```
 Sprint 3: thầy Ngọc bấm Nhận hai sinh viên cùng lúc vào đề tài 1 chỗ -> chỉ một người được nhận. ... ok
@@ -91,11 +92,12 @@ PB-09: hai CNBM cùng lúc phân công một sinh viên vào đề tài bộ mô
 S4.2: hai thành viên nộp báo cáo cùng mốc CÙNG LÚC -> chỉ 1 bản (không trùng số phiên bản); ... ok
 S4.3 (Q14/R12): hai bạn CÙNG nhóm đặt hai slot khác nhau cùng lúc -> nhóm chỉ giữ tối đa 1 lịch sắp diễn ra. ... ok
 S4.3: hai nhóm (đồ án 1 và 6, cùng GVHD) đặt CÙNG một slot cùng lúc -> chỉ một nhóm được. ... ok
+R4b (BUG-S5-04): mọi hội đồng trong database (kể cả dữ liệu mẫu) thuộc đúng một khoa; trigger chặn xếp lẫn khoa. ... ok
 test_council_triggers (test_mysql.TriggerTests.test_council_triggers) ... ok
 test_grade_constraints (test_mysql.TriggerTests.test_grade_constraints) ... ok
 test_registration_triggers (test_mysql.TriggerTests.test_registration_triggers) ... ok
 ----------------------------------------------------------------------
-Ran 18 tests in 14.651s
+Ran 19 tests in 10.518s
 
 OK
 ```
