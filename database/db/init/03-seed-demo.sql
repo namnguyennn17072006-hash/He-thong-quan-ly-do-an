@@ -121,7 +121,7 @@ INSERT INTO period_milestones (period_id, type, name, start_at, end_at) VALUES
   (2, 'DEFENSE',            'Bảo vệ trước hội đồng',    '2027-01-05 00:00:00', '2027-01-09 23:59:59');
 
 -- ---------- Chủ đề đề tài (Sprint 5: gom đồ án theo chủ đề vào hội đồng) ----------
--- Chủ đề của từng đề tài gán ở cuối file (UPDATE topics SET theme_id ...).
+-- Chủ đề của từng đề tài gán ngay trước mục Hội đồng bảo vệ (UPDATE topics SET theme_id ...).
 -- ---------- Khoa ----------
 -- Khoa gắn với CHỦ ĐỀ đề tài, không gắn với giảng viên / bộ môn (vd giảng viên Bộ môn An ninh mạng vẫn hướng dẫn
 -- đề tài Blockchain của KHMT). Hội đồng gom theo chủ đề nên thuộc một khoa. Chủ nhiệm khoa (head_id) là giảng viên kiêm,
@@ -555,6 +555,21 @@ INSERT INTO report_attachments (report_id, kind, url) VALUES
   (12, 'LINK', 'https://github.com/example-team/amm-v3-cosmos'),  (13, 'LINK', 'https://github.com/example-team/nft-defi-wallet'),
   (14, 'LINK', 'https://github.com/example-team/pki-signing');
 
+-- ---------- Chủ đề của từng đề tài ----------
+-- Gán TRƯỚC khi xếp hội đồng: trigger trg_defense_sessions_bi kiểm R4b (một hội đồng một khoa, khoa = khoa của chủ đề),
+-- nên dữ liệu mẫu sai khoa sẽ báo lỗi ngay khi nạp. Đề tài 2 (Quản lý đồ án) nằm trong ATKGS01 (KTMT) nên xếp vào
+-- An toàn không gian số.
+UPDATE topics SET theme_id = CASE
+  WHEN id IN (7, 26, 27, 31, 32, 33)         THEN 1  -- AIoT
+  WHEN id IN (2, 18, 19, 28, 29, 30, 36)     THEN 2  -- An toàn không gian số
+  WHEN id IN (3, 10, 34, 35)                 THEN 3  -- Blockchain
+  WHEN id IN (11, 21)                        THEN 4  -- Trí tuệ nhân tạo
+  WHEN id IN (5, 6, 9, 15, 16, 17)           THEN 5  -- Thị giác máy tính
+  WHEN id IN (4, 12, 13, 14)                 THEN 6  -- Đồ họa, trò chơi, VR
+  WHEN id IN (8, 22, 23, 24)                 THEN 7  -- Viễn thám
+  ELSE 8                                             -- Công nghệ phần mềm (1, 20, 25)
+END;
+
 -- ---------- Hội đồng bảo vệ ----------
 -- Giáo vụ (id 7) lập. ATKGS01 (An toàn không gian số -> KTMT) do Chủ nhiệm khoa KTMT (id 46) chốt: approved_by
 -- tạm ghi 2, đổi sang 46 ở cuối mục Sprint 5 (tài khoản 46 tạo sau). GVHD của các đồ án KHÔNG ngồi hội đồng tương ứng (R6).
@@ -609,18 +624,6 @@ INSERT INTO notifications (user_id, type, title, body, ref_type, ref_id, is_read
   (31, 'DEFENSE_SCHEDULED', 'Lịch bảo vệ chính thức', 'Hội đồng ATKGS01 đã được chốt: 06/01/2027 08:00–11:40, phòng D6-101. Xem chi tiết ở trang Lịch bảo vệ.', 'DEFENSE_COUNCIL', 1, 0),
   (32, 'DEFENSE_SCHEDULED', 'Lịch bảo vệ chính thức', 'Hội đồng ATKGS01 đã được chốt: 06/01/2027 08:00–11:40, phòng D6-101. Xem chi tiết ở trang Lịch bảo vệ.', 'DEFENSE_COUNCIL', 1, 0),
   (12, 'DEFENSE_SCHEDULED', 'Bạn là Chủ tịch hội đồng ATKGS01', '06/01/2027 08:00–11:40, phòng D6-101. Chốt điểm khi các thành viên đã chấm đủ.', 'DEFENSE_COUNCIL', 1, 0);
-
--- ---------- Chủ đề của từng đề tài ----------
-UPDATE topics SET theme_id = CASE
-  WHEN id IN (7, 26, 27, 31, 32, 33)         THEN 1  -- AIoT
-  WHEN id IN (18, 19, 28, 29, 30, 36)        THEN 2  -- An toàn không gian số
-  WHEN id IN (3, 10, 34, 35)                 THEN 3  -- Blockchain
-  WHEN id IN (11, 21)                        THEN 4  -- Trí tuệ nhân tạo
-  WHEN id IN (5, 6, 9, 15, 16, 17)           THEN 5  -- Thị giác máy tính
-  WHEN id IN (4, 12, 13, 14)                 THEN 6  -- Đồ họa, trò chơi, VR
-  WHEN id IN (8, 22, 23, 24)                 THEN 7  -- Viễn thám
-  ELSE 8                                             -- Công nghệ phần mềm (1, 2, 20, 25)
-END;
 
 -- =====================================================================
 --  SPRINT 5 (bổ sung) - THÊM GIẢNG VIÊN & ĐỒ ÁN CHỜ XẾP HỘI ĐỒNG

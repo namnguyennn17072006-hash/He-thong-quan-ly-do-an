@@ -370,9 +370,11 @@ class Sprint5Tests(unittest.TestCase):
         self.assertEqual((row11["council_submitted"], row11["council_expected"]), (2, 3))
         row12 = next(r for r in data["rows"] if r["student_id"] == 12)
         self.assertEqual(row12["council_expected"], 2)   # GV5 là phản biện nên không tính
+        self.assertFalse(data["council"]["can_finalize"])   # BUG-S5-03: còn thiếu điểm -> không hiện nút Chốt điểm
         self.assertEqual(self.grade(GV7, 1, 11, "COUNCIL", 8.0)[0], 200)
         self.assertEqual(self.grade(GV7, 2, 12, "COUNCIL", 8.0)[0], 200)
         self.assertEqual(self.call(GV7, "POST", f"/api/councils/{cid}/finalize")[0], 403)
+        self.assertTrue(self.call(HEAD, "GET", f"/api/councils/{cid}/scores")[1]["council"]["can_finalize"])   # đủ điểm -> hiện nút
 
         code, data = self.call(HEAD, "POST", f"/api/councils/{cid}/finalize")
         self.assertEqual(code, 200, data)
