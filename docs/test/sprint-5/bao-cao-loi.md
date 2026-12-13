@@ -43,11 +43,37 @@ BUG-S5-01, BUG-S5-02 do Thiện tìm khi viết integration test (xem `docs/test
 
 ![BUG-S5-04](../anh-chup/TC-S5-51.jpg)
 
-**Nguyên nhân:** khoa của hội đồng được suy ra từ chủ đề các đồ án (`_council_faculty` trong `backend/app/api/routes/defense.py`). Hàm trả `None` khi đồ án thuộc hơn một khoa. Trong `database/db/init/03-seed-demo.sql` (đoạn `UPDATE topics SET theme_id = CASE ...`, khoảng dòng 614), đề tài id 2 "Hệ thống quản lý và theo dõi đồ án tốt nghiệp" rơi vào `ELSE 8` (Công nghệ phần mềm, khoa KHMT). Ba đồ án còn lại của ATKGS01 là chủ đề An toàn không gian số (KTMT). Dữ liệu mẫu vi phạm R4b nên hội đồng không thuộc khoa nào: không Chủ nhiệm khoa nào mở lại, mở khóa điểm hay nhận thông báo `COUNCIL_PENDING` của hội đồng này.
+**Theo backlog phải đạt:** S5.3, Q18, R1, R19: Chủ nhiệm khoa **của khoa hội đồng** mở khóa điểm. R4b: một hội đồng chỉ gồm đồ án của một khoa (khoa của chủ đề đề tài). `sprint5_backlog.md` dòng 169: "ATKGS01 và AIOT01 thuộc KTMT". KB-S5-04 bước 1: `vinh.lt` mở khóa điểm ATKGS01.
+
+**Cách hệ thống xác định khoa của hội đồng:** hội đồng không lưu khoa riêng. Hàm `_council_faculty` (`backend/app/api/routes/defense.py`) lấy khoa từ chủ đề của các đồ án trong hội đồng, và trả `None` khi đồ án thuộc hơn một khoa. Mở khóa (`unlock_council`) cần đủ 3 điều kiện: người gọi là Chủ nhiệm khoa, hội đồng "Đã chốt điểm", và hội đồng thuộc khoa người đó. ATKGS01 đủ hai điều kiện đầu nhưng hỏng điều kiện thứ ba.
+
+**Nguyên nhân gốc: dữ liệu mẫu tạo không khớp luật nghiệp vụ.** Các dòng trong `database/db/init/03-seed-demo.sql`:
+
+| Dòng | Nội dung | Commit |
+|---|---|---|
+| 562 (sửa lại ở 668) | Tạo ATKGS01 ở trạng thái Đã chốt lịch; dòng 668 gán người chốt là Chủ nhiệm khoa KTMT (id 46, thầy Vinh). Chú thích dòng 559: "ATKGS01 (An toàn không gian số -> KTMT)" | `6a5d4aa` |
+| 571 | Xếp đồ án 1 "Hệ thống quản lý và theo dõi đồ án tốt nghiệp" (đề tài id 2) vào ATKGS01 | Sprint 5 |
+| 614–622 | Gán chủ đề cho đề tài; đề tài id 2 không có trong danh sách nên rơi vào `ELSE 8` (Công nghệ phần mềm, khoa **KHMT**) | `a609845` |
+
+Ba đồ án còn lại của ATKGS01 có chủ đề An toàn không gian số (**KTMT**). Hội đồng lẫn 2 khoa, vi phạm R4b, nên không thuộc khoa nào. Hậu quả: không Chủ nhiệm khoa nào mở lại hoặc mở khóa điểm hội đồng này, không ai nhận thông báo `COUNCIL_PENDING` của nó, và thẻ hội đồng không có nhãn khoa.
+
+**Lỗi lọt từ đâu:**
+- Ở `a609845` chưa có khái niệm khoa: CNBM chốt được mọi hội đồng nên trộn chủ đề không sao. Đến `7d416d7`, `6a5d4aa` thì thêm 2 khoa, R4b và vai trò Chủ nhiệm khoa. Khi cập nhật dữ liệu mẫu, khoa của ATKGS01 được suy ra **theo tên hội đồng**, không đối chiếu chủ đề của từng đồ án.
+
+**Nguyên nhân phụ: không có lớp nào kiểm tra dữ liệu mẫu.**
+- Dữ liệu mẫu được MySQL nạp thẳng (`docker-compose.yml` gắn `database/db/init` vào `/docker-entrypoint-initdb.d`), không đi qua API.
+- R4b chỉ được kiểm tra trong API tạo/sửa hội đồng; database không có ràng buộc hay trigger cho luật này.
+- Unit test và integration test (IT-18) chỉ thử hội đồng tạo mới qua API, nên chặn đúng (TC-S5-28 cũng vậy). Không test nào kiểm tra hội đồng có sẵn trong dữ liệu mẫu.
+
+**Backlog cũng tự mâu thuẫn:**
+- Dòng 156 liệt kê ATKGS01 gồm đồ án "Quản lý đồ án" (chủ đề Công nghệ phần mềm, KHMT), trong khi dòng 169 ghi ATKGS01 thuộc KTMT.
+- Dòng 262 mô tả `test_grading_finalize_and_unlock` là "… khóa, **CNBM** mở khóa", trong khi R1 và Q18 đã chuyển quyền này cho Chủ nhiệm khoa từ `7d416d7`.
 
 **Đề xuất sửa:**
-- Dữ liệu mẫu: gán đề tài id 2 vào một chủ đề KTMT (vd An toàn không gian số), hoặc thay đồ án này trong ATKGS01 bằng một đồ án KTMT.
-- Nên thêm kiểm tra: hội đồng cũ không xác định được khoa thì giáo vụ / quản trị vẫn có đường xử lý, hoặc ghi rõ trên thẻ là "chưa xác định khoa".
+- Dữ liệu mẫu: thêm đề tài id 2 vào nhánh chủ đề An toàn không gian số (`WHEN id IN (18, 19, 28, 29, 30, 36, 2) THEN 2`), hoặc thay đồ án này trong ATKGS01 bằng một đồ án KTMT.
+- Thêm unit test chạy trên dữ liệu mẫu: mọi hội đồng trong seed đều xác định được đúng một khoa (`faculty` khác `null`).
+- Sửa backlog dòng 156 / 169 cho khớp nhau, và dòng 262 ("Chủ nhiệm khoa mở khóa").
+- Nên có đường xử lý khi gặp hội đồng không xác định được khoa: giáo vụ / quản trị vẫn thao tác được, hoặc thẻ ghi rõ "chưa xác định khoa".
 
 ---
 
