@@ -20,8 +20,9 @@
     renderProps();
 
     /* ---------- Truy cập gần đây ---------- */
-    const SUGGESTED = ["progress", "reports", "meetings", "registration", "myTopics", "topicReview", "reviewRegistrations", "assign", "users", "semesters", "archive", "import", "profile"];
+    const SUGGESTED = ["progress", "reports", "meetings", "registration", "myTopics", "topicReview", "reviewRegistrations", "assign", "councils", "users", "semesters", "archive", "import", "profile"];
     const PAGE_DESC = {
+        councils: "Lập, chốt lịch hội đồng bảo vệ",
         assign: "Xếp sinh viên chưa có đề tài",
         registration: "Chọn nguyện vọng 1-2-3",
         myTopics: "Đề xuất, sửa đề tài",
@@ -69,7 +70,9 @@
         },
         HEAD_OF_DEPT: {
             TOPIC_PROPOSAL: "Duyệt đề tài của bộ môn",
-            DEFENSE: "Chốt danh sách hội đồng",
+        },
+        HEAD_OF_FACULTY: {
+            DEFENSE: "Chốt lịch hội đồng bảo vệ",
         },
         ACADEMIC_STAFF: {
             TOPIC_PROPOSAL: "Theo dõi giảng viên đề xuất đề tài",
@@ -316,6 +319,30 @@
             </li>`).join("")}</ul>` : '<p class="muted text-sm">Không có đề tài nào chờ duyệt.</p>'}`;
     }
 
+    /* Chủ nhiệm khoa: hội đồng giáo vụ đã lập, chờ chốt lịch (S5.1) */
+    async function renderFacultyFocus() {
+        const link = { href: GPM.pageHref("councils"), label: "Hội đồng bảo vệ" };
+        setFocusHead("Hội đồng chờ bạn chốt lịch", { link });
+        const d = await GPM.data.councils.list();
+        const drafts = d.councils.filter((c) => c.status === "DRAFT");
+        focusBox.innerHTML = `
+            <div class="focus-hero focus-hero-row">
+                <span class="focus-big num">${drafts.length}</span>
+                <div>
+                    <p class="focus-hero-title">hội đồng đang chờ chốt lịch</p>
+                    <div class="props">
+                        <span class="prop"><span class="prop-label">Đã chốt lịch</span> <span class="num">${d.councils.filter((c) => c.status === "APPROVED").length}</span></span>
+                        <span class="prop"><span class="prop-label">Đã chốt điểm</span> <span class="num">${d.councils.filter((c) => c.status === "COMPLETED").length}</span></span>
+                    </div>
+                </div>
+            </div>
+            ${drafts.length ? `<ul class="focus-list">${drafts.map((c) => `<li>
+                <span class="focus-main"><span class="focus-title">${esc(c.code)} · ${esc(c.name)}</span>
+                <span class="focus-meta">${esc(dfWhen(c.start_at, c.end_at))} · ${c.project_count} đồ án</span></span>
+                <span class="badge badge-warning">Nháp</span>
+            </li>`).join("")}</ul>` : '<p class="muted text-sm">Không có hội đồng nào chờ chốt lịch.</p>'}`;
+    }
+
     function renderStaffFocus(current) {
         setFocusHead("Tình hình đợt đồ án", { link: { href: GPM.pageHref("semesters"), label: "Học kỳ & đợt" } });
         if (!current) {
@@ -518,7 +545,7 @@
                 <span class="focus-title"><a href="${GPM.pageHref("councils")}">${esc(c.code)} · ${esc(c.name)}</a></span>
                 <span class="focus-meta">${esc(dfWhen(c.start_at, c.end_at))} · ${c.project_count} đồ án</span>
             </span>${badge}</li>`;
-        const drafts = by("DRAFT").map((c) => item(c, '<span class="badge badge-warning">Chờ CNBM chốt</span>'));
+        const drafts = by("DRAFT").map((c) => item(c, '<span class="badge badge-warning">Chờ Chủ nhiệm khoa chốt</span>'));
         const grading = by("APPROVED").map((c) => item(c, '<span class="badge badge-info">Đang chấm</span>'));
         const waiting = d.unscheduled_projects ? [`<li><span class="focus-main">
                 <span class="focus-title"><a href="${GPM.pageHref("councils")}">${d.unscheduled_projects} đồ án đủ điều kiện chưa có lịch</a></span>
@@ -564,6 +591,7 @@
     if (role === "STUDENT") renderStudentFocus().catch(renderFocusError);
     else if (role === "LECTURER") renderLecturerFocus().catch(renderFocusError);
     else if (role === "HEAD_OF_DEPT") renderHeadFocus().catch(renderFocusError);
+    else if (role === "HEAD_OF_FACULTY") renderFacultyFocus().catch(renderFocusError);
     // Giáo vụ và Admin cần dữ liệu học kỳ / tài khoản -> vẽ trong phần tải dữ liệu bên dưới
 
     if (role === "STUDENT" || role === "LECTURER") renderProgressFocus();

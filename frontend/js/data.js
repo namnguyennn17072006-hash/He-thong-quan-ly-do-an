@@ -491,7 +491,7 @@
                      chair_id, has_grades, can_edit, can_cancel, can_approve, can_reopen, can_finalize, can_unlock}
         */
         councils: {
-            /** Giáo vụ, CNBM -> {period: {id, name, defense}, councils: [council], unscheduled_projects, can_create, limits} */
+            /** Giáo vụ, Chủ nhiệm khoa, CNBM -> {period: {id, name, defense}, councils: [council], unscheduled_projects, can_create, limits} */
             list: () => needApi("/api/councils"),
             /** Giáo vụ: dữ liệu form -> {rooms, lecturers, projects: đồ án đủ điều kiện chưa có lịch (kèm của hội đồng đang sửa)} */
             options: (councilId) => needApi("/api/councils/options", { query: councilId ? { council_id: councilId } : {} }),
@@ -511,7 +511,7 @@
             scores: (id) => needApi(`/api/councils/${id}/scores`),
             /** Chủ tịch hội đồng chốt điểm -> như scores() */
             finalize: (id) => needApi(`/api/councils/${id}/finalize`, { method: "POST" }),
-            /** CNBM mở khóa điểm đã chốt -> như scores() */
+            /** Chủ nhiệm khoa mở khóa điểm đã chốt -> như scores() */
             unlock: (id) => needApi(`/api/councils/${id}/unlock`, { method: "POST" }),
         },
 

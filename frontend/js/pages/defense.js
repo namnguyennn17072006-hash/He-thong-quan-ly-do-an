@@ -19,7 +19,7 @@
         }
         statusBox.innerHTML = "";
         const win = data.period.defense;
-        document.getElementById("subtitle").textContent = `${data.period.name}${win ? ` · Mốc bảo vệ ${GPM.fmtRange(win.start_at, win.end_at)}` : ""}. Chỉ hiện lịch đã được Chủ nhiệm bộ môn chốt.`;
+        document.getElementById("subtitle").textContent = `${data.period.name}${win ? ` · Mốc bảo vệ ${GPM.fmtRange(win.start_at, win.end_at)}` : ""}. Chỉ hiện lịch đã được Chủ nhiệm khoa chốt.`;
         content.innerHTML = data.role === "STUDENT" ? studentView(data.item) : lecturerView(data.items);
     }
 
@@ -30,7 +30,7 @@
     function studentView(item) {
         if (!item) {
             return `<section class="empty">${icon("calendar")}<h3>Chưa có lịch bảo vệ chính thức</h3>
-                <p>Lịch hiện ở đây khi giáo vụ xếp đồ án của bạn vào hội đồng và Chủ nhiệm bộ môn chốt. Bạn sẽ nhận thông báo.</p></section>`;
+                <p>Lịch hiện ở đây khi giáo vụ xếp đồ án của bạn vào hội đồng và Chủ nhiệm khoa chốt. Bạn sẽ nhận thông báo.</p></section>`;
         }
         const c = item.council;
         const result = item.result

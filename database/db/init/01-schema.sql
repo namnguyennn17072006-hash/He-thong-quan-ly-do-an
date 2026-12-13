@@ -16,7 +16,7 @@ SET NAMES utf8mb4;
 -- ---------------------------------------------------------------------
 CREATE TABLE roles (
   id          SMALLINT UNSIGNED NOT NULL AUTO_INCREMENT,
-  code        VARCHAR(30)  NOT NULL COMMENT 'STUDENT, LECTURER, HEAD_OF_DEPT, ACADEMIC_STAFF, ADMIN',
+  code        VARCHAR(30)  NOT NULL COMMENT 'STUDENT, LECTURER, HEAD_OF_DEPT, ACADEMIC_STAFF, ADMIN, HEAD_OF_FACULTY',
   name        VARCHAR(100) NOT NULL,
   description VARCHAR(500) NULL,
   PRIMARY KEY (id),

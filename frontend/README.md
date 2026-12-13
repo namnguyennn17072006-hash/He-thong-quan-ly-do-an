@@ -18,6 +18,7 @@ Chưa có backend vẫn xem được khung app bằng tham số `?preview=` (ch�
 - `dashboard.html?preview=STUDENT`
 - `dashboard.html?preview=LECTURER`
 - `dashboard.html?preview=HEAD_OF_DEPT`
+- `dashboard.html?preview=HEAD_OF_FACULTY`
 - `dashboard.html?preview=ACADEMIC_STAFF`
 - `dashboard.html?preview=ADMIN`
 
@@ -136,7 +137,7 @@ Backend đã có đủ API cho các màn hình Sprint 2 và Sprint 3:
 
 Trang Hồ sơ chỉ hiện mã số khi `/auth/me` có trả `user_code` (hiện chưa trả nên dòng này ẩn).
 
-- Mã vai trò: `STUDENT`, `LECTURER`, `HEAD_OF_DEPT`, `ACADEMIC_STAFF`, `ADMIN` (nhận cả `HEAD_OF_DEPARTMENT`, `SYSTEM_ADMIN`).
+- Mã vai trò: `STUDENT`, `LECTURER`, `HEAD_OF_DEPT`, `HEAD_OF_FACULTY`, `ACADEMIC_STAFF`, `ADMIN` (nhận cả `HEAD_OF_DEPARTMENT`, `SYSTEM_ADMIN`).
 - `milestones[].type`: `TOPIC_PROPOSAL`, `TOPIC_REGISTRATION`, `REPORT_SUBMISSION`, `DEFENSE` — theo bảng `period_milestones` trong `database/db/init/01-schema.sql`.
 - Lỗi trả về dạng `{detail: "thông báo"}`; frontend hiện nguyên thông báo này.
 - Đọc file Excel dùng thư viện SheetJS tải từ `cdn.sheetjs.com` khi người dùng chọn file .xlsx / .xls (CSV đọc trực tiếp, không cần thư viện).

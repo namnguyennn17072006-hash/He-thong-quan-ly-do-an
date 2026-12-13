@@ -6,7 +6,8 @@
 |---|---|---|
 | Sinh viên | `STUDENT` | Đăng ký nguyện vọng đề tài, thực hiện task, nộp báo cáo tiến độ, đặt lịch họp, xem lịch bảo vệ, xem điểm |
 | Giảng viên | `LECTURER` | Đề xuất đề tài, duyệt nguyện vọng sinh viên, giao task, duyệt báo cáo, mở slot họp, chấm điểm (theo ngữ cảnh: GV hướng dẫn / phản biện / thành viên hội đồng) |
-| Chủ nhiệm bộ môn | `HEAD_OF_DEPT` | Duyệt đề tài, xem nguyện vọng đăng ký, phân công sinh viên chưa có đề tài (sau mốc ĐK), chốt hội đồng, duyệt điểm bảo vệ, xem thống kê |
+| Chủ nhiệm bộ môn | `HEAD_OF_DEPT` | Duyệt đề tài, xem nguyện vọng đăng ký, phân công sinh viên chưa có đề tài (sau mốc ĐK), xem tiến độ đồ án của bộ môn, xem hội đồng |
+| Chủ nhiệm khoa | `HEAD_OF_FACULTY` | Chốt lịch / mở lại hội đồng bảo vệ, mở khóa điểm đã chốt (hội đồng gồm đồ án nhiều bộ môn) |
 | Giáo vụ Khoa | `ACADEMIC_STAFF` | Quản lý học kỳ/đợt đồ án, lập hội đồng, xếp phòng, lên lịch bảo vệ, cấu hình barem, điều chỉnh điểm bảo vệ |
 | System Admin | `ADMIN` | Cấp tài khoản, import người dùng, phân quyền |
 | Dịch vụ Email, Google Meet / Teams | (hệ thống ngoài) | Gửi mật khẩu mặc định; tạo link họp trực tuyến |
@@ -228,6 +229,7 @@ flowchart LR
 flowchart LR
   GVU["👤 Giáo vụ Khoa"]:::actor
   CNBM["👤 Chủ nhiệm<br/>bộ môn"]:::actor
+  CNK["👤 Chủ nhiệm<br/>khoa"]:::actor
   SV["👤 Sinh viên"]:::actor
   GV["👤 Giảng viên"]:::actor
   subgraph SYS["Hệ thống quản lý đồ án — Hội đồng bảo vệ"]
@@ -243,11 +245,12 @@ flowchart LR
   GVU --- F2
   GVU --- F3
   F3 -.->|"«include»"| F3_i1
-  CNBM --- F4
+  CNK --- F4
   F4 -.->|"«include»"| F4_i1
   SV --- F5
   GV --- F5
   CNBM --- F5
+  CNK --- F5
   GVU --- F5
   classDef actor fill:#FFF3E0,stroke:#EF6C00,color:#000
   classDef ext fill:#ECEFF1,stroke:#546E7A,stroke-dasharray: 4 3,color:#000
@@ -262,6 +265,7 @@ flowchart LR
   GVU["👤 Giáo vụ Khoa"]:::actor
   GV["👤 Giảng viên"]:::actor
   CNBM["👤 Chủ nhiệm<br/>bộ môn"]:::actor
+  CNK["👤 Chủ nhiệm<br/>khoa"]:::actor
   SV["👤 Sinh viên"]:::actor
   subgraph SYS["Hệ thống quản lý đồ án — Chấm điểm"]
     G1(["G1. Cấu hình barem chấm điểm"]):::uc
@@ -276,11 +280,12 @@ flowchart LR
   GV --- G2
   G2 -.->|"«include»"| G2_i1
   GVU --- G3
-  CNBM --- G4
+  CNK --- G4
   SV --- G5
   GV --- G5
   GVU --- G5
   CNBM --- G5
+  CNK --- G5
   G5 -.->|"«include»"| G5_i1
   classDef actor fill:#FFF3E0,stroke:#EF6C00,color:#000
   classDef ext fill:#ECEFF1,stroke:#546E7A,stroke-dasharray: 4 3,color:#000
@@ -350,13 +355,13 @@ flowchart LR
 | F1 | Chốt danh sách đồ án đủ điều kiện bảo vệ | Giáo vụ | `ACADEMIC_STAFF` | `thesis_projects.status = ELIGIBLE_FOR_DEFENSE` |  |
 | F2 | Lập hội đồng, xếp phòng và giờ | Giáo vụ | `DEFENSE_COUNCIL`: C,U,D | `defense_councils` (`status = DRAFT`), `rooms` |  |
 | F3 | Phân công Chủ tịch, Thư ký, ủy viên và GV phản biện | Giáo vụ | `DEFENSE_COUNCIL`: C,U,D | `council_members`, `defense_sessions` | Trigger `trg_council_members_bi`, `trg_defense_sessions_bi` |
-| F4 | Chốt hội đồng | CNBM | `DEFENSE_COUNCIL`: R,A | `defense_councils` (`status = APPROVED`, `approved_by`, `approved_at`), `notifications` |  |
-| F5 | Xem thông tin và lịch bảo vệ | SV, GV, CNBM, Giáo vụ | `DEFENSE_COUNCIL`: R | `defense_sessions`, `defense_councils`, `council_members`, `rooms` | Đếm ngược, sơ đồ phòng (`rooms.layout_image_url`) |
+| F4 | Chốt hội đồng | Chủ nhiệm khoa | `DEFENSE_COUNCIL`: R,A | `defense_councils` (`status = APPROVED`, `approved_by`, `approved_at`), `notifications` |  |
+| F5 | Xem thông tin và lịch bảo vệ | SV, GV, CNBM, Chủ nhiệm khoa, Giáo vụ | `DEFENSE_COUNCIL`: R | `defense_sessions`, `defense_councils`, `council_members`, `rooms` | Đếm ngược, sơ đồ phòng (`rooms.layout_image_url`) |
 | G1 | Cấu hình barem chấm điểm | Giáo vụ | `ACADEMIC_STAFF` | `grade_rubrics` (`weight`), `rubric_criteria` |  |
 | G2 | Chấm điểm và nhận xét theo vai trò | GV | `PROCESS_GRADE`, `DEFENSE_GRADE`: C,R,U | `grades`, `grade_details` | Hướng dẫn / Phản biện / Hội đồng |
 | G3 | Điều chỉnh điểm bảo vệ | Giáo vụ | `DEFENSE_GRADE`: R,U | `grades` |  |
-| G4 | Duyệt điểm bảo vệ | CNBM | `DEFENSE_GRADE`: R,A | `grades` (`status = APPROVED`, `approved_by`) |  |
-| G5 | Xem điểm và điểm tổng kết | SV, GV, Giáo vụ, CNBM | `PROCESS_GRADE`, `DEFENSE_GRADE`: R | `grades`, `v_student_final_scores` |  |
+| G4 | Duyệt điểm bảo vệ (mở khóa điểm đã chốt) | Chủ nhiệm khoa | `DEFENSE_GRADE`: R,A | `grades` (`status = APPROVED`, `approved_by`) |  |
+| G5 | Xem điểm và điểm tổng kết | SV, GV, Giáo vụ, CNBM, Chủ nhiệm khoa | `PROCESS_GRADE`, `DEFENSE_GRADE`: R | `grades`, `v_student_final_scores` |  |
 | H1 | Xem Dashboard tổng quan và KPI theo vai trò | Mọi vai trò | Theo vai trò đăng nhập | `topics`, `topic_registrations`, `thesis_projects`, `period_milestones`, `notifications` |  |
 | H2 | Xem thống kê đề tài, đăng ký và phân bố điểm | CNBM, Giáo vụ | `TOPIC_CATALOG`, `DEFENSE_GRADE`: R | `v_topic_availability`, `v_student_final_scores`, `thesis_project_members` |  |
 

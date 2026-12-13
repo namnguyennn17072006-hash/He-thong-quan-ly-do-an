@@ -3,7 +3,7 @@
   Hợp đồng API đang theo nhánh demo-fastapi-html:
     POST /api/auth/login {email, password} -> {access_token, user: {id, full_name, email, roles[]}}
   Xem thử giao diện không cần backend: thêm ?preview=ADMIN (hoặc STUDENT, LECTURER,
-  HEAD_OF_DEPT, ACADEMIC_STAFF) vào URL của trang trong app. Chỉ có tác dụng trên localhost.
+  HEAD_OF_DEPT, HEAD_OF_FACULTY, ACADEMIC_STAFF) vào URL của trang trong app. Chỉ có tác dụng trên localhost.
 */
 (function () {
     const GPM = (window.GPM = window.GPM || {});
@@ -20,17 +20,19 @@
         STUDENT: "Sinh viên",
         LECTURER: "Giảng viên",
         HEAD_OF_DEPT: "Chủ nhiệm bộ môn",
+        HEAD_OF_FACULTY: "Chủ nhiệm khoa",
         ACADEMIC_STAFF: "Giáo vụ khoa",
         ADMIN: "Quản trị hệ thống",
     };
 
     /* Thứ tự ưu tiên khi hiển thị vai trò chính của người có nhiều vai trò */
-    const ROLE_ORDER = ["ADMIN", "ACADEMIC_STAFF", "HEAD_OF_DEPT", "LECTURER", "STUDENT"];
+    const ROLE_ORDER = ["ADMIN", "ACADEMIC_STAFF", "HEAD_OF_FACULTY", "HEAD_OF_DEPT", "LECTURER", "STUDENT"];
 
     const PREVIEW_USERS = {
         STUDENT: { id: 0, full_name: "Nguyễn Minh Đức", email: "sv01@sis.hust.edu.vn", roles: ["STUDENT"] },
         LECTURER: { id: 0, full_name: "Lê Thị Bình", email: "binh.le@hust.edu.vn", roles: ["LECTURER"] },
         HEAD_OF_DEPT: { id: 0, full_name: "Trần Văn An", email: "an.tran@hust.edu.vn", roles: ["LECTURER", "HEAD_OF_DEPT"] },
+        HEAD_OF_FACULTY: { id: 0, full_name: "Lê Thanh Hải", email: "truongkhoa@hust.edu.vn", roles: ["HEAD_OF_FACULTY"] },
         ACADEMIC_STAFF: { id: 0, full_name: "Nguyễn Thu Hà", email: "ha.nguyen@hust.edu.vn", roles: ["ACADEMIC_STAFF"] },
         ADMIN: { id: 0, full_name: "Quản trị hệ thống", email: "admin@hust.edu.vn", roles: ["ADMIN"] },
     };

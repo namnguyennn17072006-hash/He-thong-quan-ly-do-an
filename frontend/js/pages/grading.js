@@ -47,7 +47,7 @@
         if (!items.length) {
             card.hidden = true;
             statusBox.innerHTML = `<section class="empty">${icon("listChecks")}<h3>Chưa có phiếu điểm nào</h3>
-                <p>Phiếu điểm có khi bạn là GVHD, GV phản biện hoặc thành viên của một hội đồng đã được Chủ nhiệm bộ môn chốt lịch.</p></section>`;
+                <p>Phiếu điểm có khi bạn là GVHD, GV phản biện hoặc thành viên của một hội đồng đã được Chủ nhiệm khoa chốt lịch.</p></section>`;
             return;
         }
         card.hidden = false;

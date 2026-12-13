@@ -34,8 +34,8 @@
         progress: { label: "Mốc & task", href: "progress.html", icon: "target", roles: ["STUDENT", "LECTURER", "HEAD_OF_DEPT", "ACADEMIC_STAFF"], ready: true, task: "S4.1" },
         reports: { label: "Báo cáo tiến độ", href: "reports.html", icon: "fileText", roles: ["STUDENT", "LECTURER", "HEAD_OF_DEPT", "ACADEMIC_STAFF"], ready: true, task: "S4.2" },
         meetings: { label: "Lịch họp", href: "meetings.html", icon: "calendarClock", roles: ["STUDENT", "LECTURER"], ready: true, task: "S4.3" },
-        // Sprint 5 — hội đồng bảo vệ. Giáo vụ lập, CNBM chốt; SV/GV xem lịch; GV chấm điểm, chủ tịch chốt điểm
-        councils: { label: "Hội đồng bảo vệ", href: "councils.html", icon: "users", roles: ["ACADEMIC_STAFF", "HEAD_OF_DEPT", "ADMIN"], ready: true, task: "S5.1" },
+        // Sprint 5 — hội đồng bảo vệ. Giáo vụ lập, Chủ nhiệm khoa chốt, CNBM xem; SV/GV xem lịch; GV chấm điểm, chủ tịch chốt điểm
+        councils: { label: "Hội đồng bảo vệ", href: "councils.html", icon: "users", roles: ["ACADEMIC_STAFF", "HEAD_OF_FACULTY", "HEAD_OF_DEPT", "ADMIN"], ready: true, task: "S5.1" },
         defense: { label: "Lịch bảo vệ", href: "defense.html", icon: "calendar", roles: ["STUDENT", "LECTURER"], ready: true, task: "S5.2" },
         grading: { label: "Chấm điểm", href: "grading.html", icon: "listChecks", roles: ["LECTURER"], ready: true, task: "S5.3" },
         // Sprint 2

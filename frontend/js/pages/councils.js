@@ -1,4 +1,4 @@
-/* S5.1 — Hội đồng bảo vệ: giáo vụ lập / sửa / hủy; CNBM chốt / mở lại; xem bảng điểm (S5.3) */
+/* S5.1 — Hội đồng bảo vệ: giáo vụ lập / sửa / hủy; Chủ nhiệm khoa chốt / mở lại; CNBM chỉ xem; xem bảng điểm (S5.3) */
 (function () {
     const me = GPM.mountShell({ active: "councils", title: "Hội đồng bảo vệ" });
     if (!me) return;
@@ -20,7 +20,7 @@
     const tabsBox = document.getElementById("tabs");
     const statusBox = document.getElementById("status");
     let data = null;
-    let tab = role === "HEAD_OF_DEPT" ? "DRAFT" : "ALL";
+    let tab = role === "HEAD_OF_FACULTY" ? "DRAFT" : "ALL";
 
     async function load({ quiet } = {}) {
         if (!quiet) statusBox.innerHTML = ui.loading(4);
@@ -38,9 +38,10 @@
     function render() {
         const { period, councils } = data;
         const win = period.defense;
-        document.getElementById("subtitle").textContent = role === "HEAD_OF_DEPT"
-            ? `${period.name}. Xem lại hội đồng giáo vụ lập rồi bấm Chốt (với hội đồng có đồ án của bộ môn bạn); sinh viên và giảng viên chỉ thấy lịch đã chốt.`
-            : `${period.name}. Lập hội đồng, chọn thành viên và xếp đồ án; Chủ nhiệm bộ môn chốt lịch.`;
+        document.getElementById("subtitle").textContent = {
+            HEAD_OF_FACULTY: `${period.name}. Xem lại hội đồng giáo vụ lập rồi bấm Chốt lịch; sinh viên và giảng viên chỉ thấy lịch đã chốt.`,
+            HEAD_OF_DEPT: `${period.name}. Chỉ xem: giáo vụ lập hội đồng, Chủ nhiệm khoa chốt lịch.`,
+        }[role] || `${period.name}. Lập hội đồng, chọn thành viên và xếp đồ án; Chủ nhiệm khoa chốt lịch.`;
         document.getElementById("props").innerHTML = `
             <span class="prop"><span class="num">${councils.filter((c) => c.status !== "CANCELLED").length}</span> hội đồng</span>
             <span class="prop">${icon("flag")}<span class="num">${data.unscheduled_projects}</span> đồ án đủ điều kiện chưa có lịch</span>
@@ -544,7 +545,7 @@
                     sessions: state.sessions.map((s) => ({ project_id: Number(s.project_id), reviewer_id: Number(s.reviewer_id) })),
                 });
                 close();
-                GPM.toast(council ? `Đã lưu hội đồng ${saved.code}` : `Đã tạo hội đồng ${saved.code} (Nháp). Chủ nhiệm bộ môn sẽ chốt.`);
+                GPM.toast(council ? `Đã lưu hội đồng ${saved.code}` : `Đã tạo hội đồng ${saved.code} (Nháp). Chủ nhiệm khoa sẽ chốt.`);
                 tab = "DRAFT";
                 load({ quiet: true });
             } catch (err) {

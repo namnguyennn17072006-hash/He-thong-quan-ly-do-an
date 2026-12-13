@@ -53,7 +53,7 @@ INSERT INTO users (id, email, password_hash, full_name, phone, status, failed_lo
   (28, 'long.th235033@sis.demo.edu.vn',    '$2b$10$AdCNYR2CTjpsypjen.AFWOAf.tgsBLzmeVtg.l2KpsTamVmOtqtam', 'Tạ Hoàng Long',         NULL,         'ACTIVE', 0, NULL, 0),
   (29, 'uyen.mp235218@sis.demo.edu.vn',    '$2b$10$AdCNYR2CTjpsypjen.AFWOAf.tgsBLzmeVtg.l2KpsTamVmOtqtam', 'Mai Phương Uyên',       NULL,         'ACTIVE', 0, NULL, 0);
 
--- 1 STUDENT, 2 LECTURER, 3 HEAD_OF_DEPT, 4 ACADEMIC_STAFF, 5 ADMIN
+-- 1 STUDENT, 2 LECTURER, 3 HEAD_OF_DEPT, 4 ACADEMIC_STAFF, 5 ADMIN, 6 HEAD_OF_FACULTY (tài khoản id 59, ngay trước mục Hội đồng bảo vệ)
 INSERT INTO user_roles (user_id, role_id) VALUES
   (1, 5),
   (2, 2), (2, 3),            -- Trần Vĩnh Đức: GV kiêm Chủ nhiệm Bộ môn An ninh mạng
@@ -547,10 +547,19 @@ INSERT INTO report_attachments (report_id, kind, url) VALUES
   (12, 'LINK', 'https://github.com/example-team/amm-v3-cosmos'),  (13, 'LINK', 'https://github.com/example-team/nft-defi-wallet'),
   (14, 'LINK', 'https://github.com/example-team/pki-signing');
 
+-- ---------- Chủ nhiệm khoa ----------
+-- Chốt lịch / mở lại hội đồng, mở khóa điểm (hội đồng gom theo chủ đề, gồm đồ án nhiều bộ môn -> việc cấp khoa).
+-- Tên demo, không gắn với người thật. 6 = HEAD_OF_FACULTY
+INSERT INTO users (id, email, password_hash, full_name, phone, status, failed_login_count, locked_until, must_change_password) VALUES
+  (59, 'truongkhoa@demo.edu.vn', '$2b$10$AdCNYR2CTjpsypjen.AFWOAf.tgsBLzmeVtg.l2KpsTamVmOtqtam', 'Lê Thanh Hải', '0900000059', 'ACTIVE', 0, NULL, 0);
+INSERT INTO user_roles (user_id, role_id) VALUES (59, 6);
+INSERT INTO notifications (user_id, type, title, body, ref_type, ref_id, is_read) VALUES
+  (59, 'COUNCIL_PENDING', 'Có hội đồng chờ chốt lịch', 'Giáo vụ đã lập hội đồng AIOT01. Xem lại rồi bấm Chốt lịch ở trang Hội đồng bảo vệ.', 'DEFENSE_COUNCIL', 2, 0);
+
 -- ---------- Hội đồng bảo vệ ----------
--- Giáo vụ (id 7) lập; CNBM (id 2) chốt ATKGS01. GVHD của các đồ án KHÔNG ngồi hội đồng tương ứng (R6).
+-- Giáo vụ (id 7) lập; Chủ nhiệm khoa (id 59) chốt ATKGS01. GVHD của các đồ án KHÔNG ngồi hội đồng tương ứng (R6).
 INSERT INTO defense_councils (id, period_id, code, name, room_id, start_at, end_at, status, created_by, approved_by, approved_at) VALUES
-  (1, 2, 'ATKGS01', 'Hội đồng An toàn không gian số 01',   1, '2027-01-06 08:00:00', '2027-01-06 11:40:00', 'APPROVED', 7, 2, '2026-12-12 10:00:00'),
+  (1, 2, 'ATKGS01', 'Hội đồng An toàn không gian số 01',   1, '2027-01-06 08:00:00', '2027-01-06 11:40:00', 'APPROVED', 7, 59, '2026-12-12 10:00:00'),
   (2, 2, 'AIOT01',  'Hội đồng Trí tuệ nhân tạo và IoT 01', 2, '2027-01-07 08:00:00', '2027-01-07 11:40:00', 'DRAFT',    7, NULL, NULL);
 
 INSERT INTO council_members (council_id, lecturer_id, role) VALUES

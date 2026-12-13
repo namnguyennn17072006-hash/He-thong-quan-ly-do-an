@@ -111,6 +111,7 @@ Quy ước email: giảng viên `<tên>.<chữ cái đầu họ + tên đệm>@d
 | `ha.nguyen@demo.edu.vn` | `ACADEMIC_STAFF` | Giáo vụ khoa |
 | `duc.tv@demo.edu.vn` | `LECTURER`, `HEAD_OF_DEPT` | Trần Vĩnh Đức — Chủ nhiệm Bộ môn An ninh mạng |
 | `ngoc.tn@demo.edu.vn` | `LECTURER`, `HEAD_OF_DEPT` | Trần Nguyên Ngọc — Chủ nhiệm Bộ môn Hệ thống nhúng |
+| `truongkhoa@demo.edu.vn` | `HEAD_OF_FACULTY` | Lê Thanh Hải (tên demo) — Chủ nhiệm khoa: chốt lịch / mở lại hội đồng bảo vệ, mở khóa điểm |
 | `thanh.nt@demo.edu.vn` | `LECTURER` | Nguyễn Tiến Thành (KHMT) — có nguyện vọng chờ duyệt |
 | `oanh.nt@demo.edu.vn` | `LECTURER` | Nguyễn Thị Oanh (KHMT) — có đề tài bị yêu cầu chỉnh sửa và bị từ chối |
 | `trung.tt@demo.edu.vn` | `LECTURER` | Trịnh Thành Trung (KHMT) — có đề tài chờ duyệt |

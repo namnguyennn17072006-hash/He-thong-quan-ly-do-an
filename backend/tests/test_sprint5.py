@@ -2,10 +2,10 @@
 Unit test Sprint 5 (theo docs/sprint5_backlog.md):
 - S5.1 Giáo vụ lập hội đồng: 3–5 thành viên, 1 chủ tịch, 1 thư ký (R3); đồ án đủ điều kiện, tối đa 10 (R4);
   phản biện khác GVHD (R5); GVHD không ngồi hội đồng (R6); tự xếp lượt 40 phút, bỏ giờ nghỉ trưa (R7);
-  trùng phòng / giảng viên / phản biện (R8); CNBM chốt, mở lại; giáo vụ hủy (R9–R11)
+  trùng phòng / giảng viên / phản biện (R8); Chủ nhiệm khoa chốt, mở lại (CNBM chỉ xem); giáo vụ hủy (R9–R11)
 - S5.2 Lịch bảo vệ: sinh viên chỉ thấy khi đã chốt (R12); giảng viên thấy vai trò của mình (R13)
 - S5.3 Chấm điểm: đúng người chấm (R15, R16), điểm 0–10 (R14), điểm bảo vệ = trung bình thành viên (R17),
-  điểm đồ án = trung bình 3 đầu điểm (R18), chủ tịch chốt điểm, CNBM mở khóa (R19)
+  điểm đồ án = trung bình 3 đầu điểm (R18), chủ tịch chốt điểm, Chủ nhiệm khoa mở khóa (R19)
 """
 import sqlite3
 import unittest
@@ -32,6 +32,7 @@ GV4 = "gv4@demo.edu.vn"       # id 4: GVHD đồ án 2
 GV5 = "gv5@demo.edu.vn"       # id 5: GVHD đồ án 3
 GV7 = "gv7@demo.edu.vn"       # id 7: giảng viên bộ môn 2
 STAFF = "staff@demo.edu.vn"   # id 6: giáo vụ
+DEAN = "dean@demo.edu.vn"     # id 15: Chủ nhiệm khoa (chốt / mở lại hội đồng, mở khóa điểm)
 SV10, SV11, SV12, SV13, SV14 = (f"sv{i}@sis.demo.edu.vn" for i in (10, 11, 12, 13, 14))
 
 
@@ -80,7 +81,7 @@ class Sprint5Tests(unittest.TestCase):
         win_end = datetime.combine(today + timedelta(days=24), datetime.max.time().replace(microsecond=0))
         with self.SessionLocal() as db:
             for stmt in [
-                "INSERT INTO roles (id, code, name) VALUES (1,'STUDENT','SV'),(2,'LECTURER','GV'),(3,'HEAD_OF_DEPT','CNBM'),(4,'ACADEMIC_STAFF','GVu'),(5,'ADMIN','Admin')",
+                "INSERT INTO roles (id, code, name) VALUES (1,'STUDENT','SV'),(2,'LECTURER','GV'),(3,'HEAD_OF_DEPT','CNBM'),(4,'ACADEMIC_STAFF','GVu'),(5,'ADMIN','Admin'),(6,'HEAD_OF_FACULTY','CNK')",
                 "INSERT INTO departments (id, code, name) VALUES (1,'CS','Bộ môn An ninh mạng'),(2,'CE','Bộ môn Hệ thống nhúng')",
                 "INSERT INTO users (id, email, password_hash, full_name, must_change_password) VALUES "
                 f"(2,'{HEAD}','{pw}','Chủ nhiệm',0),(3,'{GV3}','{pw}','Giảng viên Ba',0),(4,'{GV4}','{pw}','Giảng viên Bốn',0),"
@@ -88,8 +89,8 @@ class Sprint5Tests(unittest.TestCase):
                 f"(8,'gv8@demo.edu.vn','{pw}','Giảng viên Tám',0),(9,'gv9@demo.edu.vn','{pw}','Giảng viên Chín',0),"
                 f"(10,'{SV10}','{pw}','Sinh viên Mười',0),(11,'{SV11}','{pw}','Sinh viên Mười Một',0),"
                 f"(12,'{SV12}','{pw}','Sinh viên Mười Hai',0),(13,'{SV13}','{pw}','Sinh viên Mười Ba',0),"
-                f"(14,'{SV14}','{pw}','Sinh viên Mười Bốn',0)",
-                "INSERT INTO user_roles (user_id, role_id) VALUES (2,2),(2,3),(3,2),(4,2),(5,2),(6,4),(7,2),(8,2),(9,2),(10,1),(11,1),(12,1),(13,1),(14,1)",
+                f"(14,'{SV14}','{pw}','Sinh viên Mười Bốn',0),(15,'{DEAN}','{pw}','Chủ nhiệm khoa',0)",
+                "INSERT INTO user_roles (user_id, role_id) VALUES (2,2),(2,3),(3,2),(4,2),(5,2),(6,4),(7,2),(8,2),(9,2),(10,1),(11,1),(12,1),(13,1),(14,1),(15,6)",
                 "INSERT INTO lecturer_profiles (user_id, lecturer_code, department_id) VALUES "
                 "(2,'GV02',1),(3,'GV03',1),(4,'GV04',1),(5,'GV05',2),(7,'GV07',2),(8,'GV08',2),(9,'GV09',2)",
                 "INSERT INTO student_profiles (user_id, student_code, department_id) VALUES "
@@ -236,9 +237,10 @@ class Sprint5Tests(unittest.TestCase):
         code, data = self.call(SV10, "GET", "/api/defense/me")
         self.assertEqual((code, data["item"]), (200, None))
         self.assertEqual(self.call(SV10, "GET", "/api/councils")[0], 403)
-        # Giáo vụ không chốt được; CNBM chốt (R1, R9)
+        # Giáo vụ, CNBM không chốt được; Chủ nhiệm khoa chốt (R1, R9)
         self.assertEqual(self.call(STAFF, "POST", f"/api/councils/{cid}/approve")[0], 403)
-        code, data = self.call(HEAD, "POST", f"/api/councils/{cid}/approve")
+        self.assertEqual(self.call(HEAD, "POST", f"/api/councils/{cid}/approve")[0], 403)
+        code, data = self.call(DEAN, "POST", f"/api/councils/{cid}/approve")
         self.assertEqual(code, 200, data)
         self.assertEqual(data["status"], "APPROVED")
         self.assertFalse(data["can_edit"])
@@ -268,8 +270,8 @@ class Sprint5Tests(unittest.TestCase):
         # Giảng viên không liên quan không xem được chi tiết hội đồng
         code, _ = self.call(GV3, "GET", f"/api/councils/{cid}")
         self.assertEqual(code, 200)   # GV3 là GVHD đồ án 1
-        # CNBM mở lại -> Nháp, giáo vụ sửa được; chốt lại; giáo vụ hủy -> đồ án trở lại chưa có lịch
-        code, data = self.call(HEAD, "POST", f"/api/councils/{cid}/reopen")
+        # Chủ nhiệm khoa mở lại -> Nháp, giáo vụ sửa được; chốt lại; giáo vụ hủy -> đồ án trở lại chưa có lịch
+        code, data = self.call(DEAN, "POST", f"/api/councils/{cid}/reopen")
         self.assertEqual((code, data["status"]), (200, "DRAFT"))
         code, data = self.call(STAFF, "PUT", f"/api/councils/{cid}", self.council_body(sessions=[{"project_id": 1, "reviewer_id": 4}]))
         self.assertEqual((code, data["project_count"]), (200, 1))
@@ -278,36 +280,40 @@ class Sprint5Tests(unittest.TestCase):
         code, data = self.call(STAFF, "GET", "/api/councils/options")
         self.assertEqual({p["id"] for p in data["projects"]}, {1, 2, 3})
         # Hội đồng đã hủy không chốt được
-        self.assertEqual(self.call(HEAD, "POST", f"/api/councils/{cid}/approve")[0], 409)
+        self.assertEqual(self.call(DEAN, "POST", f"/api/councils/{cid}/approve")[0], 409)
 
-    def test_head_acts_only_on_councils_with_own_department(self):
-        # GV7 kiêm CNBM bộ môn 2. Hội đồng chỉ có đồ án 3 (bộ môn 2): CNBM bộ môn 1 xem được nhưng không chốt được (R1)
-        with self.SessionLocal() as db:
-            db.execute(text("INSERT INTO user_roles (user_id, role_id) VALUES (7,3)"))
-            db.commit()
+    def test_faculty_head_approves_and_head_of_dept_only_views(self):
+        # Hội đồng gồm đồ án của cả hai bộ môn (1 và 3): Chủ nhiệm khoa chốt; CNBM chỉ xem (R1)
         cid = self.create(members=[{"lecturer_id": 2, "role": "CHAIR"}, {"lecturer_id": 8, "role": "SECRETARY"},
                                    {"lecturer_id": 9, "role": "MEMBER"}],
-                          sessions=[{"project_id": 3, "reviewer_id": 4}])["id"]
+                          sessions=[{"project_id": 1, "reviewer_id": 4}, {"project_id": 3, "reviewer_id": 7}])["id"]
+        # Giáo vụ lập xong -> Chủ nhiệm khoa nhận thông báo chờ chốt; CNBM không nhận
+        self.assertEqual(self.notes(15), ["COUNCIL_PENDING"])
+        self.assertNotIn("COUNCIL_PENDING", self.notes(2))
+        # CNBM xem được danh sách và chi tiết, không có nút, gọi API chốt -> 403
         code, data = self.call(HEAD, "GET", "/api/councils")
         self.assertEqual(code, 200, data)
-        self.assertFalse(next(c for c in data["councils"] if c["id"] == cid)["can_approve"])
-        code, data = self.call(HEAD, "POST", f"/api/councils/{cid}/approve")
-        self.assertEqual(code, 403, data)
-        self.assertIn("bộ môn bạn phụ trách", data["detail"])
-        code, data = self.call(GV7, "POST", f"/api/councils/{cid}/approve")
-        self.assertEqual((code, data["status"]), (200, "APPROVED"))
-        self.assertEqual(self.call(HEAD, "POST", f"/api/councils/{cid}/reopen")[0], 403)
-        code, data = self.call(GV7, "POST", f"/api/councils/{cid}/reopen")
-        self.assertEqual((code, data["status"]), (200, "DRAFT"))
-        # Hội đồng có đồ án của cả hai bộ môn: CNBM nào cũng chốt được
+        self.assertFalse(data["can_create"])
+        head_view = next(c for c in data["councils"] if c["id"] == cid)
+        self.assertFalse(head_view["can_approve"] or head_view["can_edit"] or head_view["can_cancel"])
+        self.assertEqual(self.call(HEAD, "POST", f"/api/councils/{cid}/approve")[0], 403)
+        # Chủ nhiệm khoa thấy nút chốt, không thấy nút sửa / hủy của giáo vụ
+        code, dean_view = self.call(DEAN, "GET", f"/api/councils/{cid}")
+        self.assertEqual(code, 200, dean_view)
+        self.assertTrue(dean_view["can_approve"])
+        self.assertFalse(dean_view["can_edit"] or dean_view["can_cancel"])
+        self.assertEqual(self.call(DEAN, "PUT", f"/api/councils/{cid}", self.council_body())[0], 403)
+        # Giáo vụ sửa -> báo lại Chủ nhiệm khoa
         code, data = self.call(STAFF, "PUT", f"/api/councils/{cid}", self.council_body(
             members=[{"lecturer_id": 2, "role": "CHAIR"}, {"lecturer_id": 8, "role": "SECRETARY"}, {"lecturer_id": 9, "role": "MEMBER"}],
-            sessions=[{"project_id": 1, "reviewer_id": 4}, {"project_id": 3, "reviewer_id": 7}]))
+            sessions=[{"project_id": 3, "reviewer_id": 7}]))
         self.assertEqual(code, 200, data)
-        self.assertTrue(self.call(HEAD, "GET", f"/api/councils/{cid}")[1]["can_approve"])
-        self.assertTrue(self.call(GV7, "GET", f"/api/councils/{cid}")[1]["can_approve"])
-        code, data = self.call(HEAD, "POST", f"/api/councils/{cid}/approve")
+        self.assertEqual(self.notes(15), ["COUNCIL_PENDING", "COUNCIL_PENDING"])
+        code, data = self.call(DEAN, "POST", f"/api/councils/{cid}/approve")
         self.assertEqual((code, data["status"]), (200, "APPROVED"))
+        # CNBM không mở lại được; Chủ nhiệm khoa mở lại được
+        self.assertEqual(self.call(HEAD, "POST", f"/api/councils/{cid}/reopen")[0], 403)
+        self.assertTrue(self.call(DEAN, "GET", f"/api/councils/{cid}")[1]["can_reopen"])
 
     # =================================================================
     # S5.3 — Chấm điểm và chốt điểm
@@ -316,7 +322,7 @@ class Sprint5Tests(unittest.TestCase):
         cid = self.create()["id"]
         # Chưa chốt lịch thì chưa chấm được
         self.assertEqual(self.grade(GV3, 1, 10, "ADVISOR", 8.5)[0], 403)
-        self.assertEqual(self.call(HEAD, "POST", f"/api/councils/{cid}/approve")[0], 200)
+        self.assertEqual(self.call(DEAN, "POST", f"/api/councils/{cid}/approve")[0], 200)
 
         # R15: đúng người chấm; R16: phản biện không chấm điểm bảo vệ đồ án mình phản biện
         self.assertEqual(self.grade(GV3, 1, 10, "COUNCIL", 8)[0], 403)
@@ -370,20 +376,15 @@ class Sprint5Tests(unittest.TestCase):
         self.assertEqual(self.grade(GV3, 1, 10, "ADVISOR", 9)[0], 409)
         self.assertEqual(self.call(STAFF, "POST", f"/api/councils/{cid}/cancel")[0], 409)
 
-        # CNBM bộ môn khác (hội đồng chỉ có đồ án bộ môn 1) không mở khóa được (R1)
-        with self.SessionLocal() as db:
-            db.execute(text("INSERT INTO user_roles (user_id, role_id) VALUES (9,3)"))   # GV9 kiêm CNBM bộ môn 2
-            db.commit()
-        code, data = self.call("gv9@demo.edu.vn", "POST", f"/api/councils/{cid}/unlock")
-        self.assertEqual(code, 403, data)
-        # CNBM mở khóa -> sửa được, đồ án trở lại đủ điều kiện, chủ tịch nhận thông báo
-        code, data = self.call(HEAD, "POST", f"/api/councils/{cid}/unlock")
+        # CNBM không mở khóa được (R1); Chủ nhiệm khoa mở khóa -> sửa được, đồ án trở lại đủ điều kiện, chủ tịch nhận thông báo
+        self.assertEqual(self.call(HEAD, "POST", f"/api/councils/{cid}/unlock")[0], 403)
+        code, data = self.call(DEAN, "POST", f"/api/councils/{cid}/unlock")
         self.assertEqual((code, data["council"]["status"]), (200, "APPROVED"))
         self.assertIn("GRADE_UNLOCKED", self.notes(2))
         self.assertEqual(self.grade(GV3, 1, 10, "ADVISOR", 9.0)[0], 200)
         self.assertIsNone(self.call(SV10, "GET", "/api/defense/me")[1]["item"]["result"])
         # Đã có điểm thì không mở lại / hủy hội đồng
-        self.assertEqual(self.call(HEAD, "POST", f"/api/councils/{cid}/reopen")[0], 409)
+        self.assertEqual(self.call(DEAN, "POST", f"/api/councils/{cid}/reopen")[0], 409)
 
     # =================================================================
     # Form hội đồng: chủ đề, lịch bận, gợi ý thành viên / phản biện
@@ -456,7 +457,7 @@ class Sprint5Tests(unittest.TestCase):
 
     def test_grading_list_for_lecturer(self):
         cid = self.create()["id"]
-        self.call(HEAD, "POST", f"/api/councils/{cid}/approve")
+        self.call(DEAN, "POST", f"/api/councils/{cid}/approve")
         code, data = self.call(GV4, "GET", "/api/grading")
         self.assertEqual(code, 200, data)
         got = sorted((x["project"]["id"], x["student"]["id"], x["role"]) for x in data["items"])

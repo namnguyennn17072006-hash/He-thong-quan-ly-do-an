@@ -56,7 +56,7 @@
     }
 
     /**
-     * Hộp thoại bảng điểm của một hội đồng. Chủ tịch thấy nút "Chốt điểm" (R19), CNBM thấy "Mở khóa điểm".
+     * Hộp thoại bảng điểm của một hội đồng. Chủ tịch thấy nút "Chốt điểm" (R19), Chủ nhiệm khoa thấy "Mở khóa điểm".
      * onChange(data) gọi sau khi chốt / mở khóa để trang tải lại.
      */
     async function openScores(councilId, { onChange } = {}) {
@@ -98,7 +98,7 @@
                 onClick: async (_close, btn) => {
                     const ok = await GPM.confirm({
                         title: "Chốt điểm hội đồng",
-                        message: `Chốt điểm ${c.code}? Sau khi chốt, sinh viên thấy điểm và không ai sửa được phiếu điểm (trừ khi CNBM mở khóa).`,
+                        message: `Chốt điểm ${c.code}? Sau khi chốt, sinh viên thấy điểm và không ai sửa được phiếu điểm (trừ khi Chủ nhiệm khoa mở khóa).`,
                         confirmLabel: "Chốt điểm",
                     });
                     if (!ok) return;
