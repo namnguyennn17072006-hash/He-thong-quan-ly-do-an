@@ -15,10 +15,10 @@ Khung: Thiện · Hoàn thiện số liệu, lịch: Anousone · Review: Hùng
 
 | Sprint | Chức năng |
 |---|---|
-| S1–S2 | Đăng nhập, khóa tài khoản, phân quyền 5 vai trò; quản lý tài khoản, nhập danh sách; học kỳ, đợt đồ án, mốc thời gian; học kỳ cũ |
+| S1–S2 | Đăng nhập, khóa tài khoản, phân quyền 6 vai trò (thêm Chủ nhiệm khoa ở Sprint 5); quản lý tài khoản, nhập danh sách; học kỳ, đợt đồ án, mốc thời gian; học kỳ cũ |
 | S3 | Đề xuất / duyệt đề tài (có chủ đề); danh sách đề tài; nguyện vọng 1–3; giảng viên xét nguyện vọng; CNBM phân công |
 | S4 | Mốc tiến độ, task; báo cáo tiến độ / cuối kỳ (file, phiên bản); lịch họp 1-1; thông báo, trang Tổng quan |
-| S5 | Hội đồng bảo vệ (lập, gợi ý, chốt, hủy); lịch bảo vệ; chấm điểm 3 đầu điểm, chốt điểm, mở khóa |
+| S5 | Hội đồng bảo vệ (giáo vụ lập, gợi ý, hủy; Chủ nhiệm khoa chốt, mở lại; CNBM chỉ xem); lịch bảo vệ; chấm điểm 3 đầu điểm, chủ tịch chốt điểm, Chủ nhiệm khoa mở khóa |
 
 **Ngoài phạm vi:** hiệu năng / tải lớn, kiểm thử bảo mật chuyên sâu, gửi email thật, trình duyệt cũ (IE), giao diện in ấn.
 
@@ -37,8 +37,8 @@ Mỗi test case ghi rõ căn cứ (quy tắc hoặc tiêu chí chấp nhận) m�
 
 | Mức | Công cụ / cách làm | Ai | Khi nào | Nằm ở đâu |
 |---|---|---|---|---|
-| **Unit test** (logic máy chủ) | `unittest`, database SQLite trong bộ nhớ, dữ liệu riêng từng test | Người code từng sprint | Trước mỗi lần mở PR | `backend/tests/` (23 test) |
-| **Integration test** (MySQL thật) | `unittest` gọi API qua HTTP + SQL trực tiếp trên stack Docker: trigger, ràng buộc, khóa dòng khi thao tác đồng thời, API của mọi vai trò | Thiện | Trước khi gộp vào `main` | `backend/integration_tests/` (17 test); danh sách + kết quả: [`integration-test.md`](integration-test.md) |
+| **Unit test** (logic máy chủ) | `unittest`, database SQLite trong bộ nhớ, dữ liệu riêng từng test | Người code từng sprint | Trước mỗi lần mở PR | `backend/tests/` (25 test) |
+| **Integration test** (MySQL thật) | `unittest` gọi API qua HTTP + SQL trực tiếp trên stack Docker: trigger, ràng buộc, khóa dòng khi thao tác đồng thời, API của mọi vai trò | Thiện | Trước khi gộp vào `main` | `backend/integration_tests/` (18 test); danh sách + kết quả: [`integration-test.md`](integration-test.md) |
 | **Kiểm thử chức năng trên giao diện** | Bấm thật trên trình duyệt theo test case, chụp ảnh | Hùng (S2–S4), Anousone (S5) | Sau khi tính năng gộp vào nhánh | `docs/test/sprint-x/` |
 | **Kiểm thử API** | Swagger / `curl`, ghi mã HTTP và phản hồi | Anousone (S3) | Song song với giao diện | `docs/test/sprint-3/` |
 | **Kịch bản đầu cuối (E2E)** | Nối nhiều chức năng, nhiều vai trò trong một kịch bản | Hùng | Sau khi gộp hết vào `main` | `docs/test/kich-ban-e2e.md` |
@@ -64,26 +64,28 @@ Integration test tự tạo dữ liệu riêng và tự dọn, chạy nhiều l�
 | Tài khoản | Mật khẩu chung `Password@123`; danh sách trong `README.md` và mục 8 của `sprint5_backlog.md` |
 | Mốc thời gian | Đợt hiện tại đang mở **đăng ký**. Kịch bản cần mốc khác (phân công sau hạn, nộp báo cáo cuối kỳ…) thì giáo vụ dời mốc ở trang **Học kỳ & đợt đồ án**, ghi rõ trong bước test |
 
-## 5. Ma trận phân quyền (5 vai trò × trang)
+## 5. Ma trận phân quyền (6 vai trò × trang)
 
 Kiểm tra hai chiều: vai trò **được phép** thì vào được và thấy menu; vai trò **không được phép** mở thẳng địa chỉ trang thì thấy "Bạn không có quyền xem trang này", và gọi API tương ứng nhận **403**.
 
-| Trang | Sinh viên | Giảng viên | CNBM | Giáo vụ | Admin |
-|---|:-:|:-:|:-:|:-:|:-:|
-| Tổng quan, Danh sách đề tài, Học kỳ cũ, Hồ sơ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| Đăng ký nguyện vọng | ✓ | – | – | – | – |
-| Đề tài của tôi, Duyệt đăng ký | – | ✓ | – | – | – |
-| Duyệt đề tài | – | – | ✓ | – | – |
-| Phân công đề tài | – | – | ✓ | ✓ (chỉ xem) | – |
-| Mốc & task, Báo cáo tiến độ | ✓ | ✓ | ✓ (xem) | ✓ (xem) | – |
-| Lịch họp | ✓ | ✓ | – | – | – |
-| Hội đồng bảo vệ | – | – | ✓ (chốt) | ✓ (lập) | ✓ (xem) |
-| Lịch bảo vệ | ✓ | ✓ | – | – | – |
-| Chấm điểm | – | ✓ | – | – | – |
-| Học kỳ & đợt đồ án | – | – | – | ✓ | ✓ |
-| Tài khoản, Nhập danh sách | – | – | – | – | ✓ |
+| Trang | Sinh viên | Giảng viên | CNBM | Chủ nhiệm khoa | Giáo vụ | Admin |
+|---|:-:|:-:|:-:|:-:|:-:|:-:|
+| Tổng quan, Danh sách đề tài, Học kỳ cũ, Hồ sơ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Đăng ký nguyện vọng | ✓ | – | – | – | – | – |
+| Đề tài của tôi, Duyệt đăng ký | – | ✓ | – | – | – | – |
+| Duyệt đề tài | – | – | ✓ | – | – | – |
+| Phân công đề tài | – | – | ✓ | – | ✓ (chỉ xem) | – |
+| Mốc & task, Báo cáo tiến độ | ✓ | ✓ | ✓ (xem) | – | ✓ (xem) | – |
+| Lịch họp | ✓ | ✓ | – | – | – | – |
+| Hội đồng bảo vệ | – | – | ✓ (xem) | ✓ (chốt, mở lại, mở khóa điểm) | ✓ (lập, sửa, hủy) | ✓ (xem) |
+| Lịch bảo vệ | ✓ | ✓ | – | – | – | – |
+| Chấm điểm | – | ✓ | – | – | – | – |
+| Học kỳ & đợt đồ án | – | – | – | – | ✓ | ✓ |
+| Tài khoản, Nhập danh sách | – | – | – | – | – | ✓ |
 
-Người nhiều vai trò (`duc.tv`, `ngoc.tn`, `dung.ct`: Giảng viên + CNBM) đổi vai trò ở nút **Vai trò**; kiểm tra menu đổi theo vai trò đang chọn.
+Người nhiều vai trò (`duc.tv`, `ngoc.tn`, `dung.ct`: Giảng viên + CNBM) đổi vai trò ở nút **Vai trò**; kiểm tra menu đổi theo vai trò đang chọn. Chủ nhiệm khoa: `truongkhoa@demo.edu.vn` (chỉ một vai trò).
+
+Ngoài trang, kiểm thêm phạm vi dữ liệu theo bộ môn (IT-18): giảng viên chỉ thấy đề tài **chưa duyệt** của mình; CNBM chỉ xem đề tài, nhóm đồ án, lịch họp của bộ môn mình; CNBM và giáo vụ gọi API chốt / mở lại / mở khóa điểm → 403.
 
 ## 6. Tiêu chí
 
@@ -135,7 +137,7 @@ Quy trình: người test ghi lỗi (bước tái hiện, mong đợi, thực t�
 | Việc | Người | Bắt đầu | Xong | Trạng thái |
 |---|---|---|---|---|
 | Unit test S2 / S3 / S4 / S5 | Hữu Đạt / Thiện / Hữu Đạt, Dương / Thiện | …… | …… | Đạt |
-| Integration test MySQL | Thiện | 13/12 | 13/12 | Đạt (17/17) |
+| Integration test MySQL | Thiện | 13/12 | 13/12 | Đạt (18/18, trên bản gộp `feature/sprint-5`) |
 | Giao diện S2, S3, S4 | Hùng | …… | …… | …… |
 | API S3 | Anousone | …… | …… | …… |
 | Giao diện + API S5 | Anousone | …… | …… | …… |
@@ -146,7 +148,7 @@ Quy trình: người test ghi lỗi (bước tái hiện, mong đợi, thực t�
 
 | Rủi ro | Xử lý |
 |---|---|
-| Unit test chạy SQLite không có trigger, khóa dòng của MySQL nên có thể bỏ sót lỗi | Bộ integration test trên MySQL thật. Ngày 13/12 bộ này đã phát hiện **4 lỗi khi thao tác đồng thời** (đều đã sửa): hai hội đồng trùng phòng cùng được lưu; nhiều lần sai mật khẩu gửi cùng lúc không khóa được tài khoản; hai lượt nhập danh sách cùng email gây lỗi 500; hai bạn cùng nhóm đặt được hai lịch họp |
+| Unit test chạy SQLite không có trigger, khóa dòng của MySQL nên có thể bỏ sót lỗi | Bộ integration test trên MySQL thật. Ngày 13/12 bộ này đã phát hiện **4 lỗi khi thao tác đồng thời** (đều đã sửa): hai hội đồng trùng phòng cùng được lưu; nhiều lần sai mật khẩu gửi cùng lúc không khóa được tài khoản; hai lượt nhập danh sách cùng email gây lỗi 500; hai bạn cùng nhóm đặt được hai lịch họp. Rà lại nghiệp vụ vai trò CNBM tìm thêm **3 lỗi phân quyền** (BUG-S2-04, BUG-S4-03, BUG-S5-02, đã sửa trên `feature/sprint-5`), IT-18 kiểm lại trên MySQL |
 | Các mốc thời gian nối tiếp nhau, mỗi lúc chỉ một giai đoạn mở | Giáo vụ dời mốc qua giao diện, ghi rõ trong bước test |
 | Dữ liệu mẫu thay đổi giữa các sprint (thêm giảng viên, sinh viên) | Ghi ngày chạy; test lại phần bị ảnh hưởng, ảnh mới thêm `-rt` |
 | Sát hạn nộp | Ưu tiên quy tắc mức Cao và kịch bản chính trước |
@@ -157,8 +159,8 @@ Quy trình: người test ghi lỗi (bước tái hiện, mong đợi, thực t�
 
 | Mức | Tổng | Đạt | Không đạt | Chưa chạy |
 |---|---:|---:|---:|---:|
-| Unit test | 23 | 23 | 0 | 0 |
-| Integration test (MySQL) | 17 | 17 | 0 | 0 |
+| Unit test | 25 | 25 | 0 | 0 |
+| Integration test (MySQL) | 18 | 18 | 0 | 0 |
 | Giao diện S2 / S3 / S4 / S5 | …… | …… | …… | …… |
 | API S3 | …… | …… | …… | …… |
 | Kịch bản E2E | …… | …… | …… | …… |

@@ -6,9 +6,10 @@ Kiểm chứng những thứ SQLite không có:
      phản biện = GVHD, barem khác đợt; ràng buộc CHECK / UNIQUE của MySQL.
   2. Thao tác CÙNG LÚC (khóa dòng, câu lệnh nguyên tử):
      S2 nhiều lần sai mật khẩu, 2 lượt nhập cùng email; S3 2 lượt nhận vào đề tài 1 chỗ, 2 CNBM phân công cùng SV;
-     S4 2 nhóm cùng đặt 1 slot, 1 nhóm đặt 2 slot, 2 lượt nộp báo cáo; S5 2 hội đồng trùng phòng / chung GV, 2 CNBM cùng chốt.
+     S4 2 nhóm cùng đặt 1 slot, 1 nhóm đặt 2 slot, 2 lượt nộp báo cáo; S5 2 hội đồng trùng phòng / chung GV, 2 Chủ nhiệm khoa cùng chốt.
      Đồng thời kiểm khóa tài khoản sau 3 lần sai, nhập danh sách trùng email, nộp + tải tệp PDF thật.
   3. Câu SQL chạy được trên MySQL (từ khóa, hàm khác SQLite): gọi các API chính của mọi vai trò.
+     Phân quyền theo vai trò: đề tài chưa duyệt (S2), lịch họp của CNBM (S4), chỉ Chủ nhiệm khoa chốt hội đồng (S5).
   4. Một luồng Sprint 5 trên MySQL: gợi ý -> tạo -> chốt -> mở lại hội đồng.
 
 Chạy (cần stack đang chạy với dữ liệu mẫu):
@@ -220,20 +221,23 @@ class ConcurrencyTests(MySQLTestCase):
         finally:
             self._delete_councils([a, b])
 
-    def test_two_heads_approve_at_once(self):
-        """Sprint 5 (R9): hai CNBM cùng bấm Chốt lịch một hội đồng -> một người chốt, người kia nhận 409."""
+    def test_two_faculty_heads_approve_at_once(self):
+        """Sprint 5 (R9): hai Chủ nhiệm khoa cùng bấm Chốt lịch một hội đồng -> một người chốt, người kia nhận 409.
+        Dữ liệu mẫu có một Chủ nhiệm khoa (truongkhoa, id 59): gán tạm vai trò cho dung.ct (id 39) rồi gỡ khi dọn."""
         code = f"AP{datetime.now().strftime('%H%M%S')}"
         council = dict(self._council(code, 1, [44, 45, 46]), sessions=[{"project_id": 21, "reviewer_id": 13}])
+        sql("INSERT INTO user_roles (user_id, role_id) SELECT 39, id FROM roles WHERE code = 'HEAD_OF_FACULTY'")
         try:
             status, data = call("ha.nguyen@demo.edu.vn", "POST", "/councils", council)
             self.assertEqual(status, 201, data)
-            results = at_once(("duc.tv@demo.edu.vn", "POST", f"/councils/{data['id']}/approve"),
+            results = at_once(("truongkhoa@demo.edu.vn", "POST", f"/councils/{data['id']}/approve"),
                               ("dung.ct@demo.edu.vn", "POST", f"/councils/{data['id']}/approve"))
             self.assertEqual(sorted(c for c, _ in results), [200, 409], results)
             # Thông báo "Lịch bảo vệ chính thức" chỉ gửi một lần cho sinh viên của đồ án
             self.assertEqual(scalar("""SELECT COUNT(*) FROM notifications WHERE id > :m AND user_id = 55
                                        AND type = 'DEFENSE_SCHEDULED'""", {"m": self.max_notification}), 1)
         finally:
+            sql("DELETE ur FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE ur.user_id = 39 AND r.code = 'HEAD_OF_FACULTY'")
             self._delete_councils([code])
 
     def test_two_councils_share_lecturer_at_once(self):
@@ -432,6 +436,7 @@ class EndpointSmokeTests(MySQLTestCase):
             "duc.nm224012@sis.demo.edu.vn": ["/projects", "/progress/summary", "/defense/me?as_role=STUDENT"],
             "thanh.nt@demo.edu.vn": ["/topics/mine", "/registrations/incoming", "/projects", "/grading", "/defense/me?as_role=LECTURER"],
             "duc.tv@demo.edu.vn": ["/topics/review", "/assignments", "/councils", "/councils/1", "/councils/1/scores"],
+            "truongkhoa@demo.edu.vn": ["/councils", "/councils/1", "/councils/1/scores", "/announcements"],
             "ha.nguyen@demo.edu.vn": ["/councils", "/councils/options", "/semesters", "/assignments", "/announcements"],
             "admin@demo.edu.vn": ["/users", "/councils"],
         }
@@ -440,6 +445,30 @@ class EndpointSmokeTests(MySQLTestCase):
                 with self.subTest(email=email, path=path):
                     code, data = call(email, "GET", path)
                     self.assertEqual(code, 200, data)
+
+    def test_role_scope_on_mysql(self):
+        """Phân quyền theo vai trò trên MySQL (commit 2c5a02b, 7d416d7):
+        S2 giảng viên chỉ thấy đề tài CHƯA DUYỆT của mình; S4 CNBM không xem lịch họp GV bộ môn khác;
+        S5 chỉ Chủ nhiệm khoa chốt / mở lại / mở khóa điểm, CNBM và giáo vụ -> 403 (không đổi dữ liệu)."""
+        semester = scalar("SELECT semester_id FROM thesis_periods WHERE id = 2")
+        code, topics = call("thanh.nt@demo.edu.vn", "GET", f"/semesters/{semester}/topics?include_unapproved=true")
+        self.assertEqual(code, 200, topics)
+        others = [t["title"] for t in topics if t["status"] != "APPROVED" and t["lecturer_name"] != "Nguyễn Tiến Thành"]
+        self.assertEqual(others, [])
+        code, staff_topics = call("ha.nguyen@demo.edu.vn", "GET", f"/semesters/{semester}/topics?include_unapproved=true")
+        self.assertGreater(len(staff_topics), len(topics))                     # giáo vụ thấy cả đề tài chờ duyệt của người khác
+        # duc.tv: CNBM bộ môn 1. thanh.nt (id 3) cùng bộ môn; ngoc.tn (id 12) bộ môn 2
+        self.assertEqual(call("duc.tv@demo.edu.vn", "GET", "/meeting-slots?lecturer_id=3")[0], 200)
+        self.assertEqual(call("duc.tv@demo.edu.vn", "GET", "/meeting-slots?lecturer_id=12")[0], 403)
+        # ATKGS01 (id 1) đã chốt lịch, AIOT01 (id 2) nháp
+        self.assertEqual(call("duc.tv@demo.edu.vn", "POST", "/councils/2/approve")[0], 403)
+        self.assertEqual(call("ha.nguyen@demo.edu.vn", "POST", "/councils/2/approve")[0], 403)
+        self.assertEqual(call("duc.tv@demo.edu.vn", "POST", "/councils/1/reopen")[0], 403)
+        self.assertEqual(call("duc.tv@demo.edu.vn", "POST", "/councils/1/unlock")[0], 403)
+        code, detail = call("truongkhoa@demo.edu.vn", "GET", "/councils/2")
+        self.assertTrue(detail["can_approve"])
+        code, detail = call("duc.tv@demo.edu.vn", "GET", "/councils/2")
+        self.assertFalse(detail["can_approve"])
 
 
 # =====================================================================
@@ -465,11 +494,16 @@ class DefenseFlowTests(MySQLTestCase):
             self.assertEqual(status, 201, data)
             cid = data["id"]
             self.assertEqual([str(s["start_at"])[11:16] for s in data["sessions"]], ["13:30", "14:10", "14:50"])
-            status, data = call("dung.ct@demo.edu.vn", "POST", f"/councils/{cid}/approve")
+            # Giáo vụ lập xong -> Chủ nhiệm khoa (id 59) nhận thông báo chờ chốt
+            self.assertEqual(scalar("""SELECT COUNT(*) FROM notifications WHERE id > :m AND user_id = 59
+                                       AND type = 'COUNCIL_PENDING' AND ref_id = :c""", {"m": self.max_notification, "c": cid}), 1)
+            # CNBM bộ môn của đồ án chỉ xem, không chốt được; Chủ nhiệm khoa chốt
+            self.assertEqual(call("dung.ct@demo.edu.vn", "POST", f"/councils/{cid}/approve")[0], 403)
+            status, data = call("truongkhoa@demo.edu.vn", "POST", f"/councils/{cid}/approve")
             self.assertEqual((status, data["status"]), (200, "APPROVED"), data)
             status, data = call("hieu.km224889@sis.demo.edu.vn", "GET", "/defense/me")
             self.assertEqual(data["item"]["council"]["code"], code_name)
-            status, data = call("dung.ct@demo.edu.vn", "POST", f"/councils/{cid}/reopen")
+            status, data = call("truongkhoa@demo.edu.vn", "POST", f"/councils/{cid}/reopen")
             self.assertEqual((status, data["status"]), (200, "DRAFT"), data)
         finally:
             if cid:

@@ -1,13 +1,13 @@
 # Integration test trên MySQL thật (Checklist mục 8 — Integration test case)
 
 Code: [`backend/integration_tests/test_mysql.py`](../../backend/integration_tests/test_mysql.py) · Kế hoạch chung: [`test-plan.md`](test-plan.md)
-Người viết: Thiện · Số test case: **17** (Sprint 2–5) · Kết quả: **17/17 Đạt**
+Người viết: Thiện · Số test case: **18** (Sprint 2–5) · Kết quả: **18/18 Đạt** (chạy trên bản đã gộp `feature/sprint-5`, xem mục 5)
 
 ---
 
 ## 1. Vì sao cần
 
-Unit test (`backend/tests/`, 23 test) chạy trên **SQLite trong bộ nhớ** cho nhanh, nhưng SQLite **không có** những thứ hệ thống thật đang dùng:
+Unit test (`backend/tests/`, 25 test) chạy trên **SQLite trong bộ nhớ** cho nhanh, nhưng SQLite **không có** những thứ hệ thống thật đang dùng:
 
 - **Trigger** của MySQL (lớp chặn cuối trong `01-schema.sql`): đề tài đủ người, trùng lịch hội đồng, phản biện trùng GVHD, barem khác đợt…
 - **Khóa dòng** `SELECT … FOR UPDATE` và cách MySQL đọc dữ liệu trong giao dịch, quyết định đúng / sai khi **hai người thao tác cùng lúc**.
@@ -42,11 +42,12 @@ Mỗi test **tự tạo dữ liệu riêng và tự dọn** (hoặc chạy trong
 | IT-12 | S5 | Ràng buộc phiếu điểm | R14 | Chèn phiếu dùng barem đợt khác; điểm 11 | MySQL chặn: barem sai đợt, `chk_grades_score` | Đạt | — |
 | IT-13 | S5 | Hai hội đồng **trùng phòng** lưu cùng lúc | R8 | 2 giáo vụ lưu 2 hội đồng cùng phòng, cùng giờ đồng thời | Một 201, một 409 "Phòng … đã được hội đồng … dùng" | Đạt | **BUG-S5-01** |
 | IT-14 | S5 | Hai hội đồng **chung giảng viên** lưu cùng lúc | R8 | 2 hội đồng khác phòng, cùng giờ, chung 1 thành viên | Một 201, một 409 | Đạt | — |
-| IT-15 | S5 | Hai CNBM **cùng chốt** một hội đồng | R9, R11 | 2 CNBM bấm Chốt lịch đồng thời | Một 200, một 409; thông báo chỉ gửi 1 lần | Đạt | — |
-| IT-16 | S5 | Luồng hội đồng trên MySQL | R1, R6, R7, R9, R10, R12 | Gợi ý → tạo → CNBM chốt → SV thấy lịch → mở lại | Gợi ý không có GVHD; lượt 13:30 / 14:10 / 14:50; các bước đúng trạng thái | Đạt | — |
-| IT-17 | S2–S5 | API chính của cả 5 vai trò chạy được trên MySQL | Ma trận phân quyền (test plan mục 5) | Gọi 25 API GET bằng tài khoản từng vai trò | Tất cả 200 | Đạt | — |
+| IT-15 | S5 | Hai **Chủ nhiệm khoa** cùng chốt một hội đồng | R9, R11 | Gán tạm vai trò Chủ nhiệm khoa cho dung.ct; truongkhoa và dung.ct bấm Chốt lịch đồng thời (gỡ vai trò khi dọn) | Một 200, một 409; thông báo chỉ gửi 1 lần | Đạt | — |
+| IT-16 | S5 | Luồng hội đồng trên MySQL | R1, R6, R7, R9–R12 | Gợi ý → tạo → Chủ nhiệm khoa nhận thông báo → CNBM thử chốt → Chủ nhiệm khoa chốt → SV thấy lịch → mở lại | Gợi ý không có GVHD; lượt 13:30 / 14:10 / 14:50; có `COUNCIL_PENDING`; CNBM nhận 403; các bước đúng trạng thái | Đạt | — |
+| IT-17 | S2–S5 | API chính của cả 6 vai trò chạy được trên MySQL | Ma trận phân quyền (test plan mục 5) | Gọi 29 API GET bằng tài khoản từng vai trò | Tất cả 200 | Đạt | — |
+| IT-18 | S2, S4, S5 | Phân quyền theo vai trò (không đổi dữ liệu) | Test plan mục 5; sprint5_backlog R1 | GV thường xem đề tài chưa duyệt; CNBM xem lịch họp GV cùng / khác bộ môn; CNBM, giáo vụ gọi chốt / mở lại / mở khóa điểm | GV chỉ thấy đề tài chưa duyệt của mình; lịch họp bộ môn khác 403; chốt / mở lại / mở khóa bằng CNBM, giáo vụ 403; `can_approve` chỉ đúng với Chủ nhiệm khoa | Đạt | **BUG-S2-04**, **BUG-S4-03**, **BUG-S5-02** |
 
-Ánh xạ sang tên hàm trong code: IT-01 `test_lock_after_three_wrong_passwords` · IT-02 `test_wrong_passwords_at_once_still_lock` · IT-03 `test_import_duplicates` · IT-04 `test_import_same_email_at_once` · IT-05 `test_registration_triggers` · IT-06 `test_two_accepts_on_one_slot_topic` · IT-07 `test_two_heads_assign_same_student_at_once` · IT-08 `test_two_groups_book_same_slot_at_once` · IT-09 `test_same_group_books_two_slots_at_once` · IT-10 `test_report_submit_at_once_and_file_roundtrip` · IT-11 `test_council_triggers` · IT-12 `test_grade_constraints` · IT-13 `test_two_councils_same_room_at_once` · IT-14 `test_two_councils_share_lecturer_at_once` · IT-15 `test_two_heads_approve_at_once` · IT-16 `test_suggest_create_approve_reopen` · IT-17 `test_main_endpoints_per_role`.
+Ánh xạ sang tên hàm trong code: IT-01 `test_lock_after_three_wrong_passwords` · IT-02 `test_wrong_passwords_at_once_still_lock` · IT-03 `test_import_duplicates` · IT-04 `test_import_same_email_at_once` · IT-05 `test_registration_triggers` · IT-06 `test_two_accepts_on_one_slot_topic` · IT-07 `test_two_heads_assign_same_student_at_once` · IT-08 `test_two_groups_book_same_slot_at_once` · IT-09 `test_same_group_books_two_slots_at_once` · IT-10 `test_report_submit_at_once_and_file_roundtrip` · IT-11 `test_council_triggers` · IT-12 `test_grade_constraints` · IT-13 `test_two_councils_same_room_at_once` · IT-14 `test_two_councils_share_lecturer_at_once` · IT-15 `test_two_faculty_heads_approve_at_once` · IT-16 `test_suggest_create_approve_reopen` · IT-17 `test_main_endpoints_per_role` · IT-18 `test_role_scope_on_mysql`.
 
 ## 4. Lỗi tìm được (đều đã sửa ngày 13/12/2026)
 
@@ -59,18 +60,29 @@ Cả 4 lỗi **chỉ xảy ra khi thao tác đồng thời trên MySQL**, unit t
 | BUG-S2-03 | Trung bình | Hai lượt nhập danh sách cùng email mới đồng thời → lỗi 500 | Lỗi trùng khóa của database không được bắt | Bắt lỗi trùng, báo `DUPLICATE_EMAIL` (`users.py`) | `610580d` |
 | BUG-S4-02 | Trung bình | Hai bạn cùng nhóm đặt 2 slot khác nhau cùng lúc đều được (vi phạm Q14/R12) | Kiểm tra "đã có lịch sắp diễn ra" bằng câu đọc thường trên dữ liệu cũ | Khóa dòng đồ án + đọc có khóa trước khi kiểm tra (`meetings.py`) | `610580d` |
 
+**Lỗi phân quyền tìm được khi rà nghiệp vụ vai trò CNBM (13/12/2026)** — sửa trên nhánh `feature/sprint-5`; IT-18 kiểm tra lại trên MySQL:
+
+| Mã | Mức độ | Lỗi | Nguyên nhân | Sửa | Commit |
+|---|---|---|---|---|---|
+| BUG-S2-04 | Trung bình | Giảng viên, CNBM xem được đề tài **chưa duyệt** của mọi bộ môn (`GET /api/semesters/{id}/topics?include_unapproved=true`) | Chỉ kiểm tra vai trò, không lọc theo người đề xuất / bộ môn | GV chỉ thấy đề tài của mình, CNBM của bộ môn mình, giáo vụ / admin thấy tất cả (`semesters.py`) | `2c5a02b` |
+| BUG-S4-03 | Thấp | CNBM xem được lịch họp của giảng viên **bộ môn khác** khi truyền `lecturer_id` | Nhánh có `lecturer_id` bỏ qua kiểm tra bộ môn | `lecturer_id` khác bộ môn → 403 (`meetings.py`) | `2c5a02b` |
+| BUG-S5-02 | Cao (nghiệp vụ) | CNBM bất kỳ chốt / mở lại / mở khóa điểm được **mọi hội đồng**, kể cả hội đồng toàn đồ án bộ môn khác | Hội đồng gom theo chủ đề, gồm đồ án nhiều bộ môn (việc cấp khoa) nhưng giao cho vai trò cấp bộ môn | Thêm vai trò **Chủ nhiệm khoa** (`HEAD_OF_FACULTY`): chỉ vai trò này chốt / mở lại / mở khóa điểm; CNBM chỉ xem (`defense.py`, dữ liệu mẫu, giao diện) | `7d416d7` |
+
 ## 5. Nhật ký chạy (bằng chứng)
 
-Lần chạy: 13/12/2026 11:39 · commit `610580d` · stack Docker (MySQL 8.4) · lệnh ở mục 2.
-Đã chạy liên tiếp 3 lần trước đó, đều 17/17.
+Lần chạy: 13/12/2026 14:30 · nhánh này **gộp tạm với `feature/sprint-5` (`7d416d7`)**, MySQL 8.4 + backend dựng mới từ dữ liệu mẫu · lệnh ở mục 2.
+Unit test trên cùng bản gộp: 25/25 đạt.
+
+> **Lưu ý thứ tự gộp PR:** IT-15, IT-16, IT-18 cần vai trò Chủ nhiệm khoa (có ở `feature/sprint-5`). Chạy trên riêng nhánh này (chưa có code đó) thì 3 test này không đạt. Gộp `feature/sprint-5` vào `main` trước, rồi mới gộp nhánh này.
 
 ```
 Sprint 3: thầy Ngọc bấm Nhận hai sinh viên cùng lúc vào đề tài 1 chỗ -> chỉ một người được nhận. ... ok
 Sprint 5 (R8): hai giáo vụ cùng lưu hai hội đồng trùng phòng trùng giờ -> chỉ một hội đồng được lưu. ... ok
 Sprint 5 (R8): hai hội đồng khác phòng, cùng giờ, chung một giảng viên, lưu cùng lúc -> chỉ một được lưu. ... ok
-Sprint 5 (R9): hai CNBM cùng bấm Chốt lịch một hội đồng -> một người chốt, người kia nhận 409. ... ok
+Sprint 5 (R9): hai Chủ nhiệm khoa cùng bấm Chốt lịch một hội đồng -> một người chốt, người kia nhận 409. ... ok
 test_suggest_create_approve_reopen (test_mysql.DefenseFlowTests.test_suggest_create_approve_reopen) ... ok
 test_main_endpoints_per_role (test_mysql.EndpointSmokeTests.test_main_endpoints_per_role) ... ok
+Phân quyền theo vai trò trên MySQL (commit 2c5a02b, 7d416d7): ... ok
 PB-02: nhập danh sách — email trùng trong file và trùng tài khoản đã có bị báo lỗi, dòng hợp lệ vẫn nhập. ... ok
 Hai quản trị nhập CÙNG LÚC hai file có chung một email mới -> chỉ tạo 1 tài khoản, file kia báo trùng (không lỗi 500). ... ok
 PB-01: sai mật khẩu lần thứ 3 -> khóa 15 phút (423), kể cả nhập đúng sau đó. ... ok
@@ -83,7 +95,7 @@ test_council_triggers (test_mysql.TriggerTests.test_council_triggers) ... ok
 test_grade_constraints (test_mysql.TriggerTests.test_grade_constraints) ... ok
 test_registration_triggers (test_mysql.TriggerTests.test_registration_triggers) ... ok
 ----------------------------------------------------------------------
-Ran 17 tests in 9.932s
+Ran 18 tests in 9.763s
 
 OK
 ```
