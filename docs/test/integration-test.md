@@ -42,12 +42,12 @@ Mỗi test **tự tạo dữ liệu riêng và tự dọn** (hoặc chạy trong
 | IT-12 | S5 | Ràng buộc phiếu điểm | R14 | Chèn phiếu dùng barem đợt khác; điểm 11 | MySQL chặn: barem sai đợt, `chk_grades_score` | Đạt | — |
 | IT-13 | S5 | Hai hội đồng **trùng phòng** lưu cùng lúc | R8 | 2 giáo vụ lưu 2 hội đồng cùng phòng, cùng giờ đồng thời | Một 201, một 409 "Phòng … đã được hội đồng … dùng" | Đạt | **BUG-S5-01** |
 | IT-14 | S5 | Hai hội đồng **chung giảng viên** lưu cùng lúc | R8 | 2 hội đồng khác phòng, cùng giờ, chung 1 thành viên | Một 201, một 409 | Đạt | — |
-| IT-15 | S5 | Hai **Chủ nhiệm khoa** cùng chốt một hội đồng | R9, R11 | Gán tạm vai trò Chủ nhiệm khoa cho dung.ct; truongkhoa và dung.ct bấm Chốt lịch đồng thời (gỡ vai trò khi dọn) | Một 200, một 409; thông báo chỉ gửi 1 lần | Đạt | — |
-| IT-16 | S5 | Luồng hội đồng trên MySQL | R1, R6, R7, R9–R12 | Gợi ý → tạo → Chủ nhiệm khoa nhận thông báo → CNBM thử chốt → Chủ nhiệm khoa chốt → SV thấy lịch → mở lại | Gợi ý không có GVHD; lượt 13:30 / 14:10 / 14:50; có `COUNCIL_PENDING`; CNBM nhận 403; các bước đúng trạng thái | Đạt | — |
-| IT-17 | S2–S5 | API chính của cả 6 vai trò chạy được trên MySQL | Ma trận phân quyền (test plan mục 5) | Gọi 29 API GET bằng tài khoản từng vai trò | Tất cả 200 | Đạt | — |
-| IT-18 | S2, S4, S5 | Phân quyền theo vai trò (không đổi dữ liệu) | Test plan mục 5; sprint5_backlog R1 | GV thường xem đề tài chưa duyệt; CNBM xem lịch họp GV cùng / khác bộ môn; CNBM, giáo vụ gọi chốt / mở lại / mở khóa điểm | GV chỉ thấy đề tài chưa duyệt của mình; lịch họp bộ môn khác 403; chốt / mở lại / mở khóa bằng CNBM, giáo vụ 403; `can_approve` chỉ đúng với Chủ nhiệm khoa | Đạt | **BUG-S2-04**, **BUG-S4-03**, **BUG-S5-02** |
+| IT-15 | S5 | Chủ nhiệm khoa bấm **Chốt lịch hai lần cùng lúc** | R9, R11 | Chủ nhiệm khoa của khoa hội đồng (tìm theo chủ đề đồ án) gửi 2 yêu cầu chốt đồng thời (2 tab / bấm đúp) | Một 200, một 409; thông báo chỉ gửi 1 lần | Đạt | — |
+| IT-16 | S5 | Luồng hội đồng trên MySQL | R1, R6, R7, R9–R12 | Gợi ý → tạo hội đồng Dữ liệu lớn (KHMT) → phuong.nh nhận thông báo → CNBM và Chủ nhiệm khoa KTMT thử chốt → phuong.nh chốt → SV thấy lịch → mở lại | Gợi ý không có GVHD; lượt 13:30 / 14:10 / 14:50; `COUNCIL_PENDING` gửi đúng Chủ nhiệm khoa KHMT; CNBM và vinh.lt nhận 403; các bước đúng trạng thái | Đạt | — |
+| IT-17 | S2–S5 | API chính của cả 6 vai trò chạy được trên MySQL | Ma trận phân quyền (test plan mục 5) | Gọi 31 API GET bằng tài khoản từng vai trò (Chủ nhiệm khoa: vinh.lt, phuong.nh) | Tất cả 200 | Đạt | — |
+| IT-18 | S2, S4, S5 | Phân quyền theo vai trò (không đổi dữ liệu) | Test plan mục 5; sprint5_backlog R1, R4b | GV thường xem đề tài chưa duyệt; CNBM xem lịch họp GV cùng / khác bộ môn; CNBM, giáo vụ, Chủ nhiệm khoa khác khoa gọi chốt / mở lại / mở khóa điểm; giáo vụ lưu hội đồng lẫn đồ án KHMT + KTMT | GV chỉ thấy đề tài chưa duyệt của mình; lịch họp bộ môn khác 403; các lệnh thao tác 403; `can_approve` chỉ đúng với Chủ nhiệm khoa của khoa hội đồng; hội đồng lẫn khoa bị chặn 400 | Đạt | **BUG-S2-04**, **BUG-S4-03**, **BUG-S5-02** |
 
-Ánh xạ sang tên hàm trong code: IT-01 `test_lock_after_three_wrong_passwords` · IT-02 `test_wrong_passwords_at_once_still_lock` · IT-03 `test_import_duplicates` · IT-04 `test_import_same_email_at_once` · IT-05 `test_registration_triggers` · IT-06 `test_two_accepts_on_one_slot_topic` · IT-07 `test_two_heads_assign_same_student_at_once` · IT-08 `test_two_groups_book_same_slot_at_once` · IT-09 `test_same_group_books_two_slots_at_once` · IT-10 `test_report_submit_at_once_and_file_roundtrip` · IT-11 `test_council_triggers` · IT-12 `test_grade_constraints` · IT-13 `test_two_councils_same_room_at_once` · IT-14 `test_two_councils_share_lecturer_at_once` · IT-15 `test_two_faculty_heads_approve_at_once` · IT-16 `test_suggest_create_approve_reopen` · IT-17 `test_main_endpoints_per_role` · IT-18 `test_role_scope_on_mysql`.
+Ánh xạ sang tên hàm trong code: IT-01 `test_lock_after_three_wrong_passwords` · IT-02 `test_wrong_passwords_at_once_still_lock` · IT-03 `test_import_duplicates` · IT-04 `test_import_same_email_at_once` · IT-05 `test_registration_triggers` · IT-06 `test_two_accepts_on_one_slot_topic` · IT-07 `test_two_heads_assign_same_student_at_once` · IT-08 `test_two_groups_book_same_slot_at_once` · IT-09 `test_same_group_books_two_slots_at_once` · IT-10 `test_report_submit_at_once_and_file_roundtrip` · IT-11 `test_council_triggers` · IT-12 `test_grade_constraints` · IT-13 `test_two_councils_same_room_at_once` · IT-14 `test_two_councils_share_lecturer_at_once` · IT-15 `test_faculty_head_double_approve_at_once` · IT-16 `test_suggest_create_approve_reopen` · IT-17 `test_main_endpoints_per_role` · IT-18 `test_role_scope_on_mysql`.
 
 ## 4. Lỗi tìm được (đều đã sửa ngày 13/12/2026)
 
@@ -66,20 +66,20 @@ Cả 4 lỗi **chỉ xảy ra khi thao tác đồng thời trên MySQL**, unit t
 |---|---|---|---|---|---|
 | BUG-S2-04 | Trung bình | Giảng viên, CNBM xem được đề tài **chưa duyệt** của mọi bộ môn (`GET /api/semesters/{id}/topics?include_unapproved=true`) | Chỉ kiểm tra vai trò, không lọc theo người đề xuất / bộ môn | GV chỉ thấy đề tài của mình, CNBM của bộ môn mình, giáo vụ / admin thấy tất cả (`semesters.py`) | `2c5a02b` |
 | BUG-S4-03 | Thấp | CNBM xem được lịch họp của giảng viên **bộ môn khác** khi truyền `lecturer_id` | Nhánh có `lecturer_id` bỏ qua kiểm tra bộ môn | `lecturer_id` khác bộ môn → 403 (`meetings.py`) | `2c5a02b` |
-| BUG-S5-02 | Cao (nghiệp vụ) | CNBM bất kỳ chốt / mở lại / mở khóa điểm được **mọi hội đồng**, kể cả hội đồng toàn đồ án bộ môn khác | Hội đồng gom theo chủ đề, gồm đồ án nhiều bộ môn (việc cấp khoa) nhưng giao cho vai trò cấp bộ môn | Thêm vai trò **Chủ nhiệm khoa** (`HEAD_OF_FACULTY`): chỉ vai trò này chốt / mở lại / mở khóa điểm; CNBM chỉ xem (`defense.py`, dữ liệu mẫu, giao diện) | `7d416d7` |
+| BUG-S5-02 | Cao (nghiệp vụ) | CNBM bất kỳ chốt / mở lại / mở khóa điểm được **mọi hội đồng**, kể cả hội đồng toàn đồ án bộ môn khác | Hội đồng gom theo chủ đề, gồm đồ án nhiều bộ môn (việc cấp khoa) nhưng giao cho vai trò cấp bộ môn | Thêm **2 khoa (KHMT, KTMT)** gắn với chủ đề đề tài; mỗi hội đồng một khoa; **Chủ nhiệm khoa** (giảng viên kiêm, mỗi khoa một người) chỉ chốt / mở lại / mở khóa điểm hội đồng khoa mình; CNBM chỉ xem | `7d416d7`, `6a5d4aa` |
 
 ## 5. Nhật ký chạy (bằng chứng)
 
-Lần chạy: 13/12/2026 14:30 · nhánh này **gộp tạm với `feature/sprint-5` (`7d416d7`)**, MySQL 8.4 + backend dựng mới từ dữ liệu mẫu · lệnh ở mục 2.
+Lần chạy: 13/12/2026 · nhánh này **gộp tạm với `feature/sprint-5` (`6a5d4aa`)**, MySQL 8.4 + backend dựng mới từ dữ liệu mẫu · lệnh ở mục 2.
 Unit test trên cùng bản gộp: 25/25 đạt.
 
-> **Lưu ý thứ tự gộp PR:** IT-15, IT-16, IT-18 cần vai trò Chủ nhiệm khoa (có ở `feature/sprint-5`). Chạy trên riêng nhánh này (chưa có code đó) thì 3 test này không đạt. Gộp `feature/sprint-5` vào `main` trước, rồi mới gộp nhánh này.
+> **Lưu ý thứ tự gộp PR:** IT-15, IT-16, IT-18 cần bảng khoa và vai trò Chủ nhiệm khoa (có ở `feature/sprint-5`). Chạy trên riêng nhánh này (chưa có code đó) thì 3 test này không đạt. Gộp `feature/sprint-5` vào `main` trước, rồi mới gộp nhánh này.
 
 ```
 Sprint 3: thầy Ngọc bấm Nhận hai sinh viên cùng lúc vào đề tài 1 chỗ -> chỉ một người được nhận. ... ok
 Sprint 5 (R8): hai giáo vụ cùng lưu hai hội đồng trùng phòng trùng giờ -> chỉ một hội đồng được lưu. ... ok
 Sprint 5 (R8): hai hội đồng khác phòng, cùng giờ, chung một giảng viên, lưu cùng lúc -> chỉ một được lưu. ... ok
-Sprint 5 (R9): hai Chủ nhiệm khoa cùng bấm Chốt lịch một hội đồng -> một người chốt, người kia nhận 409. ... ok
+Sprint 5 (R9): Chủ nhiệm khoa bấm Chốt lịch hai lần cùng lúc (2 tab / bấm đúp) -> một lượt chốt, lượt kia 409. ... ok
 test_suggest_create_approve_reopen (test_mysql.DefenseFlowTests.test_suggest_create_approve_reopen) ... ok
 test_main_endpoints_per_role (test_mysql.EndpointSmokeTests.test_main_endpoints_per_role) ... ok
 Phân quyền theo vai trò trên MySQL (commit 2c5a02b, 7d416d7): ... ok
@@ -95,7 +95,7 @@ test_council_triggers (test_mysql.TriggerTests.test_council_triggers) ... ok
 test_grade_constraints (test_mysql.TriggerTests.test_grade_constraints) ... ok
 test_registration_triggers (test_mysql.TriggerTests.test_registration_triggers) ... ok
 ----------------------------------------------------------------------
-Ran 18 tests in 9.763s
+Ran 18 tests in 14.651s
 
 OK
 ```

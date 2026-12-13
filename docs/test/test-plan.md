@@ -18,7 +18,7 @@ Khung: Thiện · Hoàn thiện số liệu, lịch: Anousone · Review: Hùng
 | S1–S2 | Đăng nhập, khóa tài khoản, phân quyền 6 vai trò (thêm Chủ nhiệm khoa ở Sprint 5); quản lý tài khoản, nhập danh sách; học kỳ, đợt đồ án, mốc thời gian; học kỳ cũ |
 | S3 | Đề xuất / duyệt đề tài (có chủ đề); danh sách đề tài; nguyện vọng 1–3; giảng viên xét nguyện vọng; CNBM phân công |
 | S4 | Mốc tiến độ, task; báo cáo tiến độ / cuối kỳ (file, phiên bản); lịch họp 1-1; thông báo, trang Tổng quan |
-| S5 | Hội đồng bảo vệ (giáo vụ lập, gợi ý, hủy; Chủ nhiệm khoa chốt, mở lại; CNBM chỉ xem); lịch bảo vệ; chấm điểm 3 đầu điểm, chủ tịch chốt điểm, Chủ nhiệm khoa mở khóa |
+| S5 | Hội đồng bảo vệ (giáo vụ lập, gợi ý, hủy; Chủ nhiệm khoa của khoa hội đồng chốt, mở lại; CNBM chỉ xem; mỗi hội đồng một khoa); lịch bảo vệ; chấm điểm 3 đầu điểm, chủ tịch chốt điểm, Chủ nhiệm khoa mở khóa |
 
 **Ngoài phạm vi:** hiệu năng / tải lớn, kiểm thử bảo mật chuyên sâu, gửi email thật, trình duyệt cũ (IE), giao diện in ấn.
 
@@ -83,9 +83,9 @@ Kiểm tra hai chiều: vai trò **được phép** thì vào được và thấ
 | Học kỳ & đợt đồ án | – | – | – | – | ✓ | ✓ |
 | Tài khoản, Nhập danh sách | – | – | – | – | – | ✓ |
 
-Người nhiều vai trò (`duc.tv`, `ngoc.tn`, `dung.ct`: Giảng viên + CNBM) đổi vai trò ở nút **Vai trò**; kiểm tra menu đổi theo vai trò đang chọn. Chủ nhiệm khoa: `truongkhoa@demo.edu.vn` (chỉ một vai trò).
+Người nhiều vai trò (`duc.tv`, `ngoc.tn`, `dung.ct`: Giảng viên + CNBM) đổi vai trò ở nút **Vai trò**; kiểm tra menu đổi theo vai trò đang chọn. Chủ nhiệm khoa là **giảng viên kiêm**, mỗi khoa một người: `phuong.nh` (KHMT), `vinh.lt` (KTMT); cũng đổi vai trò ở nút **Vai trò**. Khoa gắn với **chủ đề đề tài**: Chủ nhiệm khoa chỉ thao tác trên hội đồng có chủ đề thuộc khoa mình.
 
-Ngoài trang, kiểm thêm phạm vi dữ liệu theo bộ môn (IT-18): giảng viên chỉ thấy đề tài **chưa duyệt** của mình; CNBM chỉ xem đề tài, nhóm đồ án, lịch họp của bộ môn mình; CNBM và giáo vụ gọi API chốt / mở lại / mở khóa điểm → 403.
+Ngoài trang, kiểm thêm phạm vi dữ liệu theo bộ môn (IT-18): giảng viên chỉ thấy đề tài **chưa duyệt** của mình; CNBM chỉ xem đề tài, nhóm đồ án, lịch họp của bộ môn mình; CNBM, giáo vụ và Chủ nhiệm khoa khác khoa gọi API chốt / mở lại / mở khóa điểm → 403; hội đồng lẫn đồ án 2 khoa bị chặn.
 
 ## 6. Tiêu chí
 
