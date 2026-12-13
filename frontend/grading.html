@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chấm điểm · Quản lý Đồ án</title>
+    <link rel="stylesheet" href="css/main.css?v=20261213s5b">
+    <link rel="stylesheet" href="css/pages/topics.css?v=20261213s5b">
+    <link rel="stylesheet" href="css/pages/defense.css?v=20261213s5b">
+</head>
+<body>
+    <!-- S5.3 GVHD chấm điểm hướng dẫn, GV phản biện chấm điểm phản biện, thành viên hội đồng chấm điểm bảo vệ; Chủ tịch hội đồng chốt điểm -->
+    <main class="app-main">
+        <div class="page">
+            <header class="page-header">
+                <div>
+                    <h1>Chấm điểm</h1>
+                    <p id="subtitle">Phiếu điểm của bạn ở các hội đồng đã chốt lịch.</p>
+                    <div class="props" id="props"></div>
+                </div>
+            </header>
+            <div class="stack" id="chair"></div>
+            <section class="card" id="panel-card" hidden>
+                <div class="tabs" role="tablist" aria-label="Loại điểm" id="tabs"></div>
+                <div id="panel" role="tabpanel" aria-live="polite"></div>
+            </section>
+            <div id="status"></div>
+        </div>
+    </main>
+
+    <script src="js/icons.js?v=20261213s5b"></script>
+    <script src="js/ui.js?v=20261213s5b"></script>
+    <script src="js/session.js?v=20261213s5b"></script>
+    <script src="js/mock.js?v=20261213s5b"></script>
+    <script src="js/data.js?v=20261213s5b"></script>
+    <script src="js/layout.js?v=20261213s5b"></script>
+    <script src="js/topic-ui.js?v=20261213s5b"></script>
+    <script src="js/defense-ui.js?v=20261213s5b"></script>
+    <script src="js/pages/grading.js?v=20261213s5b"></script>
+</body>
+</html>

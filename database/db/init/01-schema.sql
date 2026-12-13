@@ -177,11 +177,22 @@ CREATE TABLE period_milestones (
 -- ---------------------------------------------------------------------
 -- 4. ĐỀ TÀI & ĐĂNG KÝ  -- EP2 (US2.1, US2.2, US2.3)
 -- ---------------------------------------------------------------------
+CREATE TABLE topic_themes (
+  id         BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  code       VARCHAR(30)  NOT NULL,
+  name       VARCHAR(150) NOT NULL,
+  is_active  TINYINT(1) NOT NULL DEFAULT 1,
+  sort_order SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_topic_themes_code (code)
+) ENGINE=InnoDB COMMENT='Chủ đề / hướng đề tài (AIoT, An toàn không gian số...): gom đồ án vào hội đồng bảo vệ (Sprint 5)';
+
 CREATE TABLE topics (
   id              BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   period_id       BIGINT UNSIGNED NOT NULL,
   department_id   BIGINT UNSIGNED NOT NULL,
   lecturer_id     BIGINT UNSIGNED NOT NULL COMMENT 'GV đề xuất = GV hướng dẫn',
+  theme_id        BIGINT UNSIGNED NULL COMMENT 'Chủ đề do GV chọn khi đề xuất',
   title           VARCHAR(255) NOT NULL,
   description     TEXT NOT NULL,
   required_skills VARCHAR(500) NULL,
@@ -195,7 +206,9 @@ CREATE TABLE topics (
   KEY idx_topics_period_status (period_id, status),
   KEY idx_topics_lecturer (lecturer_id),
   KEY idx_topics_department (department_id),
+  KEY idx_topics_theme (theme_id),
   CONSTRAINT chk_topics_max CHECK (max_students >= 1),
+  CONSTRAINT fk_topics_theme      FOREIGN KEY (theme_id)      REFERENCES topic_themes (id),
   CONSTRAINT fk_topics_period     FOREIGN KEY (period_id)     REFERENCES thesis_periods (id),
   CONSTRAINT fk_topics_department FOREIGN KEY (department_id) REFERENCES departments (id),
   CONSTRAINT fk_topics_lecturer   FOREIGN KEY (lecturer_id)   REFERENCES lecturer_profiles (user_id)

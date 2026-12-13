@@ -327,6 +327,8 @@
         topics: {
             /** Đề tài đã duyệt (mọi vai trò). Sinh viên: mỗi đề tài kèm my_registration {id, preference_rank, status} */
             catalog: () => needApi("/api/topics"),
+            /** Danh mục chủ đề -> [{id, code, name}] (Sprint 5: gom đồ án vào hội đồng theo chủ đề) */
+            themes: () => needApi("/api/topics/themes"),
             /** Đề tài của giảng viên đang đăng nhập (mọi trạng thái, kèm reviews[] và students[]) */
             mine: () => needApi("/api/topics/mine"),
             /** Đề tài thuộc bộ môn của CNBM (mọi trạng thái), kèm stats: [{seats_total, seats_taken, students_unassigned}] */
@@ -480,6 +482,51 @@
             progress: () => (useMock() ? GPM.mock.progressSummary() : progressSummary()),
         },
 
+        /*
+          Sprint 5 — hội đồng bảo vệ (S5.1), lịch bảo vệ (S5.2), chấm điểm (S5.3). Quy tắc: docs/sprint5_backlog.md.
+          council = {id, code, name, room_id, room_code, room_name, start_at, end_at, status: DRAFT|APPROVED|COMPLETED|CANCELLED,
+                     status_label, members: [{lecturer_id, full_name, role: CHAIR|SECRETARY|MEMBER, role_label, department_name}],
+                     sessions: [{id, order_no, start_at, end_at, project_id, topic_title, advisor_id, advisor_name,
+                                 reviewer_id, reviewer_name, students: [{student_id, full_name, student_code}]}],
+                     chair_id, has_grades, can_edit, can_cancel, can_approve, can_reopen, can_finalize, can_unlock}
+        */
+        councils: {
+            /** Giáo vụ, CNBM -> {period: {id, name, defense}, councils: [council], unscheduled_projects, can_create, limits} */
+            list: () => needApi("/api/councils"),
+            /** Giáo vụ: dữ liệu form -> {rooms, lecturers, projects: đồ án đủ điều kiện chưa có lịch (kèm của hội đồng đang sửa)} */
+            options: (councilId) => needApi("/api/councils/options", { query: councilId ? { council_id: councilId } : {} }),
+            get: (id) => needApi(`/api/councils/${id}`),
+            /** body: {code, name, room_id, date, start_time, end_time, slot_minutes, members: [{lecturer_id, role}], sessions: [{project_id, reviewer_id}]} */
+            save: (id, body) => needApi(id ? `/api/councils/${id}` : "/api/councils", { method: id ? "PUT" : "POST", body }),
+            /**
+              Gợi ý thành viên + GV phản biện (giữ người đã chọn nếu hợp lệ).
+              body: {council_id, date, start_time, end_time, slot_minutes, member_count, project_ids, keep_members, keep_reviewers}
+              -> {members: [{lecturer_id, role, full_name}], sessions: [{project_id, reviewer_id, reviewer_name, start_at, end_at}], warnings: []}
+            */
+            suggest: (body) => needApi("/api/councils/suggest", { method: "POST", body }),
+            approve: (id) => needApi(`/api/councils/${id}/approve`, { method: "POST" }),
+            reopen: (id) => needApi(`/api/councils/${id}/reopen`, { method: "POST" }),
+            cancel: (id) => needApi(`/api/councils/${id}/cancel`, { method: "POST" }),
+            /** -> {council, rows: [{student_id, student_name, topic_title, advisor, reviewer, council: [sheet], council_score, final_score, complete}], complete, missing} */
+            scores: (id) => needApi(`/api/councils/${id}/scores`),
+            /** Chủ tịch hội đồng chốt điểm -> như scores() */
+            finalize: (id) => needApi(`/api/councils/${id}/finalize`, { method: "POST" }),
+            /** CNBM mở khóa điểm đã chốt -> như scores() */
+            unlock: (id) => needApi(`/api/councils/${id}/unlock`, { method: "POST" }),
+        },
+
+        defense: {
+            /** SV -> {role, period, item|null}; GV -> {role, period, items: [{council, members, my_member_role, is_chair, sessions}]} */
+            mine: () => needApi("/api/defense/me", { query: { as_role: activeRole() } }),
+        },
+
+        grading: {
+            /** GV -> {period, items: [{council, session, project, student, role: ADVISOR|REVIEWER|COUNCIL, score, comment, status, locked}], chair_council_ids} */
+            list: () => needApi("/api/grading"),
+            /** body: {project_id, student_id, role, score, comment, submit} -> item */
+            save: (body) => needApi("/api/grading", { method: "PUT", body }),
+        },
+
         announcements: {
             /** -> [{id, source, title, body, pinned, created_at}] — backend tự lọc theo vai trò người gọi */
             list: (roles) => (useMock() ? GPM.mock.listAnnouncements(roles) : GPM.api("/api/announcements")),
@@ -580,6 +627,28 @@
         AVAILABLE: ["Trống", "success"],
         BOOKED: ["Đã đặt", "info"],
         CANCELLED: ["Đã huỷ", ""],
+    };
+
+    /* Sprint 5 — hội đồng & phiếu điểm */
+    GPM.COUNCIL_STATUS = {
+        DRAFT: ["Nháp", "warning"],
+        APPROVED: ["Đã chốt lịch", "info"],
+        COMPLETED: ["Đã chốt điểm", "success"],
+        CANCELLED: ["Đã hủy", ""],
+    };
+
+    GPM.COUNCIL_ROLE = { CHAIR: "Chủ tịch", SECRETARY: "Thư ký", MEMBER: "Ủy viên" };
+
+    GPM.GRADE_ROLE = {
+        ADVISOR: ["Hướng dẫn", "info"],
+        REVIEWER: ["Phản biện", "warning"],
+        COUNCIL: ["Bảo vệ", "success"],
+    };
+
+    GPM.GRADE_STATUS = {
+        DRAFT: ["Nháp", "warning"],
+        SUBMITTED: ["Đã gửi", "info"],
+        APPROVED: ["Đã chốt", "success"],
     };
 
     GPM.MILESTONE_KIND = {

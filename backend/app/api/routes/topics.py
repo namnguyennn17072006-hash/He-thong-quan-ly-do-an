@@ -176,12 +176,14 @@ def _require_student_profile(db: Session, user_id: int) -> None:
 TOPIC_SELECT = """
     SELECT t.id, t.period_id, t.title, t.description, t.required_skills, t.max_students, t.status,
            t.department_id, d.name AS department_name, t.created_at, t.updated_at,
+           t.theme_id, th.name AS theme_name,
            t.lecturer_id, u.full_name AS lecturer_name, u.email AS lecturer_email,
            lp.academic_title, lp.expertise,
            (SELECT COUNT(*) FROM topic_registrations r WHERE r.topic_id = t.id AND r.status = 'APPROVED') AS approved_count,
            (SELECT COUNT(*) FROM topic_registrations r WHERE r.topic_id = t.id AND r.status = 'PENDING') AS pending_count
     FROM topics t
     JOIN departments d ON d.id = t.department_id
+    LEFT JOIN topic_themes th ON th.id = t.theme_id
     JOIN users u ON u.id = t.lecturer_id
     LEFT JOIN lecturer_profiles lp ON lp.user_id = t.lecturer_id
 """
@@ -199,6 +201,8 @@ def _topic_dict(row) -> dict:
         "status": row["status"],
         "department_id": row["department_id"],
         "department_name": row["department_name"],
+        "theme_id": row["theme_id"],
+        "theme_name": row["theme_name"],
         "lecturer": {
             "id": row["lecturer_id"],
             "full_name": row["lecturer_name"],
@@ -344,6 +348,20 @@ def _count_unassigned(db: Session, period_id: int) -> int:
     ).scalar() or 0)
 
 
+def _check_theme(db: Session, theme_id: int | None) -> None:
+    if theme_id is None:
+        return
+    ok = db.execute(text("SELECT 1 FROM topic_themes WHERE id = :id AND is_active = 1"), {"id": theme_id}).first()
+    if not ok:
+        raise _http(status.HTTP_400_BAD_REQUEST, "Chủ đề không tồn tại hoặc đã ngưng sử dụng")
+
+
+@topics_router.get("/themes", summary="Danh mục chủ đề đề tài (dùng khi đề xuất đề tài, lọc, lập hội đồng)")
+def list_themes(user: dict = Depends(get_current_user), db: Session = Depends(get_db)):
+    rows = db.execute(text("SELECT id, code, name FROM topic_themes WHERE is_active = 1 ORDER BY sort_order, name")).mappings().all()
+    return [dict(r) for r in rows]
+
+
 @topics_router.post("", response_model=TopicItemOut, status_code=status.HTTP_201_CREATED, summary="Giảng viên đề xuất đề tài")
 def create_topic(
     payload: TopicSaveRequest,
@@ -353,15 +371,16 @@ def create_topic(
     period = _current_period(db)
     _require_open(period["proposal"], "đề xuất đề tài")
     dept = _lecturer_department(db, user["id"])
+    _check_theme(db, payload.theme_id)
     now = _now()
     with _writing(db):
         result = db.execute(
             text("""
-                INSERT INTO topics (period_id, department_id, lecturer_id, title, description, required_skills,
+                INSERT INTO topics (period_id, department_id, lecturer_id, theme_id, title, description, required_skills,
                                     max_students, status, created_at, updated_at)
-                VALUES (:pid, :dept, :lid, :title, :description, :skills, :max, 'PENDING_APPROVAL', :now, :now)
+                VALUES (:pid, :dept, :lid, :theme, :title, :description, :skills, :max, 'PENDING_APPROVAL', :now, :now)
             """),
-            {"pid": period["id"], "dept": dept, "lid": user["id"], "title": payload.title,
+            {"pid": period["id"], "dept": dept, "lid": user["id"], "theme": payload.theme_id, "title": payload.title,
              "description": payload.description, "skills": payload.required_skills,
              "max": payload.max_students, "now": now},
         )
@@ -419,16 +438,17 @@ def update_topic(
     )
     if not (proposal_open or revision_allowed):
         _require_open(proposal, "đề xuất đề tài")
+    _check_theme(db, payload.theme_id)
 
     with _writing(db):
         db.execute(
             text("""
                 UPDATE topics
-                SET title = :title, description = :description, required_skills = :skills,
+                SET title = :title, description = :description, required_skills = :skills, theme_id = :theme,
                     max_students = :max, status = 'PENDING_APPROVAL', updated_at = :now
                 WHERE id = :id
             """),
-            {"id": topic_id, "title": payload.title, "description": payload.description,
+            {"id": topic_id, "title": payload.title, "description": payload.description, "theme": payload.theme_id,
              "skills": payload.required_skills, "max": payload.max_students, "now": _now()},
         )
         # Chỉ báo CNBM khi gửi lại sau yêu cầu sửa; sửa đề tài đang chờ duyệt thì CNBM chưa xét, không báo lặp
@@ -912,8 +932,8 @@ def _admit_student(
 # PB-09 — Phân công đề tài cho sinh viên chưa có đề tài
 #
 # Không phân công theo "khoa của sinh viên": nhiều chương trình (IT-E6, IT-E7, IT-E10, Việt–Pháp…)
-# không gắn rõ với một khoa. Thay vào đó mỗi CNBM lấp CHỖ TRỐNG trong đề tài của khoa mình:
-#   - CNBM thấy mọi sinh viên toàn trường chưa có đề tài, chỉ xếp được vào đề tài đã duyệt, còn chỗ của khoa mình;
+# không gắn rõ với một khoa. Thay vào đó mỗi CNBM lấp CHỖ TRỐNG trong đề tài của bộ môn mình:
+#   - CNBM thấy mọi sinh viên toàn trường chưa có đề tài, chỉ xếp được vào đề tài đã duyệt, còn chỗ của bộ môn mình;
 #   - Giáo vụ xem cùng danh sách (chỉ đọc) để đôn đốc;
 #   - hai CNBM chọn trùng một sinh viên: ai ghi trước được, người sau nhận 409 nói rõ đề tài / người / thời điểm.
 # =====================================================================
@@ -1014,11 +1034,11 @@ def assignment_overview(
     user: dict = Depends(require_roles("HEAD_OF_DEPT", "ACADEMIC_STAFF")),
     db: Session = Depends(get_db),
 ):
-    """CNBM: đề tài còn chỗ của khoa mình, được phân công. Giáo vụ: đề tài còn chỗ toàn trường, chỉ xem."""
+    """CNBM: đề tài còn chỗ của bộ môn mình, được phân công. Giáo vụ: đề tài còn chỗ toàn trường, chỉ xem."""
     return _assignment_overview(db, user)
 
 
-@assignments_router.post("", response_model=AssignmentOverviewOut, summary="CNBM phân công sinh viên vào đề tài còn chỗ của khoa")
+@assignments_router.post("", response_model=AssignmentOverviewOut, summary="CNBM phân công sinh viên vào đề tài còn chỗ của bộ môn")
 def assign_student(
     payload: AssignmentRequest,
     user: dict = Depends(require_roles("HEAD_OF_DEPT")),
@@ -1055,7 +1075,7 @@ def assign_student(
     if topic is None or topic["period_id"] != period["id"]:
         raise _http(status.HTTP_404_NOT_FOUND, "Không tìm thấy đề tài trong đợt hiện tại")
     if topic["department_id"] != dept:
-        raise _http(status.HTTP_403_FORBIDDEN, "Chỉ phân công vào đề tài của khoa bạn phụ trách")
+        raise _http(status.HTTP_403_FORBIDDEN, "Chỉ phân công vào đề tài của bộ môn bạn phụ trách")
     if topic["status"] != "APPROVED":
         raise _http(status.HTTP_400_BAD_REQUEST, "Chỉ phân công vào đề tài đã được duyệt")
     approved = db.execute(

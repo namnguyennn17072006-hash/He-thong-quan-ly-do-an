@@ -64,10 +64,13 @@
 
     function setupFilters() {
         const depts = [...new Map(data.topics.map((t) => [t.department_id, t.department_name])).entries()];
+        const themes = [...new Map(data.topics.filter((t) => t.theme_id).map((t) => [String(t.theme_id), t.theme_name])).entries()]
+            .sort((a, b) => a[1].localeCompare(b[1], "vi"));
         const lects = [...new Map(data.topics.map((t) => [String(t.lecturer.id), t.lecturer.full_name])).entries()]
             .sort((a, b) => a[1].localeCompare(b[1], "vi"));
         const defs = [
-            { key: "dept", label: "Khoa", options: depts.map(([v, l]) => ({ value: String(v), label: l })) },
+            { key: "theme", label: "Chủ đề", options: themes.map(([v, l]) => ({ value: v, label: l })) },
+            { key: "dept", label: "Bộ môn", options: depts.map(([v, l]) => ({ value: String(v), label: l })) },
             { key: "lecturer", label: "Giảng viên", options: lects.map(([v, l]) => ({ value: v, label: l })) },
             { key: "slots", label: "Tình trạng", options: [{ value: "open", label: "Còn chỗ" }, { value: "full", label: "Đã đủ" }] },
         ];
@@ -83,6 +86,7 @@
     /* Lọc theo bộ lọc + từ khoá; có từ khoá thì gắn điểm liên quan (t._score) để sắp xếp */
     function visibleTopics(m) {
         return data.topics.filter((t) => {
+            if (filters.theme && String(t.theme_id) !== filters.theme) return false;
             if (filters.dept && String(t.department_id) !== filters.dept) return false;
             if (filters.lecturer && String(t.lecturer.id) !== filters.lecturer) return false;
             if (filters.slots === "open" && t.is_full) return false;
@@ -117,6 +121,7 @@
                 <h3 class="topic-title" id="t-${t.id}">${ui.highlight(t.title, tokens)}</h3>
                 ${ui.description(t.description, t.id)}
                 <div class="props">
+                    ${t.theme_name ? `<span class="tag">${esc(t.theme_name)}</span>` : ""}
                     ${t.required_skills ? `<span class="prop">${icon("listChecks")}<span class="prop-label">Kỹ năng</span> ${ui.highlight(t.required_skills, tokens)}</span>` : ""}
                     ${t.pending_count ? `<span class="prop"><span class="prop-label">Đang chờ duyệt</span> <span class="num">${t.pending_count}</span> nguyện vọng</span>` : ""}
                 </div>

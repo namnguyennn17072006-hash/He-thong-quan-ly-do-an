@@ -23,6 +23,7 @@ class TopicSaveRequest(BaseModel):
     description: str = ""
     required_skills: str | None = None
     max_students: int = 1
+    theme_id: int | None = None   # Chủ đề (Sprint 5: gom đồ án vào hội đồng). Giao diện bắt buộc chọn.
 
     @model_validator(mode="after")
     def validate_topic(self):
@@ -155,6 +156,8 @@ class TopicItemOut(BaseModel):
     status: str
     department_id: int
     department_name: str
+    theme_id: int | None = None
+    theme_name: str | None = None
     lecturer: LecturerBriefOut
     approved_count: int
     pending_count: int

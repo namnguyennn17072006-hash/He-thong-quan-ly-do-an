@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hội đồng bảo vệ · Quản lý Đồ án</title>
+    <link rel="stylesheet" href="css/main.css?v=20261213s5b">
+    <link rel="stylesheet" href="css/pages/topics.css?v=20261213s5b">
+    <link rel="stylesheet" href="css/pages/defense.css?v=20261213s5b">
+</head>
+<body>
+    <!-- S5.1 Giáo vụ lập hội đồng, xếp đồ án + GV phản biện; Chủ nhiệm bộ môn chốt / mở lại; xem bảng điểm -->
+    <main class="app-main">
+        <div class="page">
+            <header class="page-header">
+                <div>
+                    <h1>Hội đồng bảo vệ</h1>
+                    <p id="subtitle">Giáo vụ lập hội đồng và xếp đồ án; Chủ nhiệm bộ môn chốt lịch.</p>
+                    <div class="props" id="props"></div>
+                </div>
+                <div id="header-actions"></div>
+            </header>
+            <div id="window"></div>
+            <section class="card" id="panel-card" hidden>
+                <div class="tabs" role="tablist" aria-label="Trạng thái hội đồng" id="tabs"></div>
+                <div class="card-body stack" id="panel" role="tabpanel" aria-live="polite"></div>
+            </section>
+            <div id="status"></div>
+        </div>
+    </main>
+
+    <script src="js/icons.js?v=20261213s5b"></script>
+    <script src="js/ui.js?v=20261213s5b"></script>
+    <script src="js/session.js?v=20261213s5b"></script>
+    <script src="js/mock.js?v=20261213s5b"></script>
+    <script src="js/data.js?v=20261213s5b"></script>
+    <script src="js/layout.js?v=20261213s5b"></script>
+    <script src="js/topic-ui.js?v=20261213s5b"></script>
+    <script src="js/defense-ui.js?v=20261213s5b"></script>
+    <script src="js/pages/councils.js?v=20261213s5b"></script>
+</body>
+</html>

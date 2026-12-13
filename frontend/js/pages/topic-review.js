@@ -49,7 +49,7 @@
         const pct = s && s.seats_total ? Math.round((s.seats_taken / s.seats_total) * 100) : 0;
         document.getElementById("props").innerHTML = `
             <span class="prop"><span class="num">${topics.length}</span> đề tài</span>
-            ${s ? `<span class="prop">${icon("users")}<span class="num">${s.seats_taken} / ${s.seats_total}</span> chỗ trong đề tài của khoa đã có sinh viên (${pct}%)</span>` : ""}
+            ${s ? `<span class="prop">${icon("users")}<span class="num">${s.seats_taken} / ${s.seats_total}</span> chỗ trong đề tài của bộ môn đã có sinh viên (${pct}%)</span>` : ""}
             ${s && s.students_unassigned ? `<a class="prop link" href="${GPM.pageHref("assign")}"><span class="num">${s.students_unassigned}</span> sinh viên (toàn trường) chưa có đề tài</a>` : ""}
             <span class="prop"><span class="prop-label">Đề xuất</span> ${period.proposal ? `<span class="num">${GPM.fmtRange(period.proposal.start_at, period.proposal.end_at)}</span>` : "chưa đặt mốc"}</span>`;
 
@@ -103,6 +103,7 @@
             <div class="props">
                 <span class="prop">${icon("user")}${esc(ui.lecturerName(t.lecturer))}</span>
                 ${t.lecturer.expertise ? `<span class="prop prop-label">${esc(t.lecturer.expertise)}</span>` : ""}
+                ${t.theme_name ? `<span class="tag">${esc(t.theme_name)}</span>` : '<span class="badge badge-warning">Chưa chọn chủ đề</span>'}
                 <span class="prop"><span class="prop-label">Tối đa</span> <span class="num">${t.max_students}</span> sinh viên</span>
                 ${t.status === "APPROVED" ? `<span class="prop">${ui.slots(t)}</span>` : ""}
                 <span class="prop"><span class="prop-label">${pending ? "Gửi lúc" : "Cập nhật"}</span> <span class="num">${GPM.fmtDateTime(t.updated_at)}</span></span>

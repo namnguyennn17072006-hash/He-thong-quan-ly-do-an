@@ -463,12 +463,111 @@
         }
     }
 
+    /* ---------- Bảo vệ đồ án (Sprint 5) ---------- */
+    const dfWhen = (start, end) => `${WEEKDAYS[GPM.toDate(start).getDay()]}, ${GPM.fmtDate(start)} · ${hm(start)}–${hm(end)}`;
+    const ROLE_SHORT = { ADVISOR: "hướng dẫn", REVIEWER: "phản biện", COUNCIL: "bảo vệ" };
+
+    function studentDefenseHtml(item) {
+        const c = item.council;
+        const schedule = [`<li><span class="focus-main">
+                <span class="focus-title"><a href="${GPM.pageHref("defense")}">${esc(dfWhen(item.session.start_at, item.session.end_at))}</a></span>
+                <span class="focus-meta">Hội đồng ${esc(c.code)} · phòng ${esc(c.room_code)} · lượt ${item.session.order_no}</span>
+            </span></li>`];
+        const people = [`<li><span class="focus-main"><span class="focus-title">${esc(item.reviewer.full_name)}</span><span class="focus-meta">GV phản biện</span></span></li>`,
+            ...item.members.map((m) => `<li><span class="focus-main"><span class="focus-title">${esc(m.full_name)}</span><span class="focus-meta">${esc(m.role_label)}</span></span></li>`)];
+        const r = item.result;
+        const result = r ? [`<li><span class="focus-main"><span class="focus-title">Điểm đồ án</span>
+                <span class="focus-meta">HD ${r.advisor_score} · PB ${r.reviewer_score} · BV ${r.council_score}</span></span>
+                <span class="badge badge-success num">${r.final_score.toFixed(1)}</span></li>`] : [];
+        return `<div class="pf-grid">
+            ${pfBlock("calendar", "Lịch bảo vệ", schedule, "")}
+            ${pfBlock("users", "Hội đồng", people, "")}
+            ${pfBlock("listChecks", "Kết quả", result, "Điểm hiện sau khi Chủ tịch hội đồng chốt điểm.")}
+        </div>`;
+    }
+
+    function lecturerDefenseHtml(grading, mine) {
+        const todo = grading.items.filter((x) => !x.locked && x.status !== "SUBMITTED");
+        const groups = new Map();
+        todo.forEach((x) => {
+            const k = `${x.council.code}:${x.role}`;
+            groups.set(k, { council: x.council, role: x.role, n: (groups.get(k) || { n: 0 }).n + 1 });
+        });
+        const sheets = [...groups.values()].map((g) => `<li><span class="focus-main">
+                <span class="focus-title"><a href="${GPM.pageHref("grading")}">Chấm điểm ${ROLE_SHORT[g.role]}</a></span>
+                <span class="focus-meta">Hội đồng ${esc(g.council.code)}</span>
+            </span><span class="badge badge-warning num">${g.n} phiếu</span></li>`);
+        const sched = mine.items.filter((i) => i.council.status === "APPROVED").slice(0, 4).map((i) => `<li><span class="focus-main">
+                <span class="focus-title"><a href="${GPM.pageHref("defense")}">${esc(dfWhen(i.council.start_at, i.council.end_at))}</a></span>
+                <span class="focus-meta">${esc(i.council.code)} · phòng ${esc(i.council.room_code)}${i.my_member_role ? ` · ${esc(GPM.COUNCIL_ROLE[i.my_member_role])}` : ""}</span>
+            </span></li>`);
+        const chair = mine.items.filter((i) => i.is_chair && i.council.status === "APPROVED").map((i) => `<li><span class="focus-main">
+                <span class="focus-title"><a href="${GPM.pageHref("grading")}">Hội đồng ${esc(i.council.code)}</a></span>
+                <span class="focus-meta">Bạn là Chủ tịch: chốt điểm khi mọi sinh viên đủ 3 đầu điểm</span>
+            </span><span class="badge badge-info">Chờ chốt điểm</span></li>`);
+        return `<div class="pf-grid">
+            ${pfBlock("listChecks", "Phiếu điểm chưa gửi", sheets, "Không còn phiếu điểm nào cần gửi.")}
+            ${pfBlock("calendar", "Lịch bảo vệ sắp tới", sched, "Chưa có hội đồng nào đã chốt lịch.")}
+            ${pfBlock("users", "Chủ tịch hội đồng", chair, "Không có hội đồng nào chờ bạn chốt điểm.")}
+        </div>`;
+    }
+
+    function councilsDefenseHtml(d) {
+        const by = (st) => d.councils.filter((c) => c.status === st);
+        const item = (c, badge) => `<li><span class="focus-main">
+                <span class="focus-title"><a href="${GPM.pageHref("councils")}">${esc(c.code)} · ${esc(c.name)}</a></span>
+                <span class="focus-meta">${esc(dfWhen(c.start_at, c.end_at))} · ${c.project_count} đồ án</span>
+            </span>${badge}</li>`;
+        const drafts = by("DRAFT").map((c) => item(c, '<span class="badge badge-warning">Chờ CNBM chốt</span>'));
+        const grading = by("APPROVED").map((c) => item(c, '<span class="badge badge-info">Đang chấm</span>'));
+        const waiting = d.unscheduled_projects ? [`<li><span class="focus-main">
+                <span class="focus-title"><a href="${GPM.pageHref("councils")}">${d.unscheduled_projects} đồ án đủ điều kiện chưa có lịch</a></span>
+                <span class="focus-meta">${role === "ACADEMIC_STAFF" ? "Lập hội đồng và xếp các đồ án này" : "Giáo vụ cần xếp vào hội đồng"}</span>
+            </span></li>`] : [];
+        return `<div class="pf-grid">
+            ${pfBlock("flag", "Chưa có lịch", waiting, "Mọi đồ án đủ điều kiện đã có lịch.")}
+            ${pfBlock("clock", "Hội đồng nháp", drafts, "Không có hội đồng nào chờ chốt lịch.")}
+            ${pfBlock("listChecks", "Đang chấm điểm", grading, `Đã chốt điểm ${by("COMPLETED").length} hội đồng.`)}
+        </div>`;
+    }
+
+    async function renderDefenseFocus() {
+        const section = document.getElementById("df-section");
+        const box = document.getElementById("df");
+        let html = "";
+        let link = "councils";
+        try {
+            if (role === "STUDENT") {
+                const d = await GPM.data.defense.mine();
+                if (!d.item) return;   // chưa có lịch chính thức: không hiện
+                html = studentDefenseHtml(d.item);
+                link = "defense";
+            } else if (role === "LECTURER") {
+                const [grading, mine] = await Promise.all([GPM.data.grading.list(), GPM.data.defense.mine()]);
+                if (!grading.items.length && !mine.items.length) return;
+                html = lecturerDefenseHtml(grading, mine);
+                link = "grading";
+            } else {
+                const d = await GPM.data.councils.list();
+                if (!d.councils.length && !d.unscheduled_projects) return;
+                html = councilsDefenseHtml(d);
+            }
+        } catch (err) {
+            return;   // xem thử / backend chưa có API: ẩn khối, không làm phiền
+        }
+        section.hidden = false;
+        box.innerHTML = html;
+        document.getElementById("df-actions").innerHTML =
+            `<a class="btn btn-ghost btn-sm" href="${GPM.pageHref(link)}">${esc(GPM.PAGES[link].label)}${icon("chevronRight", "icon-sm")}</a>`;
+    }
+
     if (role === "STUDENT") renderStudentFocus().catch(renderFocusError);
     else if (role === "LECTURER") renderLecturerFocus().catch(renderFocusError);
     else if (role === "HEAD_OF_DEPT") renderHeadFocus().catch(renderFocusError);
     // Giáo vụ và Admin cần dữ liệu học kỳ / tài khoản -> vẽ trong phần tải dữ liệu bên dưới
 
     if (role === "STUDENT" || role === "LECTURER") renderProgressFocus();
+    renderDefenseFocus();
 
     /* ---------- Tải dữ liệu ---------- */
     renderRecent();

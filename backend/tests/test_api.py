@@ -109,11 +109,19 @@ CREATE TABLE period_milestones (
     end_at DATETIME NOT NULL,
     FOREIGN KEY (period_id) REFERENCES thesis_periods (id) ON DELETE CASCADE
 );
+CREATE TABLE topic_themes (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    code TEXT NOT NULL UNIQUE,
+    name TEXT NOT NULL,
+    is_active INTEGER NOT NULL DEFAULT 1,
+    sort_order INTEGER NOT NULL DEFAULT 0
+);
 CREATE TABLE topics (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     period_id INTEGER NOT NULL,
     department_id INTEGER NOT NULL,
     lecturer_id INTEGER NOT NULL,
+    theme_id INTEGER,
     title TEXT NOT NULL,
     description TEXT NOT NULL,
     required_skills TEXT,
@@ -123,7 +131,8 @@ CREATE TABLE topics (
     updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (period_id) REFERENCES thesis_periods (id),
     FOREIGN KEY (department_id) REFERENCES departments (id),
-    FOREIGN KEY (lecturer_id) REFERENCES lecturer_profiles (user_id)
+    FOREIGN KEY (lecturer_id) REFERENCES lecturer_profiles (user_id),
+    FOREIGN KEY (theme_id) REFERENCES topic_themes (id)
 );
 CREATE TABLE topic_reviews (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -276,6 +285,51 @@ CREATE TABLE meeting_slots (
     FOREIGN KEY (project_id, lecturer_id) REFERENCES thesis_projects (id, advisor_id),
     FOREIGN KEY (project_id, booked_by) REFERENCES thesis_project_members (project_id, student_id)
 );
+CREATE TABLE defense_councils (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    period_id INTEGER NOT NULL,
+    code TEXT NOT NULL,
+    name TEXT NOT NULL,
+    room_id INTEGER NOT NULL,
+    start_at DATETIME NOT NULL,
+    end_at DATETIME NOT NULL,
+    status TEXT NOT NULL DEFAULT 'DRAFT',
+    created_by INTEGER NOT NULL,
+    approved_by INTEGER,
+    approved_at DATETIME,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE (period_id, code),
+    CHECK (end_at > start_at),
+    CHECK (status <> 'APPROVED' OR (approved_by IS NOT NULL AND approved_at IS NOT NULL)),
+    FOREIGN KEY (period_id) REFERENCES thesis_periods (id),
+    FOREIGN KEY (room_id) REFERENCES rooms (id),
+    FOREIGN KEY (created_by) REFERENCES users (id),
+    FOREIGN KEY (approved_by) REFERENCES users (id)
+);
+CREATE TABLE council_members (
+    council_id INTEGER NOT NULL,
+    lecturer_id INTEGER NOT NULL,
+    role TEXT NOT NULL,
+    PRIMARY KEY (council_id, lecturer_id),
+    FOREIGN KEY (council_id) REFERENCES defense_councils (id) ON DELETE CASCADE,
+    FOREIGN KEY (lecturer_id) REFERENCES lecturer_profiles (user_id)
+);
+CREATE UNIQUE INDEX uq_council_one_chair_one_secretary ON council_members (council_id, role) WHERE role <> 'MEMBER';
+CREATE TABLE defense_sessions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    council_id INTEGER NOT NULL,
+    project_id INTEGER NOT NULL UNIQUE,
+    reviewer_id INTEGER NOT NULL,
+    order_no INTEGER NOT NULL,
+    start_at DATETIME NOT NULL,
+    end_at DATETIME NOT NULL,
+    UNIQUE (council_id, order_no),
+    CHECK (end_at > start_at),
+    FOREIGN KEY (council_id) REFERENCES defense_councils (id) ON DELETE CASCADE,
+    FOREIGN KEY (project_id) REFERENCES thesis_projects (id),
+    FOREIGN KEY (reviewer_id) REFERENCES lecturer_profiles (user_id)
+);
 CREATE TABLE grade_rubrics (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     period_id INTEGER NOT NULL,
@@ -283,6 +337,7 @@ CREATE TABLE grade_rubrics (
     name TEXT NOT NULL,
     weight REAL NOT NULL DEFAULT 1.0,
     is_active INTEGER NOT NULL DEFAULT 1,
+    UNIQUE (period_id, grader_role),
     FOREIGN KEY (period_id) REFERENCES thesis_periods (id)
 );
 CREATE TABLE grades (
@@ -293,7 +348,15 @@ CREATE TABLE grades (
     grader_role TEXT NOT NULL,
     grader_id INTEGER NOT NULL,
     total_score REAL NOT NULL,
+    comment TEXT,
     status TEXT NOT NULL DEFAULT 'DRAFT',
+    submitted_at DATETIME,
+    approved_by INTEGER,
+    approved_at DATETIME,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE (project_id, student_id, grader_role, grader_id),
+    CHECK (total_score BETWEEN 0 AND 10),
     FOREIGN KEY (project_id) REFERENCES thesis_projects (id),
     FOREIGN KEY (rubric_id) REFERENCES grade_rubrics (id)
 );
