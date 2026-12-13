@@ -38,7 +38,7 @@ Mỗi test case ghi rõ căn cứ (quy tắc hoặc tiêu chí chấp nhận) m�
 | Mức | Công cụ / cách làm | Ai | Khi nào | Nằm ở đâu |
 |---|---|---|---|---|
 | **Unit test** (logic máy chủ) | `unittest`, database SQLite trong bộ nhớ, dữ liệu riêng từng test | Người code từng sprint | Trước mỗi lần mở PR | `backend/tests/` (23 test) |
-| **Integration test** (MySQL thật) | `unittest` gọi API qua HTTP + SQL trực tiếp trên stack Docker: trigger, ràng buộc, khóa dòng khi thao tác đồng thời, API của mọi vai trò | Thiện | Trước khi gộp vào `main` | `backend/integration_tests/` (9 test) |
+| **Integration test** (MySQL thật) | `unittest` gọi API qua HTTP + SQL trực tiếp trên stack Docker: trigger, ràng buộc, khóa dòng khi thao tác đồng thời, API của mọi vai trò | Thiện | Trước khi gộp vào `main` | `backend/integration_tests/` (17 test) |
 | **Kiểm thử chức năng trên giao diện** | Bấm thật trên trình duyệt theo test case, chụp ảnh | Hùng (S2–S4), Anousone (S5) | Sau khi tính năng gộp vào nhánh | `docs/test/sprint-x/` |
 | **Kiểm thử API** | Swagger / `curl`, ghi mã HTTP và phản hồi | Anousone (S3) | Song song với giao diện | `docs/test/sprint-3/` |
 | **Kịch bản đầu cuối (E2E)** | Nối nhiều chức năng, nhiều vai trò trong một kịch bản | Hùng | Sau khi gộp hết vào `main` | `docs/test/kich-ban-e2e.md` |
@@ -135,7 +135,7 @@ Quy trình: người test ghi lỗi (bước tái hiện, mong đợi, thực t�
 | Việc | Người | Bắt đầu | Xong | Trạng thái |
 |---|---|---|---|---|
 | Unit test S2 / S3 / S4 / S5 | Hữu Đạt / Thiện / Hữu Đạt, Dương / Thiện | …… | …… | Đạt |
-| Integration test MySQL | Thiện | 13/12 | 13/12 | Đạt (9/9) |
+| Integration test MySQL | Thiện | 13/12 | 13/12 | Đạt (17/17) |
 | Giao diện S2, S3, S4 | Hùng | …… | …… | …… |
 | API S3 | Anousone | …… | …… | …… |
 | Giao diện + API S5 | Anousone | …… | …… | …… |
@@ -146,7 +146,7 @@ Quy trình: người test ghi lỗi (bước tái hiện, mong đợi, thực t�
 
 | Rủi ro | Xử lý |
 |---|---|
-| Unit test chạy SQLite không có trigger, khóa dòng của MySQL nên có thể bỏ sót lỗi | Bộ integration test trên MySQL thật. Ví dụ: bộ này đã phát hiện lỗi hai hội đồng trùng phòng cùng được lưu khi bấm đồng thời (đã sửa ngày 13/12) |
+| Unit test chạy SQLite không có trigger, khóa dòng của MySQL nên có thể bỏ sót lỗi | Bộ integration test trên MySQL thật. Ngày 13/12 bộ này đã phát hiện **4 lỗi khi thao tác đồng thời** (đều đã sửa): hai hội đồng trùng phòng cùng được lưu; nhiều lần sai mật khẩu gửi cùng lúc không khóa được tài khoản; hai lượt nhập danh sách cùng email gây lỗi 500; hai bạn cùng nhóm đặt được hai lịch họp |
 | Các mốc thời gian nối tiếp nhau, mỗi lúc chỉ một giai đoạn mở | Giáo vụ dời mốc qua giao diện, ghi rõ trong bước test |
 | Dữ liệu mẫu thay đổi giữa các sprint (thêm giảng viên, sinh viên) | Ghi ngày chạy; test lại phần bị ảnh hưởng, ảnh mới thêm `-rt` |
 | Sát hạn nộp | Ưu tiên quy tắc mức Cao và kịch bản chính trước |
@@ -158,7 +158,7 @@ Quy trình: người test ghi lỗi (bước tái hiện, mong đợi, thực t�
 | Mức | Tổng | Đạt | Không đạt | Chưa chạy |
 |---|---:|---:|---:|---:|
 | Unit test | 23 | 23 | 0 | 0 |
-| Integration test (MySQL) | 9 | 9 | 0 | 0 |
+| Integration test (MySQL) | 17 | 17 | 0 | 0 |
 | Giao diện S2 / S3 / S4 / S5 | …… | …… | …… | …… |
 | API S3 | …… | …… | …… | …… |
 | Kịch bản E2E | …… | …… | …… | …… |
