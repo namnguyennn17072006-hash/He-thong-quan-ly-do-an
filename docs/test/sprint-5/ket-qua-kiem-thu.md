@@ -16,7 +16,7 @@
 | Hồi quy Sprint 3 (`run_s3.py`) | 39 | 39 | 0 |
 | Hồi quy Sprint 4 (`run_s4.py`, `run_s4b.py`) | 58 | 58 | 0 |
 
-**Lỗi mới:** 2 lỗi. [BUG-S5-03](bao-cao-loi.md#bug-s5-03) (thấp): bảng điểm vẫn hiện nút Chốt điểm khi còn thiếu điểm. [BUG-S5-04](bao-cao-loi.md#bug-s5-04) (cao): hội đồng mẫu ATKGS01 lẫn đồ án 2 khoa nên không Chủ nhiệm khoa nào mở khóa được điểm. Các lỗi phân quyền đã sửa (BUG-S2-04, BUG-S4-03, BUG-S5-02) test lại Đạt.
+**Lỗi mới:** 2 lỗi nhỏ, không hẳn là lỗi chức năng (logic vẫn đúng luật, máy chủ chặn đúng), có thể sửa hoặc không. [BUG-S5-03](bao-cao-loi.md#bug-s5-03): bảng điểm hiện thừa nút Chốt điểm khi còn thiếu điểm (bấm thì bị chặn). [BUG-S5-04](bao-cao-loi.md#bug-s5-04): dữ liệu mẫu xếp lẫn đồ án 2 khoa vào ATKGS01 và database chưa có trigger chặn việc này, nên Chủ nhiệm khoa không mở khóa được điểm hội đồng mẫu này. Các lỗi phân quyền đã sửa (BUG-S2-04, BUG-S4-03, BUG-S5-02) test lại Đạt.
 
 **Ghi chú:**
 

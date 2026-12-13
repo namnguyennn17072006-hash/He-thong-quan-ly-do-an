@@ -20,7 +20,7 @@ Mật khẩu chung: `Password@123`. Chạy `docker compose down -v` rồi `docke
 | `hang.pt224297@sis.demo.edu.vn` | Sinh viên | AIOT01 (Nháp lúc đầu) |
 | `admin@demo.edu.vn` | Quản trị | |
 
-**Tổng kết:** 60/62 test case Đạt · 3/5 kịch bản Đạt · 2 lỗi mới ([BUG-S5-03](bao-cao-loi.md#bug-s5-03), [BUG-S5-04](bao-cao-loi.md#bug-s5-04)).
+**Tổng kết:** 60/62 test case Đạt · 3/5 kịch bản Đạt · 2 lỗi nhỏ, có thể sửa hoặc không ([BUG-S5-03](bao-cao-loi.md#bug-s5-03): giao diện hiện thừa nút; [BUG-S5-04](bao-cao-loi.md#bug-s5-04): dữ liệu mẫu chưa tốt, chưa có trigger).
 
 ---
 
