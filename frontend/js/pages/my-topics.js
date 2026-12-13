@@ -85,6 +85,7 @@
                 ${actions ? `<div class="topic-card-actions">${actions}</div>` : ""}
             </div>
             <div class="props">
+                ${t.theme_name ? `<span class="tag">${esc(t.theme_name)}</span>` : '<span class="badge badge-warning">Chưa chọn chủ đề</span>'}
                 <span class="prop"><span class="prop-label">Tối đa</span> <span class="num">${t.max_students}</span> sinh viên</span>
                 ${t.status === "APPROVED" ? `<span class="prop">${ui.slots(t)}</span>` : ""}
                 ${t.pending_count ? `<a class="prop link" href="${GPM.pageHref("reviewRegistrations")}"><span class="num">${t.pending_count}</span> nguyện vọng chờ bạn duyệt</a>` : ""}
@@ -116,7 +117,11 @@
             hint: "Sau khi lưu, đề tài quay về <strong>Chờ duyệt</strong> và Chủ nhiệm bộ môn nhận được thông báo." },
     };
 
-    function openForm(topic) {
+    let themes = null;
+    async function openForm(topic) {
+        if (!themes) {
+            try { themes = await GPM.data.topics.themes(); } catch (err) { GPM.toast(err.message, "danger", 6000); return; }
+        }
         const editing = !!topic;
         const mode = MODES[!editing ? "create" : topic.status === "REVISION_REQUESTED" ? "revision" : "pending"];
         const v = (k, d = "") => esc(editing ? topic[k] ?? d : d);
@@ -136,6 +141,14 @@
                     <textarea class="textarea" id="f-desc" name="description" rows="6" maxlength="5000" data-count="f-desc-count"
                         placeholder="Mục tiêu, nội dung công việc chính, kết quả mong đợi">${v("description")}</textarea>
                     <div class="field-foot"><p class="hint">Ít nhất 20 ký tự. Sinh viên đọc mô tả này để chọn đề tài.</p><span class="counter" id="f-desc-count"></span></div>
+                </div>
+                <div class="field">
+                    <label class="label" for="f-theme">Chủ đề <span class="required" aria-hidden="true">*</span></label>
+                    <select class="select" id="f-theme" name="theme_id">
+                        <option value="">Chọn chủ đề…</option>
+                        ${themes.map((th) => `<option value="${th.id}"${editing && topic.theme_id === th.id ? " selected" : ""}>${esc(th.name)}</option>`).join("")}
+                    </select>
+                    <p class="hint">Giáo vụ dựa vào chủ đề để xếp đồ án vào hội đồng bảo vệ cùng hướng.</p>
                 </div>
                 <div class="form-grid">
                     <div class="field">
@@ -171,11 +184,12 @@
             const description = f.description.value.trim();
             if (title.length < 5) bad(f.title, "Tên đề tài cần ít nhất 5 ký tự");
             if (description.length < 20) bad(f.description, "Mô tả cần ít nhất 20 ký tự: nêu mục tiêu và nội dung chính");
+            if (!f.theme_id.value) bad(f.theme_id, "Chọn chủ đề của đề tài");
             if (first) { first.focus(); return; }
             GPM.busy(submitBtn, true);
             try {
                 await GPM.data.topics.save(editing ? topic.id : null, {
-                    title, description,
+                    title, description, theme_id: Number(f.theme_id.value),
                     required_skills: f.required_skills.value.trim() || null,
                     max_students: Number(f.max_students.value),
                 });

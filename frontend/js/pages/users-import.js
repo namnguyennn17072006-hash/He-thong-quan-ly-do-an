@@ -26,6 +26,7 @@
         STUDENT: ["sinh vien", "sv", "student"],
         LECTURER: ["giang vien", "gv", "lecturer"],
         HEAD_OF_DEPT: ["chu nhiem bo mon", "cnbm", "truong bo mon", "head_of_dept", "head_of_department"],
+        HEAD_OF_FACULTY: ["chu nhiem khoa", "truong khoa", "cnk", "head_of_faculty"],
         ACADEMIC_STAFF: ["giao vu", "giao vu khoa", "academic_staff"],
         ADMIN: ["quan tri", "quan tri he thong", "admin", "system_admin"],
     };

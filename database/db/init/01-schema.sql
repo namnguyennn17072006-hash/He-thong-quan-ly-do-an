@@ -16,7 +16,7 @@ SET NAMES utf8mb4;
 -- ---------------------------------------------------------------------
 CREATE TABLE roles (
   id          SMALLINT UNSIGNED NOT NULL AUTO_INCREMENT,
-  code        VARCHAR(30)  NOT NULL COMMENT 'STUDENT, LECTURER, HEAD_OF_DEPT, ACADEMIC_STAFF, ADMIN',
+  code        VARCHAR(30)  NOT NULL COMMENT 'STUDENT, LECTURER, HEAD_OF_DEPT, ACADEMIC_STAFF, ADMIN, HEAD_OF_FACULTY',
   name        VARCHAR(100) NOT NULL,
   description VARCHAR(500) NULL,
   PRIMARY KEY (id),
@@ -177,11 +177,35 @@ CREATE TABLE period_milestones (
 -- ---------------------------------------------------------------------
 -- 4. ĐỀ TÀI & ĐĂNG KÝ  -- EP2 (US2.1, US2.2, US2.3)
 -- ---------------------------------------------------------------------
+CREATE TABLE faculties (
+  id         BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  code       VARCHAR(20)  NOT NULL,
+  name       VARCHAR(150) NOT NULL,
+  head_id    BIGINT UNSIGNED NULL COMMENT 'Chủ nhiệm khoa: một giảng viên kiêm (có vai trò HEAD_OF_FACULTY)',
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_faculties_code (code),
+  CONSTRAINT fk_faculties_head FOREIGN KEY (head_id) REFERENCES users (id)
+) ENGINE=InnoDB COMMENT='Khoa (KHMT, KTMT). Khoa gắn với CHỦ ĐỀ đề tài, không gắn với giảng viên / bộ môn (Sprint 5)';
+
+CREATE TABLE topic_themes (
+  id         BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  code       VARCHAR(30)  NOT NULL,
+  name       VARCHAR(150) NOT NULL,
+  faculty_id BIGINT UNSIGNED NULL COMMENT 'Khoa phụ trách chủ đề: hội đồng gom theo chủ đề nên thuộc một khoa',
+  is_active  TINYINT(1) NOT NULL DEFAULT 1,
+  sort_order SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_topic_themes_code (code),
+  KEY idx_topic_themes_faculty (faculty_id),
+  CONSTRAINT fk_topic_themes_faculty FOREIGN KEY (faculty_id) REFERENCES faculties (id)
+) ENGINE=InnoDB COMMENT='Chủ đề / hướng đề tài (AIoT, An toàn không gian số...): gom đồ án vào hội đồng bảo vệ (Sprint 5)';
+
 CREATE TABLE topics (
   id              BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   period_id       BIGINT UNSIGNED NOT NULL,
   department_id   BIGINT UNSIGNED NOT NULL,
   lecturer_id     BIGINT UNSIGNED NOT NULL COMMENT 'GV đề xuất = GV hướng dẫn',
+  theme_id        BIGINT UNSIGNED NULL COMMENT 'Chủ đề do GV chọn khi đề xuất',
   title           VARCHAR(255) NOT NULL,
   description     TEXT NOT NULL,
   required_skills VARCHAR(500) NULL,
@@ -195,7 +219,9 @@ CREATE TABLE topics (
   KEY idx_topics_period_status (period_id, status),
   KEY idx_topics_lecturer (lecturer_id),
   KEY idx_topics_department (department_id),
+  KEY idx_topics_theme (theme_id),
   CONSTRAINT chk_topics_max CHECK (max_students >= 1),
+  CONSTRAINT fk_topics_theme      FOREIGN KEY (theme_id)      REFERENCES topic_themes (id),
   CONSTRAINT fk_topics_period     FOREIGN KEY (period_id)     REFERENCES thesis_periods (id),
   CONSTRAINT fk_topics_department FOREIGN KEY (department_id) REFERENCES departments (id),
   CONSTRAINT fk_topics_lecturer   FOREIGN KEY (lecturer_id)   REFERENCES lecturer_profiles (user_id)
@@ -689,6 +715,7 @@ CREATE TRIGGER trg_defense_sessions_bi BEFORE INSERT ON defense_sessions
 FOR EACH ROW
 BEGIN
   DECLARE v_advisor BIGINT UNSIGNED;
+  DECLARE v_faculty BIGINT UNSIGNED;
   SELECT advisor_id INTO v_advisor FROM thesis_projects WHERE id = NEW.project_id;
   IF v_advisor = NEW.reviewer_id THEN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'GV phản biện không được trùng GV hướng dẫn';
@@ -709,12 +736,26 @@ BEGIN
   ) THEN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'GV phản biện đang ở hội đồng khác cùng khung giờ';
   END IF;
+  -- R4b (Sprint 5): một hội đồng chỉ gồm đồ án của một khoa; khoa của đồ án = khoa của chủ đề đề tài
+  SELECT th.faculty_id INTO v_faculty FROM thesis_projects p JOIN topics t ON t.id = p.topic_id
+  LEFT JOIN topic_themes th ON th.id = t.theme_id WHERE p.id = NEW.project_id;
+  IF v_faculty IS NULL THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Đề tài chưa có chủ đề thuộc khoa nào nên chưa xếp vào hội đồng được';
+  END IF;
+  IF EXISTS (
+    SELECT 1 FROM defense_sessions s JOIN thesis_projects p ON p.id = s.project_id JOIN topics t ON t.id = p.topic_id
+    LEFT JOIN topic_themes th ON th.id = t.theme_id
+    WHERE s.council_id = NEW.council_id AND s.project_id <> NEW.project_id AND (th.faculty_id IS NULL OR th.faculty_id <> v_faculty)
+  ) THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Một hội đồng chỉ gồm đồ án của một khoa';
+  END IF;
 END$$
 
 CREATE TRIGGER trg_defense_sessions_bu BEFORE UPDATE ON defense_sessions
 FOR EACH ROW
 BEGIN
   DECLARE v_advisor BIGINT UNSIGNED;
+  DECLARE v_faculty BIGINT UNSIGNED;
   IF NEW.project_id <> OLD.project_id OR NEW.reviewer_id <> OLD.reviewer_id
      OR NEW.council_id <> OLD.council_id OR NEW.start_at <> OLD.start_at OR NEW.end_at <> OLD.end_at THEN
     SELECT advisor_id INTO v_advisor FROM thesis_projects WHERE id = NEW.project_id;
@@ -736,6 +777,21 @@ BEGIN
         AND c.start_at < NEW.end_at AND c.end_at > NEW.start_at
     ) THEN
       SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'GV phản biện đang ở hội đồng khác cùng khung giờ';
+    END IF;
+  END IF;
+  IF NEW.project_id <> OLD.project_id OR NEW.council_id <> OLD.council_id THEN
+    -- R4b (Sprint 5): một hội đồng chỉ gồm đồ án của một khoa; khoa của đồ án = khoa của chủ đề đề tài
+    SELECT th.faculty_id INTO v_faculty FROM thesis_projects p JOIN topics t ON t.id = p.topic_id
+    LEFT JOIN topic_themes th ON th.id = t.theme_id WHERE p.id = NEW.project_id;
+    IF v_faculty IS NULL THEN
+      SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Đề tài chưa có chủ đề thuộc khoa nào nên chưa xếp vào hội đồng được';
+    END IF;
+    IF EXISTS (
+      SELECT 1 FROM defense_sessions s JOIN thesis_projects p ON p.id = s.project_id JOIN topics t ON t.id = p.topic_id
+      LEFT JOIN topic_themes th ON th.id = t.theme_id
+      WHERE s.council_id = NEW.council_id AND s.id <> NEW.id AND (th.faculty_id IS NULL OR th.faculty_id <> v_faculty)
+    ) THEN
+      SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Một hội đồng chỉ gồm đồ án của một khoa';
     END IF;
   END IF;
 END$$

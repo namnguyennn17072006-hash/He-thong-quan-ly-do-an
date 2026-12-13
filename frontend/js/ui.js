@@ -133,6 +133,16 @@
     }
     GPM.toDate = toDate;
 
+    /** Số ngày lịch từ hôm nay tới ngày của value (0 = hôm nay, âm = đã qua). Mọi trang dùng chung để "còn N ngày" khớp nhau. */
+    GPM.daysUntil = function (value) {
+        const d = toDate(value);
+        if (!d) return null;
+        const day = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        return Math.round((day - today) / 86400000);
+    };
+
     const pad = (n) => String(n).padStart(2, "0");
 
     /** 07/09/2026 */

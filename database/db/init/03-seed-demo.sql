@@ -15,9 +15,10 @@
 -- =====================================================================
 SET NAMES utf8mb4;
 
+-- Đơn vị là BỘ MÔN (Chủ nhiệm bộ môn quản lý). Tên demo, giữ mã CS / CE để không ảnh hưởng chỗ khác.
 INSERT INTO departments (id, code, name) VALUES
-  (1, 'CS', 'Khoa Khoa học Máy tính'),
-  (2, 'CE', 'Khoa Kỹ thuật Máy tính');
+  (1, 'CS', 'Bộ môn An ninh mạng'),
+  (2, 'CE', 'Bộ môn Hệ thống nhúng');
 
 -- ---------- Tài khoản ----------
 -- Giữ nguyên id 1..17 (dữ liệu tiến độ / hội đồng / điểm bên dưới tham chiếu theo id), thêm sinh viên 18..29.
@@ -52,13 +53,13 @@ INSERT INTO users (id, email, password_hash, full_name, phone, status, failed_lo
   (28, 'long.th235033@sis.demo.edu.vn',    '$2b$10$AdCNYR2CTjpsypjen.AFWOAf.tgsBLzmeVtg.l2KpsTamVmOtqtam', 'Tạ Hoàng Long',         NULL,         'ACTIVE', 0, NULL, 0),
   (29, 'uyen.mp235218@sis.demo.edu.vn',    '$2b$10$AdCNYR2CTjpsypjen.AFWOAf.tgsBLzmeVtg.l2KpsTamVmOtqtam', 'Mai Phương Uyên',       NULL,         'ACTIVE', 0, NULL, 0);
 
--- 1 STUDENT, 2 LECTURER, 3 HEAD_OF_DEPT, 4 ACADEMIC_STAFF, 5 ADMIN
+-- 1 STUDENT, 2 LECTURER, 3 HEAD_OF_DEPT, 4 ACADEMIC_STAFF, 5 ADMIN, 6 HEAD_OF_FACULTY (giảng viên kiêm, gán ở cuối mục Sprint 5)
 INSERT INTO user_roles (user_id, role_id) VALUES
   (1, 5),
-  (2, 2), (2, 3),            -- Trần Vĩnh Đức: GV kiêm Chủ nhiệm bộ môn Khoa CS
+  (2, 2), (2, 3),            -- Trần Vĩnh Đức: GV kiêm Chủ nhiệm Bộ môn An ninh mạng
   (3, 2), (4, 2), (5, 2), (6, 2),
   (7, 4),
-  (12, 2), (12, 3),          -- Trần Nguyên Ngọc: GV kiêm Chủ nhiệm bộ môn Khoa CE
+  (12, 2), (12, 3),          -- Trần Nguyên Ngọc: GV kiêm Chủ nhiệm Bộ môn Hệ thống nhúng
   (13, 2),
   (8, 1), (9, 1), (10, 1), (11, 1), (14, 1), (15, 1), (16, 1), (17, 1),
   (18, 1), (19, 1), (20, 1), (21, 1), (22, 1), (23, 1), (24, 1), (25, 1), (26, 1), (27, 1), (28, 1), (29, 1);
@@ -75,7 +76,7 @@ INSERT INTO lecturer_profiles (user_id, lecturer_code, academic_title, expertise
 
 -- Lớp theo chương trình thật của trường: IT1 (KHMT), IT2 (KTMT), IT-E6, IT-E7, IT-E10, IT-EP (Việt–Pháp)…
 -- Nhiều chương trình không gắn rõ với một khoa, nên department_id của sinh viên chỉ để tham khảo:
--- phân công không dựa vào nó (CNBM xếp sinh viên toàn trường vào đề tài còn chỗ của khoa mình).
+-- phân công không dựa vào nó (CNBM xếp sinh viên toàn trường vào đề tài còn chỗ của bộ môn mình).
 INSERT INTO student_profiles (user_id, student_code, class_name, cohort, department_id) VALUES
   (8,  '20224012', 'IT1-01 K67',    'K67', 1),
   (9,  '20224157', 'IT1-01 K67',    'K67', 1),
@@ -118,6 +119,26 @@ INSERT INTO period_milestones (period_id, type, name, start_at, end_at) VALUES
   (2, 'TOPIC_REGISTRATION', 'Sinh viên đăng ký đề tài', '2026-12-06 00:00:00', '2026-12-20 23:59:59'),
   (2, 'REPORT_SUBMISSION',  'Nộp báo cáo cuối kỳ',      '2026-12-28 00:00:00', '2027-01-03 23:59:59'),
   (2, 'DEFENSE',            'Bảo vệ trước hội đồng',    '2027-01-05 00:00:00', '2027-01-09 23:59:59');
+
+-- ---------- Chủ đề đề tài (Sprint 5: gom đồ án theo chủ đề vào hội đồng) ----------
+-- Chủ đề của từng đề tài gán ngay trước mục Hội đồng bảo vệ (UPDATE topics SET theme_id ...).
+-- ---------- Khoa ----------
+-- Khoa gắn với CHỦ ĐỀ đề tài, không gắn với giảng viên / bộ môn (vd giảng viên Bộ môn An ninh mạng vẫn hướng dẫn
+-- đề tài Blockchain của KHMT). Hội đồng gom theo chủ đề nên thuộc một khoa. Chủ nhiệm khoa (head_id) là giảng viên kiêm,
+-- gán ở cuối mục Sprint 5 (sau khi có tài khoản giảng viên 41, 46).
+INSERT INTO faculties (id, code, name, head_id) VALUES
+  (1, 'KHMT', 'Khoa Khoa học Máy tính', NULL),
+  (2, 'KTMT', 'Khoa Kỹ thuật Máy tính', NULL);
+
+INSERT INTO topic_themes (id, code, name, faculty_id, sort_order) VALUES
+  (1, 'AIOT',       'Trí tuệ nhân tạo và Internet vạn vật (AIoT)', 2, 1),
+  (2, 'ATKGS',      'An toàn không gian số',                      2, 2),
+  (3, 'BLOCKCHAIN', 'Blockchain và ứng dụng',                     1, 3),
+  (4, 'AI',         'Trí tuệ nhân tạo và học máy',                1, 4),
+  (5, 'CV',         'Thị giác máy tính và xử lý ảnh, video',      1, 5),
+  (6, 'GAME',       'Đồ họa, trò chơi và thực tế ảo',             1, 6),
+  (7, 'RS',         'Viễn thám và dữ liệu không gian',            2, 7),
+  (8, 'SE',         'Công nghệ phần mềm và hệ thống thông tin',   1, 8);
 
 -- ---------- Đề tài ----------
 -- Kỳ hiện tại: 26 đề tài của 7 giảng viên — 20 đã duyệt, 3 chờ duyệt, 2 cần chỉnh sửa, 1 bị từ chối.
@@ -218,7 +239,7 @@ INSERT INTO topics (id, period_id, department_id, lecturer_id, title, descriptio
        'Thiết bị cắm cổng USB, cảnh báo khi phát hiện chuyển động nhanh hoặc bị rút ra; ứng dụng trên máy tính phát âm thanh cảnh báo và gửi thông báo tới điện thoại của chủ máy.',
        'Vi điều khiển, C, USB HID', 1, 'REVISION_REQUESTED', '2026-11-29 08:00:00', '2026-12-02 11:00:00');
 
--- ---------- Lịch sử duyệt đề tài (CNBM Khoa CS: id 2, Khoa CE: id 12) ----------
+-- ---------- Lịch sử duyệt đề tài (CNBM Bộ môn An ninh mạng: id 2, Bộ môn Hệ thống nhúng: id 12) ----------
 INSERT INTO topic_reviews (topic_id, reviewer_id, decision, note, created_at) VALUES
   (2,  2,  'APPROVED', NULL, '2026-11-26 10:00:00'),
   (9,  2,  'APPROVED', 'Đề tài có tính ứng dụng thực tế, cần làm rõ cách đo độ chuẩn', '2026-11-26 10:05:00'),
@@ -232,7 +253,7 @@ INSERT INTO topic_reviews (topic_id, reviewer_id, decision, note, created_at) VA
   (16, 2,  'APPROVED', NULL, '2026-11-29 10:05:00'),
   (17, 2,  'APPROVED', NULL, '2026-11-29 10:10:00'),
   (5,  2,  'REVISION_REQUESTED', 'Bổ sung nguồn dữ liệu ảnh lam máu và tiêu chí đánh giá mô hình', '2026-12-03 09:00:00'),
-  (6,  2,  'REJECTED', 'Trùng hướng với đề tài nhận dạng sinh trắc học đang triển khai ở Khoa Kỹ thuật Máy tính, đề nghị phối hợp thay vì mở đề tài mới', '2026-12-03 09:10:00'),
+  (6,  2,  'REJECTED', 'Trùng hướng với đề tài nhận dạng sinh trắc học đang triển khai ở Bộ môn Hệ thống nhúng, đề nghị phối hợp thay vì mở đề tài mới', '2026-12-03 09:10:00'),
   (7,  12, 'APPROVED', 'Đề tài có tính ứng dụng thực tế cao', '2026-11-26 16:00:00'),
   (25, 12, 'APPROVED', NULL, '2026-11-26 16:05:00'),
   (26, 12, 'APPROVED', NULL, '2026-11-26 16:10:00'),
@@ -307,18 +328,20 @@ INSERT INTO tasks (project_id, milestone_id, title, description, priority, deadl
   (1, 3, 'Tích hợp luồng chấm điểm hội đồng',      'Cả nhóm cùng kiểm thử end-to-end',   'HIGH',   '2026-12-18 23:59:00', 'IN_PROGRESS', NULL, 3,  NULL), -- Task giao cả nhóm
   (2, 4, 'Tiền xử lý gói tin PCAP',                'Lọc nhiễu và trích xuất đặc trưng', 'HIGH',   '2026-11-15 23:59:00', 'IN_PROGRESS', 15,   13, NULL); -- Task quá hạn (deadline < NOW())
 
-INSERT INTO progress_reports (id, project_id, milestone_id, report_type, version_no, submitted_by, title, content, status, feedback, reviewed_by, reviewed_at) VALUES
-  (1, 1, 1,    'PROGRESS', 1, 8,  'Báo cáo tiến độ tuần 6', 'Đã hoàn thành đặc tả yêu cầu và ERD.', 'APPROVED',           'ERD ổn, bổ sung thêm ràng buộc cho bảng đăng ký.', 3, '2026-11-09 10:00:00'),
-  (2, 1, 2,    'PROGRESS', 1, 9,  'Báo cáo tiến độ tuần 8 (v1)', 'Hoàn thành API đăng nhập.', 'REVISION_REQUESTED', 'Cần bổ sung cơ chế khóa tài khoản 15 phút khi sai 3 lần.', 3, '2026-11-20 14:00:00'),
-  (3, 1, 2,    'PROGRESS', 2, 9,  'Báo cáo tiến độ tuần 8 (v2)', 'Đã bổ sung khóa tài khoản và unit test.', 'APPROVED',        'Đạt yêu cầu.', 3, '2026-11-22 09:30:00'),
-  (4, 1, NULL, 'FINAL',    1, 8,  'Báo cáo tổng kết đồ án tốt nghiệp', 'Toàn văn báo cáo và source code.', 'APPROVED',      'Đủ điều kiện ra bảo vệ trước hội đồng.', 3, '2026-12-24 16:00:00'),
-  (5, 2, 4,    'PROGRESS', 1, 15, 'Báo cáo tuần 7: Tiền xử lý dữ liệu', 'Đã tải và làm sạch 60% dữ liệu.', 'SUBMITTED',     NULL, NULL, NULL);
+-- submitted_at ghi rõ: nếu bỏ trống MySQL lấy giờ tạo DB, báo cáo nào cũng thành "nộp muộn"
+INSERT INTO progress_reports (id, project_id, milestone_id, report_type, version_no, submitted_by, title, content, status, feedback, reviewed_by, reviewed_at, submitted_at) VALUES
+  (1, 1, 1,    'PROGRESS', 1, 8,  'Báo cáo tiến độ tuần 6', 'Đã hoàn thành đặc tả yêu cầu và ERD.', 'APPROVED',           'ERD ổn, bổ sung thêm ràng buộc cho bảng đăng ký.', 3, '2026-11-09 10:00:00', '2026-11-08 21:00:00'),
+  (2, 1, 2,    'PROGRESS', 1, 9,  'Báo cáo tiến độ tuần 8 (v1)', 'Hoàn thành API đăng nhập.', 'REVISION_REQUESTED', 'Cần bổ sung cơ chế khóa tài khoản 15 phút khi sai 3 lần.', 3, '2026-11-20 14:00:00', '2026-11-19 22:10:00'),
+  (3, 1, 2,    'PROGRESS', 2, 9,  'Báo cáo tiến độ tuần 8 (v2)', 'Đã bổ sung khóa tài khoản và unit test.', 'APPROVED',        'Đạt yêu cầu.', 3, '2026-11-22 09:30:00', '2026-11-21 20:15:00'),
+  (4, 1, NULL, 'FINAL',    1, 8,  'Báo cáo tổng kết đồ án tốt nghiệp', 'Toàn văn báo cáo và source code.', 'APPROVED',      'Đủ điều kiện ra bảo vệ trước hội đồng.', 3, '2026-12-24 16:00:00', '2026-12-23 10:00:00'),
+  (5, 2, 4,    'PROGRESS', 1, 15, 'Báo cáo tuần 7: Tiền xử lý dữ liệu', 'Đã tải và làm sạch 60% dữ liệu.', 'SUBMITTED',     NULL, NULL, NULL, '2026-11-15 20:00:00');
 
 INSERT INTO report_attachments (report_id, kind, file_name, storage_path, mime_type, file_size_bytes, url) VALUES
-  (1, 'FILE', 'bao_cao_tuan6.pdf',       'uploads/2026/11/bao_cao_tuan6.pdf',       'application/pdf', 2411724, NULL),
+  -- File mẫu có thật trong backend/uploads/demo/. storage_path tính từ thư mục uploads (UPLOAD_DIR) nên ghi demo/...
+  (1, 'FILE', 'bao_cao_tuan6.pdf',       'demo/bao_cao_tuan6.pdf',         'application/pdf', 803, NULL),
   (1, 'LINK', NULL, NULL, NULL, NULL, 'https://github.com/example-team/thesis-system'),
-  (3, 'FILE', 'bao_cao_tuan8_v2.docx',   'uploads/2026/11/bao_cao_tuan8_v2.docx',   'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 1845200, NULL),
-  (4, 'FILE', 'bao_cao_tot_nghiep.pdf',  'uploads/2026/12/bao_cao_tot_nghiep.pdf',  'application/pdf', 8540120, NULL),
+  (3, 'FILE', 'bao_cao_tuan8_v2.docx',   'demo/bao_cao_tuan8_v2.docx',     'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 1170, NULL),
+  (4, 'FILE', 'bao_cao_tot_nghiep.pdf',  'demo/bao_cao_tot_nghiep.pdf',    'application/pdf', 786, NULL),
   (5, 'LINK', NULL, NULL, NULL, NULL, 'https://github.com/example-ce/iot-ids-pipeline');
 
 -- ---------- Phòng & lịch họp ----------
@@ -334,27 +357,14 @@ INSERT INTO meeting_slots (lecturer_id, start_at, end_at, mode, meeting_link, ro
   (13, '2026-11-18 09:00:00', '2026-11-18 09:30:00', 'OFFLINE', NULL, 3, 'Review pipeline trích xuất đặc trưng', 'BOOKED',  2, 15, '2026-11-16 20:05:00'),
   (13, '2026-11-18 09:30:00', '2026-11-18 10:00:00', 'ONLINE',  'https://meet.google.com/xyz-uvwx-123', NULL, NULL,                    'CANCELLED', NULL, NULL, NULL);
 
--- ---------- Hội đồng bảo vệ (1 hội đồng APPROVED, 1 hội đồng DRAFT) ----------
-INSERT INTO defense_councils (id, period_id, code, name, room_id, start_at, end_at, status, created_by, approved_by, approved_at) VALUES
-  (1, 2, 'HD01', 'Hội đồng bảo vệ Khoa học Máy tính 01', 1, '2027-01-06 08:00:00', '2027-01-06 11:30:00', 'APPROVED', 7, 2, '2026-12-25 10:00:00'),
-  (2, 2, 'HD02', 'Hội đồng bảo vệ Kỹ thuật Máy tính 01', 2, '2027-01-07 08:00:00', '2027-01-07 11:30:00', 'DRAFT',    7, NULL, NULL);
-
-INSERT INTO council_members (council_id, lecturer_id, role) VALUES
-  (1, 2,  'CHAIR'),
-  (1, 4,  'SECRETARY'),
-  (1, 6,  'MEMBER'),
-  (2, 12, 'CHAIR'),
-  (2, 13, 'SECRETARY'),
-  (2, 5,  'MEMBER');
-
-INSERT INTO defense_sessions (council_id, project_id, reviewer_id, order_no, start_at, end_at) VALUES
-  (1, 1, 5, 1, '2027-01-06 08:00:00', '2027-01-06 08:45:00');
-
--- ---------- Barem & điểm (tỷ lệ trọng số 1 : 1 : 2) ----------
+-- ---------- Barem chấm điểm ----------
+-- Điểm đồ án = trung bình cộng 3 đầu điểm (hướng dẫn, phản biện, bảo vệ) -> trọng số 1 : 1 : 1.
+-- Sprint 5 chấm một điểm tổng 0–10 mỗi người; tiêu chí chi tiết (rubric_criteria) giữ cho bản sau.
+-- Hội đồng, lượt bảo vệ và phiếu điểm: xem phần SPRINT 5 ở cuối file.
 INSERT INTO grade_rubrics (id, period_id, grader_role, name, weight) VALUES
   (1, 2, 'ADVISOR',  'Barem GV hướng dẫn (HK 2026.1)', 1.00),
   (2, 2, 'REVIEWER', 'Barem GV phản biện (HK 2026.1)', 1.00),
-  (3, 2, 'COUNCIL',  'Barem Hội đồng (HK 2026.1)',     2.00);
+  (3, 2, 'COUNCIL',  'Barem Hội đồng (HK 2026.1)',     1.00);
 
 INSERT INTO rubric_criteria (id, rubric_id, name, max_score, sort_order) VALUES
   (1,  1, 'Thái độ và tiến độ làm việc',           2.00, 1),
@@ -368,29 +378,12 @@ INSERT INTO rubric_criteria (id, rubric_id, name, max_score, sort_order) VALUES
   (9,  3, 'Trả lời câu hỏi',                       4.00, 2),
   (10, 3, 'Kết quả và ý nghĩa thực tiễn',          3.00, 3);
 
--- SV 8 có đủ 3 đầu điểm (HĐ có 2 người chấm để test tính trung bình); SV 9 có điểm nháp (DRAFT)
-INSERT INTO grades (id, project_id, student_id, rubric_id, grader_role, grader_id, total_score, comment, status, submitted_at, approved_by, approved_at) VALUES
-  (1, 1, 8, 1, 'ADVISOR',  3, 8.50, 'Làm việc chủ động, tiến độ đều.',                 'APPROVED',  '2026-12-26 09:00:00', 2, '2026-12-27 08:00:00'),
-  (2, 1, 8, 2, 'REVIEWER', 5, 7.00, 'Giải pháp hợp lý, cần bổ sung đánh giá thực nghiệm.', 'APPROVED', '2026-12-28 14:00:00', 2, '2026-12-29 08:00:00'),
-  (3, 1, 8, 3, 'COUNCIL',  2, 8.20, 'Trình bày mạch lạc, trả lời tốt câu hỏi hội đồng.', 'SUBMITTED', '2027-01-06 08:50:00', NULL, NULL),
-  (4, 1, 8, 3, 'COUNCIL',  4, 8.00, 'Hệ thống hoàn thiện tốt, CSDL chặt chẽ.',           'SUBMITTED', '2027-01-06 08:52:00', NULL, NULL),
-  (5, 1, 9, 1, 'ADVISOR',  3, 8.00, 'Hoàn thành tốt phần xác thực và phân quyền.',      'SUBMITTED', '2026-12-26 09:05:00', NULL, NULL),
-  (6, 1, 9, 2, 'REVIEWER', 5, 7.50, 'Đang lưu nháp nhận xét phản biện.',                 'DRAFT',     NULL, NULL, NULL);
-
-INSERT INTO grade_details (grade_id, criterion_id, score) VALUES
-  (1, 1, 1.80), (1, 2, 3.50), (1, 3, 2.40), (1, 4, 0.80),
-  (2, 5, 1.50), (2, 6, 3.50), (2, 7, 2.00),
-  (3, 8, 2.50), (3, 9, 3.20), (3, 10, 2.50),
-  (4, 8, 2.40), (4, 9, 3.20), (4, 10, 2.40),
-  (5, 1, 1.70), (5, 2, 3.30), (5, 3, 2.20), (5, 4, 0.80),
-  (6, 5, 1.60), (6, 6, 3.80), (6, 7, 2.10);
-
 -- ---------- Thông báo ----------
 INSERT INTO notifications (user_id, type, title, body, ref_type, ref_id, is_read) VALUES
   (9,  'TASK_ASSIGNED',     'Bạn được giao task mới',       'Cài đặt đăng nhập JWT + khóa tài khoản - hạn 22/11/2026', 'TASK', 2, 1),
   (3,  'MEETING_BOOKED',    'Sinh viên đã đặt lịch họp',    'Nguyễn Minh Đức đặt slot 13/11/2026 14:00-14:30',           'MEETING_SLOT', 1, 1),
-  (8,  'DEFENSE_SCHEDULED', 'Lịch bảo vệ chính thức',       'Nhóm bạn bảo vệ tại Hội đồng HD01 (Phòng D6-101) lúc 08:00 ngày 06/01/2027', 'DEFENSE_SESSION', 1, 0),
-  (9,  'DEFENSE_SCHEDULED', 'Lịch bảo vệ chính thức',       'Nhóm bạn bảo vệ tại Hội đồng HD01 (Phòng D6-101) lúc 08:00 ngày 06/01/2027', 'DEFENSE_SESSION', 1, 0),
+  (8,  'DEFENSE_SCHEDULED', 'Lịch bảo vệ chính thức',       'Hội đồng ATKGS01 đã được chốt: 06/01/2027 08:00–11:40, phòng D6-101. Xem chi tiết ở trang Lịch bảo vệ.', 'DEFENSE_COUNCIL', 1, 0),
+  (9,  'DEFENSE_SCHEDULED', 'Lịch bảo vệ chính thức',       'Hội đồng ATKGS01 đã được chốt: 06/01/2027 08:00–11:40, phòng D6-101. Xem chi tiết ở trang Lịch bảo vệ.', 'DEFENSE_COUNCIL', 1, 0),
   (15, 'TASK_ASSIGNED',     'Bạn được giao task mới',       'Tiền xử lý gói tin PCAP - hạn 15/11/2026',                 'TASK', 4, 0),
   -- Sprint 3
   (2,  'TOPIC_SUBMITTED',       'Có đề tài chờ duyệt',          'Trịnh Thành Trung đã gửi đề tài "Xây dựng thư viện trí tuệ nhân tạo cho nhân vật trong trò chơi"', 'TOPIC', 4, 0),
@@ -399,3 +392,381 @@ INSERT INTO notifications (user_id, type, title, body, ref_type, ref_id, is_read
   (13, 'TOPIC_REVIEWED',        'Đề tài cần chỉnh sửa',         'Đề tài "Thiết kế và chế tạo thiết bị chống trộm laptop" cần chỉnh sửa. Ghi chú: Bổ sung phương án cấp nguồn khi laptop tắt máy và tiêu chí đánh giá độ nhạy cảm biến', 'TOPIC', 27, 0),
   (29, 'REGISTRATION_APPROVED', 'Bạn đã được nhận vào đề tài',  'Nguyễn Thị Hoàng Lan đã nhận bạn vào đề tài "Mã hoá bảo mật ảnh và ứng dụng". Các nguyện vọng khác của bạn được tự huỷ.', 'TOPIC_REGISTRATION', NULL, 0),
   (14, 'REGISTRATION_REJECTED', 'Nguyện vọng bị từ chối',       'Giảng viên đã từ chối nguyện vọng của bạn ở đề tài "Hệ thống quản lý và theo dõi đồ án tốt nghiệp". Lý do: Đề tài đã ưu tiên nhóm đăng ký nguyện vọng 1', 'TOPIC_REGISTRATION', NULL, 0);
+
+-- =====================================================================
+--  SPRINT 4 - TIẾN ĐỘ ĐỒ ÁN (thêm vào cuối, không sửa dữ liệu phía trên)
+--  Giờ tính theo thời điểm tạo DB (NOW()) để ngày demo nào cũng dùng được:
+--  chạy `docker compose down -v` rồi `docker compose up -d --build` ngay trước buổi demo.
+--  Không ghi id cố định để tránh trùng với dữ liệu phía trên.
+--
+--  Nhóm 1 (thanh.nt; duc.nm224012, trang.tt224157): chưa có lịch sắp tới
+--     -> demo đặt slot, hai bạn cùng bấm đặt một slot, huỷ khi còn > 24 giờ.
+--  Nhóm 2 (vui.lb; manh.nd224810): đã đặt một lịch chỉ còn vài giờ nữa
+--     -> demo không huỷ được (< 24 giờ) và không đặt thêm được (tối đa 1 lịch sắp diễn ra).
+--  Nhóm 4 (lan.nth; uyen.mp235218): để trống -> demo GV lập mốc, giao task từ đầu.
+-- =====================================================================
+SET @day2 = DATE(NOW()) + INTERVAL 2 DAY;
+SET @day3 = DATE(NOW()) + INTERVAL 3 DAY;
+SET @soon = CAST(DATE_FORMAT(NOW() + INTERVAL 5 HOUR, '%Y-%m-%d %H:00:00') AS DATETIME);
+
+-- ---------- Mốc tiến độ mới cho nhóm 2 (mốc cũ đã qua hạn) ----------
+INSERT INTO project_milestones (project_id, title, description, milestone_type, due_date, sort_order, created_by) VALUES
+  (2, 'Tuần 11: Huấn luyện mô hình phát hiện xâm nhập', 'Huấn luyện và đánh giá mô hình trên tập CIC-IDS đã chuẩn hóa', 'WEEKLY', DATE(NOW()) + INTERVAL 10 DAY, 2, 13);
+SET @ms_ce = LAST_INSERT_ID();
+
+-- ---------- Task sắp đến hạn ----------
+INSERT INTO tasks (project_id, milestone_id, title, description, priority, deadline, status, assignee_id, created_by) VALUES
+  (1, 3,      'Viết chương 4: Kết quả thử nghiệm',      'Tổng hợp số liệu kiểm thử end-to-end',     'HIGH',   TIMESTAMP(@day3, '23:59:00'),                      'TODO',        8,    3),
+  (1, 3,      'Chuẩn bị slide bảo vệ',                  'Cả nhóm cùng làm, tối đa 15 slide',         'MEDIUM', TIMESTAMP(DATE(NOW()) + INTERVAL 5 DAY, '23:59:00'), 'TODO',        NULL, 3), -- Task giao cả nhóm
+  (2, @ms_ce, 'Huấn luyện mô hình Random Forest',       'So sánh với mô hình cơ sở, ghi lại F1-score', 'HIGH',   TIMESTAMP(@day3, '23:59:00'),                      'IN_PROGRESS', 15,   13);
+
+-- ---------- Lịch họp trong tương lai ----------
+INSERT INTO meeting_slots (lecturer_id, start_at, end_at, mode, meeting_link, room_id, agenda, status, project_id, booked_by, booked_at) VALUES
+  -- thanh.nt (GVHD nhóm 1): 3 slot online + 1 slot trực tiếp, đều còn trống
+  (3,  TIMESTAMP(@day2, '14:00:00'), TIMESTAMP(@day2, '14:30:00'), 'ONLINE',  'https://meet.google.com/abc-defg-hij', NULL, 'Góp ý báo cáo cuối kỳ', 'AVAILABLE', NULL, NULL, NULL),
+  (3,  TIMESTAMP(@day2, '14:30:00'), TIMESTAMP(@day2, '15:00:00'), 'ONLINE',  'https://meet.google.com/abc-defg-hij', NULL, 'Góp ý báo cáo cuối kỳ', 'AVAILABLE', NULL, NULL, NULL),
+  (3,  TIMESTAMP(@day2, '15:00:00'), TIMESTAMP(@day2, '15:30:00'), 'ONLINE',  'https://meet.google.com/abc-defg-hij', NULL, 'Góp ý báo cáo cuối kỳ', 'AVAILABLE', NULL, NULL, NULL),
+  (3,  TIMESTAMP(@day2, '15:30:00'), TIMESTAMP(@day2, '16:00:00'), 'OFFLINE', NULL, 1,                                     'Chạy thử demo trước bảo vệ', 'AVAILABLE', NULL, NULL, NULL),
+  -- vui.lb (GVHD nhóm 2): nhóm 2 đã đặt một lịch chỉ còn vài giờ nữa + 2 slot trống
+  (13, @soon, @soon + INTERVAL 30 MINUTE,                          'ONLINE',  'https://meet.google.com/xyz-uvwx-123', NULL, 'Rà kết quả huấn luyện mô hình', 'BOOKED', 2, 15, NOW() - INTERVAL 1 DAY),
+  (13, TIMESTAMP(@day3, '09:00:00'), TIMESTAMP(@day3, '09:30:00'), 'OFFLINE', NULL, 3,                                     NULL, 'AVAILABLE', NULL, NULL, NULL),
+  (13, TIMESTAMP(@day3, '09:30:00'), TIMESTAMP(@day3, '10:00:00'), 'ONLINE',  'https://meet.google.com/xyz-uvwx-123', NULL, NULL, 'AVAILABLE', NULL, NULL, NULL);
+
+-- ---------- Thông báo Sprint 4 ----------
+INSERT INTO notifications (user_id, type, title, body, ref_type, ref_id, is_read) VALUES
+  (8,  'TASK_ASSIGNED',  'Bạn được giao task mới',    'Viết chương 4: Kết quả thử nghiệm - hạn trong 3 ngày tới', 'TASK', NULL, 0),
+  (8,  'TASK_ASSIGNED',  'Nhóm bạn được giao task mới', 'Chuẩn bị slide bảo vệ - giao cả nhóm',                  'TASK', NULL, 0),
+  (9,  'TASK_ASSIGNED',  'Nhóm bạn được giao task mới', 'Chuẩn bị slide bảo vệ - giao cả nhóm',                  'TASK', NULL, 0),
+  (15, 'TASK_ASSIGNED',  'Bạn được giao task mới',    'Huấn luyện mô hình Random Forest - hạn trong 3 ngày tới',  'TASK', NULL, 0),
+  (13, 'MEETING_BOOKED', 'Sinh viên đã đặt lịch họp', 'Ngô Đức Mạnh đã đặt lịch họp (chỉ còn vài giờ nữa)',                     'MEETING_SLOT', NULL, 0);
+
+-- =====================================================================
+--  SPRINT 5 - HỘI ĐỒNG BẢO VỆ & CHẤM ĐIỂM (thêm vào cuối)
+--  Tên đề tài lấy theo các hội đồng thật (AIoT, An toàn không gian số, Blockchain);
+--  sinh viên là tên demo. Mỗi đồ án đã có báo cáo cuối kỳ được duyệt và được GVHD
+--  xác nhận "Đủ điều kiện bảo vệ".
+--
+--  Kịch bản demo:
+--   1. ATKGS01 (ĐÃ CHỐT LỊCH, đang chấm): chủ tịch ngoc.tn chưa chốt điểm được vì còn thiếu
+--      điểm bảo vệ của lan.nth và điểm phản biện của duc.tv (đang lưu nháp) cho Lê Minh Châu.
+--      -> lan.nth, duc.tv vào "Chấm điểm" gửi điểm -> ngoc.tn bấm "Chốt điểm"
+--      -> sinh viên (vd chau.lm224265) thấy điểm ở "Lịch bảo vệ".
+--   2. AIOT01 (NHÁP): CNBM (duc.tv / ngoc.tn) mở "Hội đồng bảo vệ" và bấm "Chốt".
+--   3. Ba đồ án chưa có lịch: 2 đồ án chủ đề Blockchain (AMM V3, ví NFT) + 1 đồ án An toàn
+--      không gian số (ký số PKI). Giáo vụ ha.nguyen lọc chủ đề Blockchain, "Chọn tất cả", bấm "Gợi ý"
+--      (gợi ý ngày 08/01/2027; GVHD duc.tv, trung.tt không được ngồi hội đồng này).
+-- =====================================================================
+INSERT INTO users (id, email, password_hash, full_name, phone, status, failed_login_count, locked_until, must_change_password) VALUES
+  (30, 'dang.nh224201@sis.demo.edu.vn',   '$2b$10$AdCNYR2CTjpsypjen.AFWOAf.tgsBLzmeVtg.l2KpsTamVmOtqtam', 'Nguyễn Hải Đăng',  NULL, 'ACTIVE', 0, NULL, 0),
+  (31, 'viet.tq224233@sis.demo.edu.vn',   '$2b$10$AdCNYR2CTjpsypjen.AFWOAf.tgsBLzmeVtg.l2KpsTamVmOtqtam', 'Trần Quốc Việt',   NULL, 'ACTIVE', 0, NULL, 0),
+  (32, 'chau.lm224265@sis.demo.edu.vn',   '$2b$10$AdCNYR2CTjpsypjen.AFWOAf.tgsBLzmeVtg.l2KpsTamVmOtqtam', 'Lê Minh Châu',     NULL, 'ACTIVE', 0, NULL, 0),
+  (33, 'hang.pt224297@sis.demo.edu.vn',   '$2b$10$AdCNYR2CTjpsypjen.AFWOAf.tgsBLzmeVtg.l2KpsTamVmOtqtam', 'Phạm Thu Hằng',    NULL, 'ACTIVE', 0, NULL, 0),
+  (34, 'khai.dq224329@sis.demo.edu.vn',   '$2b$10$AdCNYR2CTjpsypjen.AFWOAf.tgsBLzmeVtg.l2KpsTamVmOtqtam', 'Đỗ Quang Khải',    NULL, 'ACTIVE', 0, NULL, 0),
+  (35, 'vy.vt224361@sis.demo.edu.vn',     '$2b$10$AdCNYR2CTjpsypjen.AFWOAf.tgsBLzmeVtg.l2KpsTamVmOtqtam', 'Vũ Thảo Vy',       NULL, 'ACTIVE', 0, NULL, 0),
+  (36, 'thang.bd224393@sis.demo.edu.vn',  '$2b$10$AdCNYR2CTjpsypjen.AFWOAf.tgsBLzmeVtg.l2KpsTamVmOtqtam', 'Bùi Đức Thắng',    NULL, 'ACTIVE', 0, NULL, 0),
+  (37, 'anh.hm224425@sis.demo.edu.vn',    '$2b$10$AdCNYR2CTjpsypjen.AFWOAf.tgsBLzmeVtg.l2KpsTamVmOtqtam', 'Hoàng Mai Anh',    NULL, 'ACTIVE', 0, NULL, 0),
+  (38, 'kiet.nt224457@sis.demo.edu.vn',   '$2b$10$AdCNYR2CTjpsypjen.AFWOAf.tgsBLzmeVtg.l2KpsTamVmOtqtam', 'Ngô Tuấn Kiệt',    NULL, 'ACTIVE', 0, NULL, 0);
+
+INSERT INTO user_roles (user_id, role_id) VALUES
+  (30, 1), (31, 1), (32, 1), (33, 1), (34, 1), (35, 1), (36, 1), (37, 1), (38, 1);
+
+INSERT INTO student_profiles (user_id, student_code, class_name, cohort, department_id) VALUES
+  (30, '20224201', 'IT1-02 K67',    'K67', 1),
+  (31, '20224233', 'IT-E6 01 K67',  'K67', 1),
+  (32, '20224265', 'IT1-01 K67',    'K67', 1),
+  (33, '20224297', 'IT2-01 K67',    'K67', 2),
+  (34, '20224329', 'IT2-02 K67',    'K67', 2),
+  (35, '20224361', 'IT-E7 01 K67',  'K67', 2),
+  (36, '20224393', 'IT-E10 01 K67', 'K67', 1),
+  (37, '20224425', 'IT-EP 01 K67',  'K67', 1),
+  (38, '20224457', 'IT1-02 K67',    'K67', 1);
+
+-- Đề tài đã có sinh viên làm: duyệt -> nhận sinh viên -> đóng (không còn hiện ở danh sách đăng ký)
+INSERT INTO topics (id, period_id, department_id, lecturer_id, title, description, required_skills, max_students, status, created_at, updated_at) VALUES
+  (28, 2, 1, 2,  'Thiết kế và xây dựng hệ thống Antivirus phòng chống virus máy tính',
+       'Xây dựng bộ quét mã độc dựa trên chữ ký và hành vi, cơ chế cách ly tệp nghi ngờ và cập nhật cơ sở dữ liệu chữ ký.', 'C/C++, Python, phân tích mã độc', 1, 'APPROVED', '2026-11-24 09:00:00', '2026-11-26 09:00:00'),
+  (29, 2, 1, 3,  'Ứng dụng LLM trong chatbot để đối phó kẻ lừa đảo',
+       'Chatbot dùng mô hình ngôn ngữ lớn để nhận diện kịch bản lừa đảo qua tin nhắn và tự động trò chuyện kéo dài thời gian của kẻ lừa đảo.', 'Python, LLM, xử lý ngôn ngữ tự nhiên', 1, 'APPROVED', '2026-11-24 09:10:00', '2026-11-26 09:05:00'),
+  (30, 2, 1, 5,  'Xây dựng công cụ phát hiện nguy cơ webshell trong hệ thống web',
+       'Phát hiện webshell trên máy chủ web bằng kết hợp phân tích tĩnh mã nguồn và học máy trên nhật ký truy cập.', 'Python, PHP, học máy', 1, 'APPROVED', '2026-11-24 09:20:00', '2026-11-26 09:10:00'),
+  (31, 2, 2, 13, 'Xây dựng hệ thống phát hiện ong vò vẽ',
+       'Thiết bị nhúng gắn camera phát hiện ong vò vẽ bằng mô hình học sâu thu gọn, gửi cảnh báo về ứng dụng di động.', 'Hệ nhúng, Python, học sâu', 1, 'APPROVED', '2026-11-24 09:30:00', '2026-11-26 09:15:00'),
+  (32, 2, 2, 6,  'Hệ thống quản lý camera giám sát an ninh',
+       'Quản lý nhiều luồng camera, phát hiện sự kiện bất thường trên video và lưu trữ có chọn lọc.', 'Python, xử lý video, FFmpeg', 1, 'APPROVED', '2026-11-24 09:40:00', '2026-11-26 09:20:00'),
+  (33, 2, 2, 13, 'Xây dựng hệ thống quản lý vào ra bằng thẻ RFID và mã QR',
+       'Thiết bị đọc thẻ RFID và mã QR tại cửa ra vào, máy chủ lưu lịch sử và ứng dụng quản trị phân quyền theo khu vực.', 'Vi điều khiển, RFID, Node.js', 1, 'APPROVED', '2026-11-24 09:50:00', '2026-11-26 09:25:00'),
+  (34, 2, 1, 2,  'Liquidity Optimization Application for AMM V3 on the Cosmos Ecosystem',
+       'Ứng dụng tối ưu vị thế thanh khoản tập trung cho sàn AMM V3 trên hệ sinh thái Cosmos, mô phỏng lợi nhuận và rủi ro.', 'Go, CosmWasm, DeFi', 1, 'APPROVED', '2026-11-25 08:00:00', '2026-11-27 08:00:00'),
+  (35, 2, 1, 4,  'Phát triển ứng dụng ví tiền điện tử tích hợp NFT và DeFi',
+       'Ví tiền điện tử trên di động quản lý token, NFT và kết nối các giao thức DeFi; chú trọng an toàn khóa bí mật.', 'React Native, Solidity, Web3', 1, 'APPROVED', '2026-11-25 08:10:00', '2026-11-27 08:05:00'),
+  (36, 2, 1, 2,  'Xây dựng hệ thống kí số dựa trên cơ sở PKI',
+       'Hệ thống cấp phát chứng thư số nội bộ và ký số văn bản PDF dựa trên hạ tầng khóa công khai (PKI).', 'Java hoặc Python, mật mã, PKI', 1, 'APPROVED', '2026-11-25 08:20:00', '2026-11-27 08:10:00');
+
+INSERT INTO topic_reviews (topic_id, reviewer_id, decision, note, created_at) VALUES
+  (28, 2, 'APPROVED', NULL, '2026-11-26 09:00:00'), (29, 2, 'APPROVED', NULL, '2026-11-26 09:05:00'),
+  (30, 2, 'APPROVED', NULL, '2026-11-26 09:10:00'), (31, 12, 'APPROVED', NULL, '2026-11-26 09:15:00'),
+  (32, 12, 'APPROVED', NULL, '2026-11-26 09:20:00'), (33, 12, 'APPROVED', NULL, '2026-11-26 09:25:00'),
+  (34, 2, 'APPROVED', NULL, '2026-11-27 08:00:00'), (35, 2, 'APPROVED', NULL, '2026-11-27 08:05:00'),
+  (36, 2, 'APPROVED', NULL, '2026-11-27 08:10:00');
+
+INSERT INTO topic_registrations (topic_id, student_id, preference_rank, status, decided_by, decision_note, decided_at, message, created_at) VALUES
+  (28, 30, 1, 'APPROVED', 2,  NULL, '2026-12-06 10:00:00', NULL, '2026-12-06 07:00:00'),
+  (29, 31, 1, 'APPROVED', 3,  NULL, '2026-12-06 10:05:00', NULL, '2026-12-06 07:01:00'),
+  (30, 32, 1, 'APPROVED', 5,  NULL, '2026-12-06 10:10:00', NULL, '2026-12-06 07:02:00'),
+  (31, 33, 1, 'APPROVED', 13, NULL, '2026-12-06 10:15:00', NULL, '2026-12-06 07:03:00'),
+  (32, 34, 1, 'APPROVED', 6,  NULL, '2026-12-06 10:20:00', NULL, '2026-12-06 07:04:00'),
+  (33, 35, 1, 'APPROVED', 13, NULL, '2026-12-06 10:25:00', NULL, '2026-12-06 07:05:00'),
+  (34, 36, 1, 'APPROVED', 2,  NULL, '2026-12-06 10:30:00', NULL, '2026-12-06 07:06:00'),
+  (35, 37, 1, 'APPROVED', 4,  NULL, '2026-12-06 10:35:00', NULL, '2026-12-06 07:07:00'),
+  (36, 38, 1, 'APPROVED', 2,  NULL, '2026-12-06 10:40:00', NULL, '2026-12-06 07:08:00');
+
+UPDATE topics SET status = 'CLOSED' WHERE id BETWEEN 28 AND 36;
+
+INSERT INTO thesis_projects (id, topic_id, period_id, advisor_id, status) VALUES
+  (5,  28, 2, 2,  'ELIGIBLE_FOR_DEFENSE'),
+  (6,  29, 2, 3,  'ELIGIBLE_FOR_DEFENSE'),
+  (7,  30, 2, 5,  'ELIGIBLE_FOR_DEFENSE'),
+  (8,  31, 2, 13, 'ELIGIBLE_FOR_DEFENSE'),
+  (9,  32, 2, 6,  'ELIGIBLE_FOR_DEFENSE'),
+  (10, 33, 2, 13, 'ELIGIBLE_FOR_DEFENSE'),
+  (11, 34, 2, 2,  'ELIGIBLE_FOR_DEFENSE'),
+  (12, 35, 2, 4,  'ELIGIBLE_FOR_DEFENSE'),
+  (13, 36, 2, 2,  'ELIGIBLE_FOR_DEFENSE');
+
+INSERT INTO thesis_project_members (project_id, student_id, period_id) VALUES
+  (5, 30, 2), (6, 31, 2), (7, 32, 2), (8, 33, 2), (9, 34, 2), (10, 35, 2), (11, 36, 2), (12, 37, 2), (13, 38, 2);
+
+-- Báo cáo cuối kỳ đã duyệt: điều kiện để GVHD xác nhận "Đủ điều kiện bảo vệ" (Sprint 4)
+INSERT INTO progress_reports (id, project_id, milestone_id, report_type, version_no, submitted_by, title, content, status, feedback, reviewed_by, reviewed_at, submitted_at) VALUES
+  (6,  5,  NULL, 'FINAL', 1, 30, 'Báo cáo tổng kết đồ án tốt nghiệp', 'Toàn văn báo cáo và mã nguồn.', 'APPROVED', 'Đủ điều kiện bảo vệ.', 2,  '2026-12-12 09:00:00', '2026-12-11 20:00:00'),
+  (7,  6,  NULL, 'FINAL', 1, 31, 'Báo cáo tổng kết đồ án tốt nghiệp', 'Toàn văn báo cáo và mã nguồn.', 'APPROVED', 'Đủ điều kiện bảo vệ.', 3,  '2026-12-12 09:05:00', '2026-12-11 20:05:00'),
+  (8,  7,  NULL, 'FINAL', 1, 32, 'Báo cáo tổng kết đồ án tốt nghiệp', 'Toàn văn báo cáo và mã nguồn.', 'APPROVED', 'Đủ điều kiện bảo vệ.', 5,  '2026-12-12 09:10:00', '2026-12-11 20:10:00'),
+  (9,  8,  NULL, 'FINAL', 1, 33, 'Báo cáo tổng kết đồ án tốt nghiệp', 'Toàn văn báo cáo và mã nguồn.', 'APPROVED', 'Đủ điều kiện bảo vệ.', 13, '2026-12-12 09:15:00', '2026-12-11 20:15:00'),
+  (10, 9,  NULL, 'FINAL', 1, 34, 'Báo cáo tổng kết đồ án tốt nghiệp', 'Toàn văn báo cáo và mã nguồn.', 'APPROVED', 'Đủ điều kiện bảo vệ.', 6,  '2026-12-12 09:20:00', '2026-12-11 20:20:00'),
+  (11, 10, NULL, 'FINAL', 1, 35, 'Báo cáo tổng kết đồ án tốt nghiệp', 'Toàn văn báo cáo và mã nguồn.', 'APPROVED', 'Đủ điều kiện bảo vệ.', 13, '2026-12-12 09:25:00', '2026-12-11 20:25:00'),
+  (12, 11, NULL, 'FINAL', 1, 36, 'Báo cáo tổng kết đồ án tốt nghiệp', 'Toàn văn báo cáo và mã nguồn.', 'APPROVED', 'Đủ điều kiện bảo vệ.', 2,  '2026-12-12 09:30:00', '2026-12-11 20:30:00'),
+  (13, 12, NULL, 'FINAL', 1, 37, 'Báo cáo tổng kết đồ án tốt nghiệp', 'Toàn văn báo cáo và mã nguồn.', 'APPROVED', 'Đủ điều kiện bảo vệ.', 4,  '2026-12-12 09:35:00', '2026-12-11 20:35:00'),
+  (14, 13, NULL, 'FINAL', 1, 38, 'Báo cáo tổng kết đồ án tốt nghiệp', 'Toàn văn báo cáo và mã nguồn.', 'APPROVED', 'Đủ điều kiện bảo vệ.', 2,  '2026-12-12 09:40:00', '2026-12-11 20:40:00');
+
+INSERT INTO report_attachments (report_id, kind, url) VALUES
+  (6, 'LINK', 'https://github.com/example-team/antivirus'),      (7, 'LINK', 'https://github.com/example-team/scam-chatbot'),
+  (8, 'LINK', 'https://github.com/example-team/webshell-detector'), (9, 'LINK', 'https://github.com/example-team/hornet-detector'),
+  (10, 'LINK', 'https://github.com/example-team/camera-manager'), (11, 'LINK', 'https://github.com/example-team/rfid-access'),
+  (12, 'LINK', 'https://github.com/example-team/amm-v3-cosmos'),  (13, 'LINK', 'https://github.com/example-team/nft-defi-wallet'),
+  (14, 'LINK', 'https://github.com/example-team/pki-signing');
+
+-- ---------- Chủ đề của từng đề tài ----------
+-- Gán TRƯỚC khi xếp hội đồng: trigger trg_defense_sessions_bi kiểm R4b (một hội đồng một khoa, khoa = khoa của chủ đề),
+-- nên dữ liệu mẫu sai khoa sẽ báo lỗi ngay khi nạp. Đề tài 2 (Quản lý đồ án) nằm trong ATKGS01 (KTMT) nên xếp vào
+-- An toàn không gian số.
+UPDATE topics SET theme_id = CASE
+  WHEN id IN (7, 26, 27, 31, 32, 33)         THEN 1  -- AIoT
+  WHEN id IN (2, 18, 19, 28, 29, 30, 36)     THEN 2  -- An toàn không gian số
+  WHEN id IN (3, 10, 34, 35)                 THEN 3  -- Blockchain
+  WHEN id IN (11, 21)                        THEN 4  -- Trí tuệ nhân tạo
+  WHEN id IN (5, 6, 9, 15, 16, 17)           THEN 5  -- Thị giác máy tính
+  WHEN id IN (4, 12, 13, 14)                 THEN 6  -- Đồ họa, trò chơi, VR
+  WHEN id IN (8, 22, 23, 24)                 THEN 7  -- Viễn thám
+  ELSE 8                                             -- Công nghệ phần mềm (1, 20, 25)
+END;
+
+-- ---------- Hội đồng bảo vệ ----------
+-- Giáo vụ (id 7) lập. ATKGS01 (An toàn không gian số -> KTMT) do Chủ nhiệm khoa KTMT (id 46) chốt: approved_by
+-- tạm ghi 2, đổi sang 46 ở cuối mục Sprint 5 (tài khoản 46 tạo sau). GVHD của các đồ án KHÔNG ngồi hội đồng tương ứng (R6).
+INSERT INTO defense_councils (id, period_id, code, name, room_id, start_at, end_at, status, created_by, approved_by, approved_at) VALUES
+  (1, 2, 'ATKGS01', 'Hội đồng An toàn không gian số 01',   1, '2027-01-06 08:00:00', '2027-01-06 11:40:00', 'APPROVED', 7, 2, '2026-12-12 10:00:00'),
+  (2, 2, 'AIOT01',  'Hội đồng Trí tuệ nhân tạo và IoT 01', 2, '2027-01-07 08:00:00', '2027-01-07 11:40:00', 'DRAFT',    7, NULL, NULL);
+
+INSERT INTO council_members (council_id, lecturer_id, role) VALUES
+  (1, 12, 'CHAIR'), (1, 4, 'SECRETARY'), (1, 6, 'MEMBER'),
+  (2, 2,  'CHAIR'), (2, 5, 'SECRETARY'), (2, 3, 'MEMBER');
+
+-- Mỗi lượt 40 phút, xếp liên tiếp (R7)
+INSERT INTO defense_sessions (council_id, project_id, reviewer_id, order_no, start_at, end_at) VALUES
+  (1, 1,  5,  1, '2027-01-06 08:00:00', '2027-01-06 08:40:00'),   -- Quản lý đồ án (GVHD thanh.nt) - PB oanh.nt
+  (1, 5,  3,  2, '2027-01-06 08:40:00', '2027-01-06 09:20:00'),   -- Antivirus (GVHD duc.tv) - PB thanh.nt
+  (1, 6,  2,  3, '2027-01-06 09:20:00', '2027-01-06 10:00:00'),   -- Chatbot LLM (GVHD thanh.nt) - PB duc.tv
+  (1, 7,  2,  4, '2027-01-06 10:00:00', '2027-01-06 10:40:00'),   -- Webshell (GVHD oanh.nt) - PB duc.tv
+  (2, 8,  6,  1, '2027-01-07 08:00:00', '2027-01-07 08:40:00'),   -- Ong vò vẽ (GVHD vui.lb) - PB lan.nth
+  (2, 9,  13, 2, '2027-01-07 08:40:00', '2027-01-07 09:20:00'),   -- Camera giám sát (GVHD lan.nth) - PB vui.lb
+  (2, 10, 12, 3, '2027-01-07 09:20:00', '2027-01-07 10:00:00');   -- RFID & QR (GVHD vui.lb) - PB ngoc.tn
+
+-- ---------- Phiếu điểm ATKGS01 (một điểm tổng 0–10 + nhận xét; rubric 1 HD, 2 PB, 3 HĐ) ----------
+-- Lê Minh Châu (32) còn thiếu: điểm phản biện của duc.tv (đang NHÁP) và điểm bảo vệ của lan.nth (chưa chấm).
+INSERT INTO grades (project_id, student_id, rubric_id, grader_role, grader_id, total_score, comment, status, submitted_at) VALUES
+  (1, 8,  1, 'ADVISOR',  3,  8.50, 'Làm việc chủ động, tiến độ đều.',                     'SUBMITTED', '2026-12-12 09:00:00'),
+  (1, 8,  2, 'REVIEWER', 5,  7.00, 'Giải pháp hợp lý, cần bổ sung đánh giá thực nghiệm.', 'SUBMITTED', '2026-12-12 09:10:00'),
+  (1, 8,  3, 'COUNCIL',  12, 8.20, 'Trình bày mạch lạc, trả lời tốt câu hỏi.',            'SUBMITTED', '2026-12-12 09:20:00'),
+  (1, 8,  3, 'COUNCIL',  4,  8.00, 'Hệ thống hoàn thiện, CSDL chặt chẽ.',                 'SUBMITTED', '2026-12-12 09:21:00'),
+  (1, 8,  3, 'COUNCIL',  6,  8.40, NULL,                                                  'SUBMITTED', '2026-12-12 09:22:00'),
+  (1, 9,  1, 'ADVISOR',  3,  8.00, 'Hoàn thành tốt phần xác thực và phân quyền.',         'SUBMITTED', '2026-12-12 09:01:00'),
+  (1, 9,  2, 'REVIEWER', 5,  7.50, NULL,                                                  'SUBMITTED', '2026-12-12 09:11:00'),
+  (1, 9,  3, 'COUNCIL',  12, 7.80, NULL,                                                  'SUBMITTED', '2026-12-12 09:23:00'),
+  (1, 9,  3, 'COUNCIL',  4,  8.00, NULL,                                                  'SUBMITTED', '2026-12-12 09:24:00'),
+  (1, 9,  3, 'COUNCIL',  6,  7.60, NULL,                                                  'SUBMITTED', '2026-12-12 09:25:00'),
+  (5, 30, 1, 'ADVISOR',  2,  8.00, 'Nắm chắc kiến thức phân tích mã độc.',                'SUBMITTED', '2026-12-12 09:02:00'),
+  (5, 30, 2, 'REVIEWER', 3,  7.50, 'Cần so sánh với các phần mềm diệt virus hiện có.',    'SUBMITTED', '2026-12-12 09:12:00'),
+  (5, 30, 3, 'COUNCIL',  12, 8.00, NULL,                                                  'SUBMITTED', '2026-12-12 09:26:00'),
+  (5, 30, 3, 'COUNCIL',  4,  7.50, NULL,                                                  'SUBMITTED', '2026-12-12 09:27:00'),
+  (5, 30, 3, 'COUNCIL',  6,  8.00, NULL,                                                  'SUBMITTED', '2026-12-12 09:28:00'),
+  (6, 31, 1, 'ADVISOR',  3,  9.00, 'Chủ động đề xuất kịch bản thử nghiệm thực tế.',       'SUBMITTED', '2026-12-12 09:03:00'),
+  (6, 31, 2, 'REVIEWER', 2,  8.50, 'Kết quả tốt, nên công bố bộ dữ liệu kịch bản.',       'SUBMITTED', '2026-12-12 09:13:00'),
+  (6, 31, 3, 'COUNCIL',  12, 9.00, NULL,                                                  'SUBMITTED', '2026-12-12 09:29:00'),
+  (6, 31, 3, 'COUNCIL',  4,  8.80, NULL,                                                  'SUBMITTED', '2026-12-12 09:30:00'),
+  (6, 31, 3, 'COUNCIL',  6,  9.20, NULL,                                                  'SUBMITTED', '2026-12-12 09:31:00'),
+  (7, 32, 1, 'ADVISOR',  5,  7.50, 'Tiến độ ổn, phần đánh giá còn mỏng.',                 'SUBMITTED', '2026-12-12 09:04:00'),
+  (7, 32, 2, 'REVIEWER', 2,  7.00, 'Đang hoàn thiện nhận xét phản biện.',                 'DRAFT',     NULL),
+  (7, 32, 3, 'COUNCIL',  12, 7.50, NULL,                                                  'SUBMITTED', '2026-12-12 09:32:00'),
+  (7, 32, 3, 'COUNCIL',  4,  7.00, NULL,                                                  'SUBMITTED', '2026-12-12 09:33:00');
+
+INSERT INTO notifications (user_id, type, title, body, ref_type, ref_id, is_read) VALUES
+  (30, 'DEFENSE_SCHEDULED', 'Lịch bảo vệ chính thức', 'Hội đồng ATKGS01 đã được chốt: 06/01/2027 08:00–11:40, phòng D6-101. Xem chi tiết ở trang Lịch bảo vệ.', 'DEFENSE_COUNCIL', 1, 0),
+  (31, 'DEFENSE_SCHEDULED', 'Lịch bảo vệ chính thức', 'Hội đồng ATKGS01 đã được chốt: 06/01/2027 08:00–11:40, phòng D6-101. Xem chi tiết ở trang Lịch bảo vệ.', 'DEFENSE_COUNCIL', 1, 0),
+  (32, 'DEFENSE_SCHEDULED', 'Lịch bảo vệ chính thức', 'Hội đồng ATKGS01 đã được chốt: 06/01/2027 08:00–11:40, phòng D6-101. Xem chi tiết ở trang Lịch bảo vệ.', 'DEFENSE_COUNCIL', 1, 0),
+  (12, 'DEFENSE_SCHEDULED', 'Bạn là Chủ tịch hội đồng ATKGS01', '06/01/2027 08:00–11:40, phòng D6-101. Chốt điểm khi các thành viên đã chấm đủ.', 'DEFENSE_COUNCIL', 1, 0);
+
+-- =====================================================================
+--  SPRINT 5 (bổ sung) - THÊM GIẢNG VIÊN & ĐỒ ÁN CHỜ XẾP HỘI ĐỒNG
+--  9 giảng viên theo trang "Định hướng đề tài" (số 8–16); tên đề tài theo các hội đồng
+--  Blockchain01, Blockchain02, Dinhvi, DLL. Sinh viên là tên demo.
+--  -> 14 đồ án đủ điều kiện chưa có lịch: giáo vụ lập được 4 hội đồng theo chủ đề.
+-- =====================================================================
+INSERT INTO departments (id, code, name) VALUES (3, 'DS', 'Bộ môn Khoa học dữ liệu');
+
+INSERT INTO topic_themes (id, code, name, faculty_id, sort_order) VALUES
+  (9,  'DLL',    'Dữ liệu lớn và khai phá dữ liệu', 1, 9),
+  (10, 'DINHVI', 'Định vị và mạng cảm biến',        2, 10);
+
+INSERT INTO users (id, email, password_hash, full_name, phone, status, failed_login_count, locked_until, must_change_password) VALUES
+  (39, 'dung.ct@demo.edu.vn',    '$2b$10$AdCNYR2CTjpsypjen.AFWOAf.tgsBLzmeVtg.l2KpsTamVmOtqtam', 'Cao Tuấn Dũng',        '0900000039', 'ACTIVE', 0, NULL, 0),
+  (40, 'hung.tt@demo.edu.vn',    '$2b$10$AdCNYR2CTjpsypjen.AFWOAf.tgsBLzmeVtg.l2KpsTamVmOtqtam', 'Trần Thế Hùng',        '0900000040', 'ACTIVE', 0, NULL, 0),
+  (41, 'phuong.nh@demo.edu.vn',  '$2b$10$AdCNYR2CTjpsypjen.AFWOAf.tgsBLzmeVtg.l2KpsTamVmOtqtam', 'Nguyễn Hồng Phương',   '0900000041', 'ACTIVE', 0, NULL, 0),
+  (42, 'hieu.nk@demo.edu.vn',    '$2b$10$AdCNYR2CTjpsypjen.AFWOAf.tgsBLzmeVtg.l2KpsTamVmOtqtam', 'Nguyễn Kiêm Hiếu',     '0900000042', 'ACTIVE', 0, NULL, 0),
+  (43, 'trang.ntt@demo.edu.vn',  '$2b$10$AdCNYR2CTjpsypjen.AFWOAf.tgsBLzmeVtg.l2KpsTamVmOtqtam', 'Nguyễn Thị Thu Trang', '0900000043', 'ACTIVE', 0, NULL, 0),
+  (44, 'trung.nt@demo.edu.vn',   '$2b$10$AdCNYR2CTjpsypjen.AFWOAf.tgsBLzmeVtg.l2KpsTamVmOtqtam', 'Ngô Thành Trung',      '0900000044', 'ACTIVE', 0, NULL, 0),
+  (45, 'thuan.nd@demo.edu.vn',   '$2b$10$AdCNYR2CTjpsypjen.AFWOAf.tgsBLzmeVtg.l2KpsTamVmOtqtam', 'Nguyễn Đình Thuận',    '0900000045', 'ACTIVE', 0, NULL, 0),
+  (46, 'vinh.lt@demo.edu.vn',    '$2b$10$AdCNYR2CTjpsypjen.AFWOAf.tgsBLzmeVtg.l2KpsTamVmOtqtam', 'Lã Thế Vinh',          '0900000046', 'ACTIVE', 0, NULL, 0),
+  (47, 'hiep.hv@demo.edu.vn',    '$2b$10$AdCNYR2CTjpsypjen.AFWOAf.tgsBLzmeVtg.l2KpsTamVmOtqtam', 'Hoàng Văn Hiệp',       '0900000047', 'ACTIVE', 0, NULL, 0),
+  (48, 'minh.dq224601@sis.demo.edu.vn',  '$2b$10$AdCNYR2CTjpsypjen.AFWOAf.tgsBLzmeVtg.l2KpsTamVmOtqtam', 'Đào Quang Minh',  NULL, 'ACTIVE', 0, NULL, 0),
+  (49, 'linh.pk224633@sis.demo.edu.vn',  '$2b$10$AdCNYR2CTjpsypjen.AFWOAf.tgsBLzmeVtg.l2KpsTamVmOtqtam', 'Phan Khánh Linh', NULL, 'ACTIVE', 0, NULL, 0),
+  (50, 'bao.tg224665@sis.demo.edu.vn',   '$2b$10$AdCNYR2CTjpsypjen.AFWOAf.tgsBLzmeVtg.l2KpsTamVmOtqtam', 'Trương Gia Bảo',  NULL, 'ACTIVE', 0, NULL, 0),
+  (51, 'huong.lt224697@sis.demo.edu.vn', '$2b$10$AdCNYR2CTjpsypjen.AFWOAf.tgsBLzmeVtg.l2KpsTamVmOtqtam', 'Lê Thu Hương',    NULL, 'ACTIVE', 0, NULL, 0),
+  (52, 'tai.nd224729@sis.demo.edu.vn',   '$2b$10$AdCNYR2CTjpsypjen.AFWOAf.tgsBLzmeVtg.l2KpsTamVmOtqtam', 'Nguyễn Đức Tài',  NULL, 'ACTIVE', 0, NULL, 0),
+  (53, 'ngoc.hb224761@sis.demo.edu.vn',  '$2b$10$AdCNYR2CTjpsypjen.AFWOAf.tgsBLzmeVtg.l2KpsTamVmOtqtam', 'Hồ Bảo Ngọc',     NULL, 'ACTIVE', 0, NULL, 0),
+  (54, 'phuc.vh224793@sis.demo.edu.vn',  '$2b$10$AdCNYR2CTjpsypjen.AFWOAf.tgsBLzmeVtg.l2KpsTamVmOtqtam', 'Vũ Hoàng Phúc',   NULL, 'ACTIVE', 0, NULL, 0),
+  (55, 'phuong.dm224825@sis.demo.edu.vn','$2b$10$AdCNYR2CTjpsypjen.AFWOAf.tgsBLzmeVtg.l2KpsTamVmOtqtam', 'Đinh Mai Phương', NULL, 'ACTIVE', 0, NULL, 0),
+  (56, 'anh.lt224857@sis.demo.edu.vn',   '$2b$10$AdCNYR2CTjpsypjen.AFWOAf.tgsBLzmeVtg.l2KpsTamVmOtqtam', 'Lương Tuấn Anh',  NULL, 'ACTIVE', 0, NULL, 0),
+  (57, 'hieu.km224889@sis.demo.edu.vn',  '$2b$10$AdCNYR2CTjpsypjen.AFWOAf.tgsBLzmeVtg.l2KpsTamVmOtqtam', 'Kiều Minh Hiếu',  NULL, 'ACTIVE', 0, NULL, 0),
+  (58, 'giang.tt224921@sis.demo.edu.vn', '$2b$10$AdCNYR2CTjpsypjen.AFWOAf.tgsBLzmeVtg.l2KpsTamVmOtqtam', 'Tạ Thu Giang',    NULL, 'ACTIVE', 0, NULL, 0);
+
+INSERT INTO user_roles (user_id, role_id) VALUES
+  (39, 2), (39, 3),          -- Cao Tuấn Dũng: GV kiêm Chủ nhiệm Bộ môn Khoa học dữ liệu
+  (40, 2), (41, 2), (42, 2), (43, 2), (44, 2), (45, 2), (46, 2), (47, 2),
+  (48, 1), (49, 1), (50, 1), (51, 1), (52, 1), (53, 1), (54, 1), (55, 1), (56, 1), (57, 1), (58, 1);
+
+-- Chủ nhiệm khoa: giảng viên kiêm (vai trò gán cho demo). Nguyễn Hồng Phương -> KHMT, Lã Thế Vinh -> KTMT
+INSERT INTO user_roles (user_id, role_id) VALUES (41, 6), (46, 6);
+UPDATE faculties SET head_id = 41 WHERE id = 1;
+UPDATE faculties SET head_id = 46 WHERE id = 2;
+UPDATE defense_councils SET approved_by = 46 WHERE id = 1;
+INSERT INTO notifications (user_id, type, title, body, ref_type, ref_id, is_read) VALUES
+  (46, 'COUNCIL_PENDING', 'Có hội đồng chờ chốt lịch', 'Giáo vụ đã lập hội đồng AIOT01. Xem lại rồi bấm Chốt lịch ở trang Hội đồng bảo vệ.', 'DEFENSE_COUNCIL', 2, 0);
+
+INSERT INTO lecturer_profiles (user_id, lecturer_code, academic_title, expertise, department_id) VALUES
+  (39, 'GV008', NULL, 'Agentic AI, mô hình ngôn ngữ lớn, đồ thị tri thức, chatbot',        3),
+  (40, 'GV009', NULL, 'Tối ưu hóa, mô hình ngôn ngữ lớn, hệ gợi ý, học tăng cường',       3),
+  (41, 'GV010', NULL, 'Khai phá dữ liệu, hệ gợi ý sản phẩm, lập trình ứng dụng',          3),
+  (42, 'GV011', NULL, 'Xử lý ngôn ngữ tự nhiên, khai phá văn bản',                        3),
+  (43, 'GV012', NULL, 'Kiểm thử phần mềm, xử lý tiếng nói tiếng Việt',                    3),
+  (44, 'GV013', NULL, 'Thị giác máy tính 3D, sinh trắc học, đồ họa máy tính',             2),
+  (45, 'GV014', NULL, 'IoT, định vị vệ tinh (GNSS), hệ thống lập trình trực tuyến',       2),
+  (46, 'GV015', NULL, 'Định vị dẫn đường, hệ nhúng Android, điều tra số',                 2),
+  (47, 'GV016', NULL, 'Định vị GPS, xử lý tín hiệu số, giám sát phương tiện',             2);
+
+INSERT INTO student_profiles (user_id, student_code, class_name, cohort, department_id) VALUES
+  (48, '20224601', 'IT1-01 K67',    'K67', 1), (49, '20224633', 'IT-E6 01 K67',  'K67', 3),
+  (50, '20224665', 'IT1-02 K67',    'K67', 1), (51, '20224697', 'IT-E10 01 K67', 'K67', 3),
+  (52, '20224729', 'IT1-01 K67',    'K67', 1), (53, '20224761', 'IT-EP 01 K67',  'K67', 3),
+  (54, '20224793', 'IT2-01 K67',    'K67', 2), (55, '20224825', 'IT2-02 K67',    'K67', 2),
+  (56, '20224857', 'IT-E7 01 K67',  'K67', 3), (57, '20224889', 'IT1-02 K67',    'K67', 3),
+  (58, '20224921', 'IT-E6 01 K67',  'K67', 3);
+
+INSERT INTO topics (id, period_id, department_id, lecturer_id, theme_id, title, description, required_skills, max_students, status, created_at, updated_at) VALUES
+  (37, 2, 1, 2,  3,  'Xây dựng website thương mại điện tử ứng dụng công nghệ blockchain',
+       'Website bán hàng thanh toán bằng tiền mã hóa, lưu lịch sử đơn hàng trên blockchain để minh bạch và chống sửa đổi.', 'Solidity, Web3, ReactJS', 1, 'APPROVED', '2026-11-25 09:00:00', '2026-11-27 09:00:00'),
+  (38, 2, 3, 40, 3,  'Development of a Multi-Factor Scoring Model for Evaluating Investment Potential of NFTs',
+       'Mô hình chấm điểm nhiều yếu tố (thanh khoản, cộng đồng, độ hiếm, lịch sử giao dịch) để đánh giá tiềm năng đầu tư của NFT.', 'Python, học máy, dữ liệu on-chain', 1, 'APPROVED', '2026-11-25 09:10:00', '2026-11-27 09:05:00'),
+  (39, 2, 3, 41, 3,  'Hệ thống NFT marketplace trên mạng SUI',
+       'Sàn giao dịch NFT trên blockchain SUI: đúc, niêm yết, đấu giá và mua bán NFT bằng hợp đồng thông minh Move.', 'Move, SUI, TypeScript', 1, 'APPROVED', '2026-11-25 09:20:00', '2026-11-27 09:10:00'),
+  (40, 2, 3, 39, 3,  'Phát triển ứng dụng đa nền tảng để sáng tác, đầu tư và chia sẻ truyện sử dụng công nghệ AI và Blockchain',
+       'Ứng dụng cho phép sáng tác truyện với trợ giúp của AI, phát hành chương truyện dưới dạng NFT và chia sẻ doanh thu cho người đầu tư.', 'Flutter, LLM, Solidity', 1, 'APPROVED', '2026-11-25 09:30:00', '2026-11-27 09:15:00'),
+  (41, 2, 1, 2,  3,  'Xây dựng hệ thống giao dịch phi tập trung Tokens và NFTs',
+       'Sàn giao dịch phi tập trung hỗ trợ hoán đổi token và mua bán NFT, cung cấp thanh khoản theo mô hình AMM.', 'Solidity, Ethereum, ReactJS', 1, 'APPROVED', '2026-11-25 09:40:00', '2026-11-27 09:20:00'),
+  (42, 2, 3, 43, 3,  'Manage License and Storage of Digital Assets Dapp',
+       'Ứng dụng phi tập trung quản lý giấy phép sử dụng và lưu trữ tài sản số trên IPFS, kiểm thử tự động hợp đồng thông minh.', 'Solidity, IPFS, kiểm thử tự động', 1, 'APPROVED', '2026-11-25 09:50:00', '2026-11-27 09:25:00'),
+  (43, 2, 2, 46, 10, 'Thiết bị giám sát hành trình tích hợp chống giả mạo tín hiệu định vị GNSS',
+       'Thiết bị giám sát hành trình cho phương tiện, phát hiện tín hiệu GNSS bị giả mạo (spoofing) và cảnh báo về máy chủ.', 'Hệ nhúng, GNSS, xử lý tín hiệu', 1, 'APPROVED', '2026-11-26 08:00:00', '2026-11-28 08:00:00'),
+  (44, 2, 2, 47, 10, 'Giải thuật heuristic giải bài toán Q bao phủ và Q kết nối trong mạng cảm biến không dây',
+       'Đề xuất giải thuật heuristic bố trí nút cảm biến sao cho mỗi mục tiêu được Q cảm biến bao phủ và mạng giữ Q đường kết nối.', 'C++ hoặc Python, giải thuật, mô phỏng mạng', 1, 'APPROVED', '2026-11-26 08:10:00', '2026-11-28 08:05:00'),
+  (45, 2, 3, 42, 9,  'Developing a Chatbot for recruitment data on social network',
+       'Thu thập tin tuyển dụng từ mạng xã hội, chuẩn hóa dữ liệu và xây dựng chatbot hỏi đáp việc làm bằng xử lý ngôn ngữ tự nhiên.', 'Python, NLP, crawler', 1, 'APPROVED', '2026-11-26 08:20:00', '2026-11-28 08:10:00'),
+  (46, 2, 3, 41, 9,  'Xây dựng hệ thống hồ dữ liệu phân tích dữ liệu chuyến bay sử dụng các thành phần của hệ sinh thái Hadoop',
+       'Hồ dữ liệu (data lake) cho dữ liệu chuyến bay với HDFS, Spark, Hive; trực quan hóa chỉ số đúng giờ và trễ chuyến.', 'Hadoop, Spark, Hive', 1, 'APPROVED', '2026-11-26 08:30:00', '2026-11-28 08:15:00'),
+  (47, 2, 3, 40, 9,  'Product Recommendation System on E-Commerce Platforms Based on Big Data',
+       'Hệ gợi ý sản phẩm cho sàn thương mại điện tử trên dữ liệu lớn: lọc cộng tác, mô hình học sâu, đánh giá ngoại tuyến và trực tuyến.', 'Spark, Python, hệ gợi ý', 1, 'APPROVED', '2026-11-26 08:40:00', '2026-11-28 08:20:00');
+
+INSERT INTO topic_reviews (topic_id, reviewer_id, decision, note, created_at) VALUES
+  (37, 2, 'APPROVED', NULL, '2026-11-27 09:00:00'), (38, 39, 'APPROVED', NULL, '2026-11-27 09:05:00'),
+  (39, 39, 'APPROVED', NULL, '2026-11-27 09:10:00'), (40, 2, 'APPROVED', NULL, '2026-11-27 09:15:00'),
+  (41, 2, 'APPROVED', NULL, '2026-11-27 09:20:00'), (42, 39, 'APPROVED', NULL, '2026-11-27 09:25:00'),
+  (43, 12, 'APPROVED', NULL, '2026-11-28 08:00:00'), (44, 12, 'APPROVED', NULL, '2026-11-28 08:05:00'),
+  (45, 39, 'APPROVED', NULL, '2026-11-28 08:10:00'), (46, 39, 'APPROVED', NULL, '2026-11-28 08:15:00'),
+  (47, 39, 'APPROVED', NULL, '2026-11-28 08:20:00');
+
+INSERT INTO topic_registrations (topic_id, student_id, preference_rank, status, decided_by, decision_note, decided_at, message, created_at) VALUES
+  (37, 48, 1, 'APPROVED', 2,  NULL, '2026-12-06 11:00:00', NULL, '2026-12-06 07:10:00'),
+  (38, 49, 1, 'APPROVED', 40, NULL, '2026-12-06 11:05:00', NULL, '2026-12-06 07:11:00'),
+  (39, 50, 1, 'APPROVED', 41, NULL, '2026-12-06 11:10:00', NULL, '2026-12-06 07:12:00'),
+  (40, 51, 1, 'APPROVED', 39, NULL, '2026-12-06 11:15:00', NULL, '2026-12-06 07:13:00'),
+  (41, 52, 1, 'APPROVED', 2,  NULL, '2026-12-06 11:20:00', NULL, '2026-12-06 07:14:00'),
+  (42, 53, 1, 'APPROVED', 43, NULL, '2026-12-06 11:25:00', NULL, '2026-12-06 07:15:00'),
+  (43, 54, 1, 'APPROVED', 46, NULL, '2026-12-06 11:30:00', NULL, '2026-12-06 07:16:00'),
+  (44, 55, 1, 'APPROVED', 47, NULL, '2026-12-06 11:35:00', NULL, '2026-12-06 07:17:00'),
+  (45, 56, 1, 'APPROVED', 42, NULL, '2026-12-06 11:40:00', NULL, '2026-12-06 07:18:00'),
+  (46, 57, 1, 'APPROVED', 41, NULL, '2026-12-06 11:45:00', NULL, '2026-12-06 07:19:00'),
+  (47, 58, 1, 'APPROVED', 40, NULL, '2026-12-06 11:50:00', NULL, '2026-12-06 07:20:00');
+
+UPDATE topics SET status = 'CLOSED' WHERE id BETWEEN 37 AND 47;
+
+INSERT INTO thesis_projects (id, topic_id, period_id, advisor_id, status) VALUES
+  (14, 37, 2, 2,  'ELIGIBLE_FOR_DEFENSE'), (15, 38, 2, 40, 'ELIGIBLE_FOR_DEFENSE'),
+  (16, 39, 2, 41, 'ELIGIBLE_FOR_DEFENSE'), (17, 40, 2, 39, 'ELIGIBLE_FOR_DEFENSE'),
+  (18, 41, 2, 2,  'ELIGIBLE_FOR_DEFENSE'), (19, 42, 2, 43, 'ELIGIBLE_FOR_DEFENSE'),
+  (20, 43, 2, 46, 'ELIGIBLE_FOR_DEFENSE'), (21, 44, 2, 47, 'ELIGIBLE_FOR_DEFENSE'),
+  (22, 45, 2, 42, 'ELIGIBLE_FOR_DEFENSE'), (23, 46, 2, 41, 'ELIGIBLE_FOR_DEFENSE'),
+  (24, 47, 2, 40, 'ELIGIBLE_FOR_DEFENSE');
+
+INSERT INTO thesis_project_members (project_id, student_id, period_id) VALUES
+  (14, 48, 2), (15, 49, 2), (16, 50, 2), (17, 51, 2), (18, 52, 2), (19, 53, 2),
+  (20, 54, 2), (21, 55, 2), (22, 56, 2), (23, 57, 2), (24, 58, 2);
+
+INSERT INTO progress_reports (id, project_id, milestone_id, report_type, version_no, submitted_by, title, content, status, feedback, reviewed_by, reviewed_at, submitted_at) VALUES
+  (15, 14, NULL, 'FINAL', 1, 48, 'Báo cáo tổng kết đồ án tốt nghiệp', 'Toàn văn báo cáo và mã nguồn.', 'APPROVED', 'Đủ điều kiện bảo vệ.', 2,  '2026-12-12 10:00:00', '2026-12-11 21:00:00'),
+  (16, 15, NULL, 'FINAL', 1, 49, 'Báo cáo tổng kết đồ án tốt nghiệp', 'Toàn văn báo cáo và mã nguồn.', 'APPROVED', 'Đủ điều kiện bảo vệ.', 40, '2026-12-12 10:05:00', '2026-12-11 21:05:00'),
+  (17, 16, NULL, 'FINAL', 1, 50, 'Báo cáo tổng kết đồ án tốt nghiệp', 'Toàn văn báo cáo và mã nguồn.', 'APPROVED', 'Đủ điều kiện bảo vệ.', 41, '2026-12-12 10:10:00', '2026-12-11 21:10:00'),
+  (18, 17, NULL, 'FINAL', 1, 51, 'Báo cáo tổng kết đồ án tốt nghiệp', 'Toàn văn báo cáo và mã nguồn.', 'APPROVED', 'Đủ điều kiện bảo vệ.', 39, '2026-12-12 10:15:00', '2026-12-11 21:15:00'),
+  (19, 18, NULL, 'FINAL', 1, 52, 'Báo cáo tổng kết đồ án tốt nghiệp', 'Toàn văn báo cáo và mã nguồn.', 'APPROVED', 'Đủ điều kiện bảo vệ.', 2,  '2026-12-12 10:20:00', '2026-12-11 21:20:00'),
+  (20, 19, NULL, 'FINAL', 1, 53, 'Báo cáo tổng kết đồ án tốt nghiệp', 'Toàn văn báo cáo và mã nguồn.', 'APPROVED', 'Đủ điều kiện bảo vệ.', 43, '2026-12-12 10:25:00', '2026-12-11 21:25:00'),
+  (21, 20, NULL, 'FINAL', 1, 54, 'Báo cáo tổng kết đồ án tốt nghiệp', 'Toàn văn báo cáo và mã nguồn.', 'APPROVED', 'Đủ điều kiện bảo vệ.', 46, '2026-12-12 10:30:00', '2026-12-11 21:30:00'),
+  (22, 21, NULL, 'FINAL', 1, 55, 'Báo cáo tổng kết đồ án tốt nghiệp', 'Toàn văn báo cáo và mã nguồn.', 'APPROVED', 'Đủ điều kiện bảo vệ.', 47, '2026-12-12 10:35:00', '2026-12-11 21:35:00'),
+  (23, 22, NULL, 'FINAL', 1, 56, 'Báo cáo tổng kết đồ án tốt nghiệp', 'Toàn văn báo cáo và mã nguồn.', 'APPROVED', 'Đủ điều kiện bảo vệ.', 42, '2026-12-12 10:40:00', '2026-12-11 21:40:00'),
+  (24, 23, NULL, 'FINAL', 1, 57, 'Báo cáo tổng kết đồ án tốt nghiệp', 'Toàn văn báo cáo và mã nguồn.', 'APPROVED', 'Đủ điều kiện bảo vệ.', 41, '2026-12-12 10:45:00', '2026-12-11 21:45:00'),
+  (25, 24, NULL, 'FINAL', 1, 58, 'Báo cáo tổng kết đồ án tốt nghiệp', 'Toàn văn báo cáo và mã nguồn.', 'APPROVED', 'Đủ điều kiện bảo vệ.', 40, '2026-12-12 10:50:00', '2026-12-11 21:50:00');
+
+INSERT INTO report_attachments (report_id, kind, url) VALUES
+  (15, 'LINK', 'https://github.com/example-team/blockchain-ecommerce'), (16, 'LINK', 'https://github.com/example-team/nft-scoring'),
+  (17, 'LINK', 'https://github.com/example-team/sui-nft-marketplace'),  (18, 'LINK', 'https://github.com/example-team/ai-story-nft'),
+  (19, 'LINK', 'https://github.com/example-team/dex-tokens-nfts'),      (20, 'LINK', 'https://github.com/example-team/digital-asset-dapp'),
+  (21, 'LINK', 'https://github.com/example-team/gnss-anti-spoofing'),   (22, 'LINK', 'https://github.com/example-team/q-coverage-wsn'),
+  (23, 'LINK', 'https://github.com/example-team/recruit-chatbot'),      (24, 'LINK', 'https://github.com/example-team/flight-data-lake'),
+  (25, 'LINK', 'https://github.com/example-team/bigdata-recsys');

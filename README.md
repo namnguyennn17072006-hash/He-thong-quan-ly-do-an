@@ -7,8 +7,10 @@
 - [`backend/`](backend/README.md) — FastAPI backend (SQLAlchemy 2, Pydantic 2, PyMySQL, JWT, bcrypt) và phục vụ static frontend.
 - [`frontend/`](frontend/README.md) — Giao diện HTML/CSS/JS thuần, không cần bước build.
 - [`database/`](database/docs/ERD.md) — Docker Compose (MySQL 8.4 + Adminer), script khởi tạo schema/seed và tài liệu ERD.
-- [`docs/`](docs/product_backlog.md) — Đặc tả yêu cầu và Product Backlog.
-  - Sprint 3: [báo cáo công việc](docs/sprint3_bao_cao_cong_viec.md) · [luồng hoạt động & kiểm thử](docs/sprint3_luong_hoat_dong_va_kiem_thu.md)
+- [`docs/`](docs/product_vision.md) — Tài liệu quản lý dự án, đặc tả & sơ đồ UML:
+  - Quản lý dự án: [Product Vision](docs/product_vision.md) · [Product Backlog](docs/product_backlog.md) · [Sprint Backlogs](docs/sprint_backlogs.md) · [User Stories](docs/user_stories.md) · [Bảng truy vết (RTM)](docs/traceability_matrix.md) · [Mức độ hoàn thành từng Sprint](docs/sprint_progress.md)
+  - Chi tiết theo Sprint: [Sprint 3 — báo cáo](docs/sprint3_bao_cao_cong_viec.md) · [Sprint 3 — luồng & kiểm thử](docs/sprint3_luong_hoat_dong_va_kiem_thu.md) · [Sprint 4 — backlog chi tiết](docs/sprint4_backlog.md) · [Quy chuẩn Git](docs/quy_chuan_git.md)
+  - Sơ đồ UML: [`docs/diagrams/`](docs/diagrams/use-case-diagram.md)
 
 ## Chạy hệ thống local
 
@@ -109,8 +111,10 @@ Quy ước email: giảng viên `<tên>.<chữ cái đầu họ + tên đệm>@d
 |---|---|---|
 | `admin@demo.edu.vn` | `ADMIN` | Quản trị hệ thống |
 | `ha.nguyen@demo.edu.vn` | `ACADEMIC_STAFF` | Giáo vụ khoa |
-| `duc.tv@demo.edu.vn` | `LECTURER`, `HEAD_OF_DEPT` | Trần Vĩnh Đức — Chủ nhiệm bộ môn Khoa Khoa học Máy tính |
-| `ngoc.tn@demo.edu.vn` | `LECTURER`, `HEAD_OF_DEPT` | Trần Nguyên Ngọc — Chủ nhiệm bộ môn Khoa Kỹ thuật Máy tính |
+| `duc.tv@demo.edu.vn` | `LECTURER`, `HEAD_OF_DEPT` | Trần Vĩnh Đức — Chủ nhiệm Bộ môn An ninh mạng |
+| `ngoc.tn@demo.edu.vn` | `LECTURER`, `HEAD_OF_DEPT` | Trần Nguyên Ngọc — Chủ nhiệm Bộ môn Hệ thống nhúng |
+| `phuong.nh@demo.edu.vn` | `LECTURER`, `HEAD_OF_FACULTY` | Nguyễn Hồng Phương — giảng viên kiêm **Chủ nhiệm khoa KHMT** (vai trò gán cho demo): chốt / mở lại / mở khóa điểm hội đồng chủ đề KHMT |
+| `vinh.lt@demo.edu.vn` | `LECTURER`, `HEAD_OF_FACULTY` | Lã Thế Vinh — giảng viên kiêm **Chủ nhiệm khoa KTMT** (vai trò gán cho demo): hội đồng chủ đề KTMT (ATKGS01, AIOT01) |
 | `thanh.nt@demo.edu.vn` | `LECTURER` | Nguyễn Tiến Thành (KHMT) — có nguyện vọng chờ duyệt |
 | `oanh.nt@demo.edu.vn` | `LECTURER` | Nguyễn Thị Oanh (KHMT) — có đề tài bị yêu cầu chỉnh sửa và bị từ chối |
 | `trung.tt@demo.edu.vn` | `LECTURER` | Trịnh Thành Trung (KHMT) — có đề tài chờ duyệt |

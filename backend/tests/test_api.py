@@ -109,11 +109,27 @@ CREATE TABLE period_milestones (
     end_at DATETIME NOT NULL,
     FOREIGN KEY (period_id) REFERENCES thesis_periods (id) ON DELETE CASCADE
 );
+CREATE TABLE faculties (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    code TEXT NOT NULL UNIQUE,
+    name TEXT NOT NULL,
+    head_id INTEGER NULL,
+    FOREIGN KEY (head_id) REFERENCES users (id)
+);
+CREATE TABLE topic_themes (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    code TEXT NOT NULL UNIQUE,
+    name TEXT NOT NULL,
+    faculty_id INTEGER NULL,
+    is_active INTEGER NOT NULL DEFAULT 1,
+    sort_order INTEGER NOT NULL DEFAULT 0
+);
 CREATE TABLE topics (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     period_id INTEGER NOT NULL,
     department_id INTEGER NOT NULL,
     lecturer_id INTEGER NOT NULL,
+    theme_id INTEGER,
     title TEXT NOT NULL,
     description TEXT NOT NULL,
     required_skills TEXT,
@@ -123,7 +139,8 @@ CREATE TABLE topics (
     updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (period_id) REFERENCES thesis_periods (id),
     FOREIGN KEY (department_id) REFERENCES departments (id),
-    FOREIGN KEY (lecturer_id) REFERENCES lecturer_profiles (user_id)
+    FOREIGN KEY (lecturer_id) REFERENCES lecturer_profiles (user_id),
+    FOREIGN KEY (theme_id) REFERENCES topic_themes (id)
 );
 CREATE TABLE topic_reviews (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -157,6 +174,10 @@ CREATE TABLE thesis_projects (
     period_id INTEGER NOT NULL,
     advisor_id INTEGER NOT NULL,
     status TEXT NOT NULL DEFAULT 'IN_PROGRESS',
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE (id, period_id),
+    UNIQUE (id, advisor_id),
     FOREIGN KEY (topic_id) REFERENCES topics (id),
     FOREIGN KEY (period_id) REFERENCES thesis_periods (id),
     FOREIGN KEY (advisor_id) REFERENCES lecturer_profiles (user_id)
@@ -165,10 +186,157 @@ CREATE TABLE thesis_project_members (
     project_id INTEGER NOT NULL,
     student_id INTEGER NOT NULL,
     period_id INTEGER NOT NULL,
+    joined_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (project_id, student_id),
     UNIQUE (student_id, period_id),
     FOREIGN KEY (project_id) REFERENCES thesis_projects (id) ON DELETE CASCADE,
     FOREIGN KEY (student_id) REFERENCES student_profiles (user_id)
+);
+CREATE TABLE project_milestones (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    project_id INTEGER NOT NULL,
+    title TEXT NOT NULL,
+    description TEXT,
+    milestone_type TEXT NOT NULL DEFAULT 'CUSTOM',
+    due_date DATE NOT NULL,
+    sort_order INTEGER NOT NULL DEFAULT 0,
+    created_by INTEGER NOT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE (id, project_id),
+    FOREIGN KEY (project_id) REFERENCES thesis_projects (id) ON DELETE CASCADE,
+    FOREIGN KEY (created_by) REFERENCES users (id)
+);
+CREATE TABLE tasks (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    project_id INTEGER NOT NULL,
+    milestone_id INTEGER,
+    title TEXT NOT NULL,
+    description TEXT,
+    priority TEXT NOT NULL DEFAULT 'MEDIUM',
+    deadline DATETIME NOT NULL,
+    status TEXT NOT NULL DEFAULT 'TODO',
+    assignee_id INTEGER,
+    created_by INTEGER NOT NULL,
+    completed_at DATETIME,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (project_id) REFERENCES thesis_projects (id) ON DELETE CASCADE,
+    FOREIGN KEY (milestone_id, project_id) REFERENCES project_milestones (id, project_id) ON DELETE CASCADE,
+    FOREIGN KEY (project_id, assignee_id) REFERENCES thesis_project_members (project_id, student_id) ON DELETE CASCADE,
+    FOREIGN KEY (created_by) REFERENCES users (id)
+);
+CREATE TABLE progress_reports (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    project_id INTEGER NOT NULL,
+    milestone_id INTEGER,
+    report_type TEXT NOT NULL DEFAULT 'PROGRESS',
+    version_no INTEGER NOT NULL DEFAULT 1,
+    submitted_by INTEGER NOT NULL,
+    title TEXT NOT NULL,
+    content TEXT,
+    status TEXT NOT NULL DEFAULT 'SUBMITTED',
+    feedback TEXT,
+    reviewed_by INTEGER,
+    reviewed_at DATETIME,
+    submitted_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    milestone_key INTEGER GENERATED ALWAYS AS (IFNULL(milestone_id, 0)) STORED,
+    UNIQUE (project_id, report_type, milestone_key, version_no),
+    CHECK (report_type = 'FINAL' OR milestone_id IS NOT NULL),
+    CHECK (status = 'SUBMITTED' OR reviewed_by IS NOT NULL),
+    FOREIGN KEY (project_id) REFERENCES thesis_projects (id) ON DELETE CASCADE,
+    FOREIGN KEY (milestone_id, project_id) REFERENCES project_milestones (id, project_id),
+    FOREIGN KEY (project_id, submitted_by) REFERENCES thesis_project_members (project_id, student_id),
+    FOREIGN KEY (reviewed_by) REFERENCES users (id)
+);
+CREATE TABLE report_attachments (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    report_id INTEGER NOT NULL,
+    kind TEXT NOT NULL,
+    file_name TEXT,
+    storage_path TEXT,
+    mime_type TEXT,
+    file_size_bytes INTEGER,
+    url TEXT,
+    FOREIGN KEY (report_id) REFERENCES progress_reports (id) ON DELETE CASCADE
+);
+CREATE TABLE rooms (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    code TEXT NOT NULL UNIQUE,
+    building TEXT,
+    name TEXT NOT NULL,
+    capacity INTEGER NOT NULL DEFAULT 30,
+    layout_image_url TEXT,
+    is_active INTEGER NOT NULL DEFAULT 1
+);
+CREATE TABLE meeting_slots (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    lecturer_id INTEGER NOT NULL,
+    start_at DATETIME NOT NULL,
+    end_at DATETIME NOT NULL,
+    mode TEXT NOT NULL DEFAULT 'ONLINE',
+    meeting_link TEXT,
+    room_id INTEGER,
+    agenda TEXT,
+    status TEXT NOT NULL DEFAULT 'AVAILABLE',
+    project_id INTEGER,
+    booked_by INTEGER,
+    booked_at DATETIME,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE (lecturer_id, start_at),
+    CHECK (end_at > start_at),
+    CHECK (mode <> 'OFFLINE' OR room_id IS NOT NULL),
+    CHECK (status <> 'BOOKED' OR (project_id IS NOT NULL AND booked_by IS NOT NULL AND booked_at IS NOT NULL)),
+    FOREIGN KEY (lecturer_id) REFERENCES lecturer_profiles (user_id),
+    FOREIGN KEY (room_id) REFERENCES rooms (id),
+    FOREIGN KEY (project_id, lecturer_id) REFERENCES thesis_projects (id, advisor_id),
+    FOREIGN KEY (project_id, booked_by) REFERENCES thesis_project_members (project_id, student_id)
+);
+CREATE TABLE defense_councils (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    period_id INTEGER NOT NULL,
+    code TEXT NOT NULL,
+    name TEXT NOT NULL,
+    room_id INTEGER NOT NULL,
+    start_at DATETIME NOT NULL,
+    end_at DATETIME NOT NULL,
+    status TEXT NOT NULL DEFAULT 'DRAFT',
+    created_by INTEGER NOT NULL,
+    approved_by INTEGER,
+    approved_at DATETIME,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE (period_id, code),
+    CHECK (end_at > start_at),
+    CHECK (status <> 'APPROVED' OR (approved_by IS NOT NULL AND approved_at IS NOT NULL)),
+    FOREIGN KEY (period_id) REFERENCES thesis_periods (id),
+    FOREIGN KEY (room_id) REFERENCES rooms (id),
+    FOREIGN KEY (created_by) REFERENCES users (id),
+    FOREIGN KEY (approved_by) REFERENCES users (id)
+);
+CREATE TABLE council_members (
+    council_id INTEGER NOT NULL,
+    lecturer_id INTEGER NOT NULL,
+    role TEXT NOT NULL,
+    PRIMARY KEY (council_id, lecturer_id),
+    FOREIGN KEY (council_id) REFERENCES defense_councils (id) ON DELETE CASCADE,
+    FOREIGN KEY (lecturer_id) REFERENCES lecturer_profiles (user_id)
+);
+CREATE UNIQUE INDEX uq_council_one_chair_one_secretary ON council_members (council_id, role) WHERE role <> 'MEMBER';
+CREATE TABLE defense_sessions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    council_id INTEGER NOT NULL,
+    project_id INTEGER NOT NULL UNIQUE,
+    reviewer_id INTEGER NOT NULL,
+    order_no INTEGER NOT NULL,
+    start_at DATETIME NOT NULL,
+    end_at DATETIME NOT NULL,
+    UNIQUE (council_id, order_no),
+    CHECK (end_at > start_at),
+    FOREIGN KEY (council_id) REFERENCES defense_councils (id) ON DELETE CASCADE,
+    FOREIGN KEY (project_id) REFERENCES thesis_projects (id),
+    FOREIGN KEY (reviewer_id) REFERENCES lecturer_profiles (user_id)
 );
 CREATE TABLE grade_rubrics (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -177,6 +345,7 @@ CREATE TABLE grade_rubrics (
     name TEXT NOT NULL,
     weight REAL NOT NULL DEFAULT 1.0,
     is_active INTEGER NOT NULL DEFAULT 1,
+    UNIQUE (period_id, grader_role),
     FOREIGN KEY (period_id) REFERENCES thesis_periods (id)
 );
 CREATE TABLE grades (
@@ -187,7 +356,15 @@ CREATE TABLE grades (
     grader_role TEXT NOT NULL,
     grader_id INTEGER NOT NULL,
     total_score REAL NOT NULL,
+    comment TEXT,
     status TEXT NOT NULL DEFAULT 'DRAFT',
+    submitted_at DATETIME,
+    approved_by INTEGER,
+    approved_at DATETIME,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE (project_id, student_id, grader_role, grader_id),
+    CHECK (total_score BETWEEN 0 AND 10),
     FOREIGN KEY (project_id) REFERENCES thesis_projects (id),
     FOREIGN KEY (rubric_id) REFERENCES grade_rubrics (id)
 );
@@ -752,11 +929,19 @@ class BackendSprint2Tests(unittest.TestCase):
             "GET", "/api/semesters/2/topics", headers=self._auth_header(sv_token), query={"include_unapproved": "true"}
         )
         self.assertEqual(code, 403)
+        # Giảng viên chỉ thấy đề tài chưa duyệt của chính mình (topic 3 chờ duyệt là của thầy An)
         code, topics_lec, _ = self.client.request(
             "GET", "/api/semesters/2/topics", headers=self._auth_header(lecturer_token), query={"include_unapproved": "true"}
         )
         self.assertEqual(code, 200)
-        self.assertEqual(len(topics_lec), 2)
+        self.assertEqual([t["id"] for t in topics_lec], [2])
+        # CNBM thấy đề tài chưa duyệt của bộ môn mình; giáo vụ thấy tất cả
+        for token in (self._login("an.tran@demo.edu.vn"), staff_token):
+            code, topics_all, _ = self.client.request(
+                "GET", "/api/semesters/2/topics", headers=self._auth_header(token), query={"include_unapproved": "true"}
+            )
+            self.assertEqual(code, 200)
+            self.assertEqual(len(topics_all), 2)
 
         # Archive: student does NOT see final_score; lecturer DOES see final_score
         code, arch_sv, _ = self.client.request("GET", "/api/semesters/1/archive", headers=self._auth_header(sv_token))

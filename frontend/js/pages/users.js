@@ -5,7 +5,7 @@
     const { esc, icon } = GPM;
 
     const PAGE_SIZE = 10;
-    const ROLE_CODES = ["STUDENT", "LECTURER", "HEAD_OF_DEPT", "ACADEMIC_STAFF", "ADMIN"];
+    const ROLE_CODES = ["STUDENT", "LECTURER", "HEAD_OF_DEPT", "HEAD_OF_FACULTY", "ACADEMIC_STAFF", "ADMIN"];
     const EMAIL_RE = /^[^\s@]+@[^\s@]+\.edu(\.[a-z]{2})?$/i;
 
     const listBox = document.getElementById("list");

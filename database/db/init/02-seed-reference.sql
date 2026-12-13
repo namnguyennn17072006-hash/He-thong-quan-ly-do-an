@@ -5,9 +5,10 @@ SET NAMES utf8mb4;
 INSERT INTO roles (id, code, name, description) VALUES
   (1, 'STUDENT', 'Sinh viên (Student)', 'Người thực hiện đồ án: đăng ký đề tài, nộp báo cáo, đặt lịch họp, xem lịch bảo vệ và xem điểm.'),
   (2, 'LECTURER', 'Giảng viên hướng dẫn / Phản biện (Lecturer)', 'Ra đề tài, duyệt sinh viên, giao task, theo dõi tiến độ, lên lịch họp và chấm điểm.'),
-  (3, 'HEAD_OF_DEPT', 'Chủ nhiệm bộ môn / Quản lý Khoa (Head of Dept)', 'Kiểm duyệt danh sách đề tài, phân công phản biện, chốt hội đồng và thống kê.'),
+  (3, 'HEAD_OF_DEPT', 'Chủ nhiệm bộ môn (Head of Dept)', 'Duyệt đề tài, phân công sinh viên chưa có đề tài, theo dõi tiến độ đồ án của bộ môn và thống kê.'),
   (4, 'ACADEMIC_STAFF', 'Giáo vụ Khoa (Academic Staff)', 'Tổ chức hội đồng, phân công phòng ốc, lên lịch bảo vệ chính thức.'),
-  (5, 'ADMIN', 'Quản trị hệ thống (System Admin)', 'Thiết lập môi trường, cấp phát tài khoản, phân quyền và bảo trì dữ liệu.');
+  (5, 'ADMIN', 'Quản trị hệ thống (System Admin)', 'Thiết lập môi trường, cấp phát tài khoản, phân quyền và bảo trì dữ liệu.'),
+  (6, 'HEAD_OF_FACULTY', 'Chủ nhiệm khoa (Head of Faculty)', 'Giảng viên kiêm. Chốt lịch, mở lại hội đồng bảo vệ và mở khóa điểm đã chốt của khoa mình (khoa của chủ đề đề tài).');
 
 INSERT INTO resources (id, code, group_name, name) VALUES
   (1, 'PROFILE', 'Tài khoản', 'Thông tin cá nhân (Profile)'),
@@ -40,20 +41,21 @@ INSERT INTO role_permissions (role_id, resource_id, can_create, can_read, can_up
   (2, 4, 0, 1, 0, 0, 1, NULL),
   (4, 4, 0, 1, 0, 0, 0, NULL),
   (3, 4, 0, 1, 0, 0, 0, NULL),
-  (1, 5, 0, 1, 0, 0, 0, NULL),
+  (1, 5, 0, 1, 1, 0, 0, 'U = Chỉ đổi trạng thái task của mình / cả nhóm (Sprint 4 - Q2)'),
   (2, 5, 1, 1, 1, 1, 0, NULL),
   (4, 5, 0, 1, 0, 0, 0, NULL),
   (3, 5, 0, 1, 0, 0, 0, NULL),
-  (1, 6, 1, 1, 1, 0, 0, NULL),
-  (2, 6, 0, 1, 0, 0, 0, NULL),
+  (1, 6, 1, 1, 0, 0, 0, 'C = Nộp báo cáo; nộp lại = tạo phiên bản mới (Sprint 4 - Q5)'),
+  (2, 6, 0, 1, 1, 0, 1, 'U/A = Nhận xét, duyệt / yêu cầu sửa (Sprint 4 - Q1)'),
   (4, 6, 0, 1, 0, 0, 0, NULL),
   (3, 6, 0, 1, 0, 0, 0, NULL),
-  (1, 7, 1, 1, 0, 0, 0, 'C = Đăng ký'),
+  (1, 7, 1, 1, 1, 0, 0, 'C = Đặt slot; U = Huỷ trước 24 giờ (Sprint 4 - Q3)'),
   (2, 7, 1, 1, 1, 1, 0, 'C = Tạo slot'),
   (1, 8, 0, 1, 0, 0, 0, NULL),
   (2, 8, 0, 1, 0, 0, 0, NULL),
   (4, 8, 1, 1, 1, 1, 0, NULL),
-  (3, 8, 0, 1, 0, 0, 1, NULL),
+  (3, 8, 0, 1, 0, 0, 0, NULL),
+  (6, 8, 0, 1, 0, 0, 1, 'A = Chốt lịch, mở lại hội đồng (Sprint 5)'),
   (1, 9, 0, 1, 0, 0, 0, NULL),
   (2, 9, 1, 1, 1, 0, 0, NULL),
   (4, 9, 0, 1, 0, 0, 0, NULL),
@@ -61,4 +63,7 @@ INSERT INTO role_permissions (role_id, resource_id, can_create, can_read, can_up
   (1, 10, 0, 1, 0, 0, 0, NULL),
   (2, 10, 1, 1, 1, 0, 0, NULL),
   (4, 10, 0, 1, 1, 0, 0, NULL),
-  (3, 10, 0, 1, 0, 0, 1, NULL);
+  (3, 10, 0, 1, 0, 0, 0, NULL),
+  (6, 1, 0, 1, 1, 0, 0, NULL),
+  (6, 9, 0, 1, 0, 0, 0, NULL),
+  (6, 10, 0, 1, 0, 0, 1, 'A = Mở khóa điểm đã chốt (Sprint 5)');

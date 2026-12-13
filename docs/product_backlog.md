@@ -1,112 +1,84 @@
-# Product Backlog — Sprint 1 (v2)
+# Product Backlog — Hệ thống Quản lý Đồ án Tốt nghiệp
 
-## 1. Phạm vi & Tổng quan Sprint 1
-
-Tài liệu này quy định các hạng mục công việc (Product Backlog Items), tiêu chí chấp nhận (Acceptance Criteria) và quy tắc nghiệp vụ cho **Sprint 1** của hệ thống Quản lý Đồ án.
-
-### 1.1. Các Module trong phạm vi Sprint 1
-* **Auth & RBAC (Xác thực & Phân quyền):** Đăng nhập hệ thống, quản lý phiên làm việc, phân quyền 5 nhóm vai trò chuẩn trên từng màn hình và API.
-* **Quản lý Kỳ đồ án & Đợt đăng ký (Academic Period / Registration Window):** Tạo kỳ đồ án, mở/đóng đợt đăng ký, cấu hình giới hạn số lượng sinh viên/nhóm và kiểm soát trạng thái hoạt động.
-* **Đề xuất & Duyệt Đề tài (Topic Proposal & Approval):** Giảng viên tạo đề tài, Chủ nhiệm bộ môn duyệt/từ chối/yêu cầu chỉnh sửa, công bố danh sách đề tài đạt chuẩn.
-* **Đăng ký Đề tài & Phân công Giảng viên Hướng dẫn (Registration & Assignment):** Sinh viên đăng ký nguyện vọng/đề tài, kiểm tra ràng buộc điều kiện, phê duyệt đăng ký và gán GVHD chính thức.
-* **Giao diện Dashboard & Điều hướng theo Vai trò (Role-based UI & Navigation):** Hiển thị menu, widget thống kê và danh sách tác vụ tương ứng với từng vai trò người dùng.
-
-### 1.2. Ma trận Vai trò & Quyền hạn (RBAC Summary)
-
-| Vai trò (`roles.code`) | Tên hiển thị | Phạm vi chức năng chính trong Sprint 1 |
-| :--- | :--- | :--- |
-| `STUDENT` | Sinh viên | Xem danh sách đề tài đã duyệt, đăng ký đề tài trong thời gian mở đợt, theo dõi trạng thái đăng ký. |
-| `LECTURER` | Giảng viên | Đề xuất đề tài mới, chỉnh sửa đề tài bị yêu cầu sửa, xem danh sách sinh viên đăng ký vào đề tài của mình. |
-| `HEAD_OF_DEPT` | Chủ nhiệm bộ môn | Duyệt / từ chối / yêu cầu chỉnh sửa đề tài thuộc bộ môn; phê duyệt phân công GVHD. |
-| `ACADEMIC_STAFF` | Giáo vụ Khoa | Khởi tạo và quản lý kỳ đồ án, thiết lập mốc thời gian các đợt đăng ký, quản lý danh sách sinh viên/giảng viên đủ điều kiện. |
-| `ADMIN` | Quản trị hệ thống | Quản lý tài khoản, gán vai trò (`roles`), cấu hình tham số hệ thống và giám sát nhật ký truy cập. |
+> **Đầu mục quản lý dự án (2):** Danh sách toàn bộ hạng mục công việc (*Product Backlog Items — PBI*) của **Hệ thống Quản lý Đồ án Tốt nghiệp** qua 6 Epic và 5 Sprint, được đồng bộ với [`product_vision.md`](product_vision.md), [`user_stories.md`](user_stories.md), [`Dac_ta_Yeu_cau_Sprint1_v2.xlsx`](Dac_ta_Yeu_cau_Sprint1_v2.xlsx), mã nguồn thực tế (`backend/`, `frontend/`, `database/`) và các quyết định nghiệp vụ đã chốt ở Sprint 3 & Sprint 4.
 
 ---
 
-## 2. Danh sách Product Backlog (Sprint 1)
+## 1. Phạm vi & Tổng quan các Epic
 
-| ID | Module | User Story / Hạng mục công việc | Vai trò chính | Độ ưu tiên | Story Points | Trạng thái |
-| :--- | :--- | :--- | :--- | :---: | :---: | :---: |
-| **PB-01** | Auth & RBAC | Là người dùng hệ thống, tôi muốn đăng nhập bằng tài khoản được cấp để truy cập đúng không gian làm việc theo vai trò của mình. | Tất cả vai trò | Cao (High) | 5 | To Do |
-| **PB-02** | Auth & RBAC | Là Quản trị viên, tôi muốn quản lý người dùng và gán vai trò (`STUDENT`, `LECTURER`, `HEAD_OF_DEPT`, `ACADEMIC_STAFF`, `ADMIN`) để kiểm soát quyền truy cập API & giao diện. | `ADMIN` | Cao (High) | 5 | To Do |
-| **PB-03** | Kỳ đồ án | Là Giáo vụ Khoa, tôi muốn tạo và cấu hình Kỳ đồ án (tên kỳ, năm học, thời gian bắt đầu/kết thúc đợt đăng ký, số SV tối đa/đề tài) để mở đợt thực hiện đồ án. | `ACADEMIC_STAFF` | Cao (High) | 5 | To Do |
-| **PB-04** | Quản lý Đề tài | Là Giảng viên, tôi muốn tạo đề xuất đề tài mới (tên đề tài, mô tả, yêu cầu kỹ năng, số lượng SV tối đa) và gửi duyệt lên Bộ môn. | `LECTURER` | Cao (High) | 5 | To Do |
-| **PB-05** | Quản lý Đề tài | Là Giảng viên, tôi muốn cập nhật hoặc xóa đề tài của mình khi đề tài đang ở trạng thái Nháp (`DRAFT`) hoặc Cần chỉnh sửa (`REVISION_REQUIRED`). | `LECTURER` | Trung bình (Medium) | 3 | To Do |
-| **PB-06** | Quản lý Đề tài | Là Chủ nhiệm bộ môn, tôi muốn xem danh sách đề tài chờ duyệt, thực hiện Duyệt (`APPROVED`), Từ chối (`REJECTED`) hoặc Yêu cầu chỉnh sửa (`REVISION_REQUIRED`) kèm lý do. | `HEAD_OF_DEPT` | Cao (High) | 5 | To Do |
-| **PB-07** | Đăng ký Đề tài | Là Sinh viên, tôi muốn xem danh sách các đề tài đã được duyệt (`APPROVED`) trong kỳ hiện tại kèm bộ lọc theo giảng viên, chuyên ngành và số chỗ còn trống. | `STUDENT` | Cao (High) | 3 | To Do |
-| **PB-08** | Đăng ký Đề tài | Là Sinh viên, tôi muốn đăng ký vào một đề tài còn trống trong thời gian mở đợt đăng ký và có thể hủy đăng ký trước khi được chốt. | `STUDENT` | Cao (High) | 8 | To Do |
-| **PB-09** | Phân công GVHD | Là Chủ nhiệm bộ môn / Giảng viên, tôi muốn xác nhận sinh viên đăng ký và chốt danh sách phân công GVHD chính thức cho từng sinh viên. | `HEAD_OF_DEPT`, `LECTURER` | Cao (High) | 5 | To Do |
-| **PB-10** | Dashboard UI | Là người dùng đã đăng nhập, tôi muốn thấy thanh điều hướng (Sidebar/Navbar) và trang tổng quan hiển thị đúng chức năng và số liệu theo vai trò của mình. | Tất cả vai trò | Trung bình (Medium) | 3 | To Do |
+| Mã Epic | Tên Epic | Mục tiêu Vision | Sprint triển khai | Trạng thái |
+|---|---|---|---|:-:|
+| **EP1** | Xác thực, Tài khoản & Phân quyền (RBAC) | VIS-01 | Sprint 2 | Hoàn thành |
+| **EP2** | Quản lý Học kỳ, Đợt đồ án & Lưu trữ | VIS-02 | Sprint 2 | Hoàn thành |
+| **EP3** | Đề xuất, Duyệt, Đăng ký Nguyện vọng 1–3 & Phân công Đề tài | VIS-03, VIS-04 | Sprint 3 | Hoàn thành |
+| **EP4** | Trang Tổng quan (Dashboard) & Thông báo Hệ thống | VIS-05 | Sprint 2–4 | Hoàn thành |
+| **EP5** | Quản lý Tiến độ Đồ án, Báo cáo & Lịch họp Hướng dẫn | VIS-06, VIS-07 | Sprint 4 | Hoàn thành |
+| **EP6** | Tổ chức Hội đồng Bảo vệ & Chấm điểm Tổng kết | VIS-08 | Sprint 5 | Hoàn thành |
 
----
+### Ma trận Vai trò & Quyền hạn (RBAC Summary)
 
-## 3. Chi tiết Tiêu chí Chấp nhận (Acceptance Criteria) & Nghiệp vụ
-
-### PB-01: Đăng nhập & Quản lý phiên làm việc
-* **Mô tả:** Xác thực thông tin đăng nhập (Email/Mã số + Mật khẩu), cấp phát JWT Token (Access Token & Refresh Token) và điều hướng về Dashboard tương ứng.
-* **Tiêu chí chấp nhận (AC):**
-  * Đăng nhập thành công với tài khoản hợp lệ, trả về thông tin user kèm danh sách `roles`.
-  * Sai mật khẩu hoặc tài khoản không tồn tại hiển thị thông báo lỗi rõ ràng, không tiết lộ chi tiết nhạy cảm.
-  * Tài khoản bị khóa (`INACTIVE` / `LOCKED`) không thể đăng nhập và nhận thông báo liên hệ Giáo vụ/Admin.
-  * Token hết hạn tự động chuyển hướng về trang đăng nhập (`/login`).
-
-### PB-02: Phân quyền & Quản lý Tài khoản
-* **Mô tả:** Middleware kiểm tra quyền trên Backend (FastAPI) và Route Guard trên Frontend dựa trên `roles.code`.
-* **Tiêu chí chấp nhận (AC):**
-  * API trả về mã lỗi `401 Unauthorized` nếu thiếu hoặc sai token; trả về `403 Forbidden` nếu vai trò không được phép gọi endpoint.
-  * `ADMIN` có thể tạo tài khoản mới, cập nhật thông tin, khóa/mở khóa tài khoản và gán một hoặc nhiều vai trò cho người dùng.
-  * Một giảng viên có thể đồng thời giữ vai trò `LECTURER` và `HEAD_OF_DEPT`.
-
-### PB-03: Quản lý Kỳ đồ án & Đợt đăng ký
-* **Mô tả:** Thiết lập khung thời gian và tham số vận hành cho mỗi học kỳ.
-* **Tiêu chí chấp nhận (AC):**
-  * Tại một thời điểm chỉ có tối đa **01 Kỳ đồ án** ở trạng thái `ACTIVE`.
-  * Validate logic thời gian: `registration_start < registration_end <= semester_end`.
-  * Tự động khóa chức năng đăng ký đề tài của sinh viên khi thời gian hiện tại nằm ngoài khoảng `[registration_start, registration_end]`.
-
-### PB-04 & PB-05: Đề xuất & Cập nhật Đề tài (Giảng viên)
-* **Mô tả:** Quy trình khởi tạo và hoàn thiện nội dung đề tài của giảng viên.
-* **Tiêu chí chấp nhận (AC):**
-  * Các trường bắt buộc: Tên đề tài (tiếng Việt & tiếng Anh), Mô tả mục tiêu, Công nghệ/Yêu cầu, Số lượng sinh viên tối đa (mặc định 1–2 SV).
-  * Trạng thái vòng đời đề tài: `DRAFT` $\rightarrow$ `PENDING_APPROVAL` $\rightarrow$ `APPROVED` / `REVISION_REQUIRED` / `REJECTED`.
-  * Khi đề tài đã chuyển sang `APPROVED` và đã có sinh viên đăng ký, giảng viên không được tự ý xóa hoặc giảm số lượng sinh viên tối đa xuống thấp hơn số lượng đã đăng ký.
-
-### PB-06: Phê duyệt Đề tài (Chủ nhiệm bộ môn)
-* **Mô tả:** Kiểm duyệt chất lượng và tính phù hợp của đề tài trước khi công bố cho sinh viên.
-* **Tiêu chí chấp nhận (AC):**
-  * Chỉ hiển thị các đề tài thuộc bộ môn do `HEAD_OF_DEPT` đó quản lý.
-  * Bắt buộc nhập ghi chú/lý do (`review_note`) khi chọn hành động Từ chối (`REJECTED`) hoặc Yêu cầu chỉnh sửa (`REVISION_REQUIRED`).
-  * Đề tài sau khi bấm `APPROVED` ngay lập tức xuất hiện trên cổng đăng ký của sinh viên.
-
-### PB-07 & PB-08: Tra cứu & Đăng ký Đề tài (Sinh viên)
-* **Mô tả:** Cổng thông tin đề tài và luồng đăng ký trực tuyến dành cho sinh viên đủ điều kiện làm đồ án trong kỳ.
-* **Tiêu chí chấp nhận (AC):**
-  * Sinh viên chỉ thấy các đề tài có trạng thái `APPROVED` thuộc kỳ `ACTIVE`.
-  * Mỗi sinh viên chỉ được phép có **01 đăng ký hợp lệ** (`PENDING` hoặc `CONFIRMED`) tại một thời điểm trong kỳ.
-  * Hệ thống xử lý đồng thời (concurrency control) để đảm bảo không vượt quá `max_students` của đề tài khi nhiều sinh viên bấm đăng ký cùng lúc.
-  * Sinh viên chỉ được phép hủy đăng ký khi đợt đăng ký còn mở và trạng thái đăng ký chưa chuyển sang `CONFIRMED`.
-
-### PB-09: Xác nhận Đăng ký & Phân công GVHD
-* **Mô tả:** Chốt danh sách sinh viên thực hiện đề tài và chính thức hóa quan hệ hướng dẫn.
-* **Tiêu chí chấp nhận (AC):**
-  * Giảng viên hoặc Chủ nhiệm bộ môn xác nhận (`CONFIRMED`) hoặc từ chối (`DECLINED`) yêu cầu đăng ký của sinh viên.
-  * Nếu bị từ chối (`DECLINED`), trạng thái của sinh viên được giải phóng để đăng ký đề tài khác (nếu còn trong thời gian đăng ký).
-  * Sau khi `CONFIRMED`, hệ thống tự động tạo bản ghi phân công hướng dẫn (`assignments`) liên kết `student_id`, `topic_id`, `lecturer_id` và `semester_id`.
-
-### PB-10: Giao diện Dashboard & Điều hướng theo Vai trò
-* **Mô tả:** Giao diện người dùng thống nhất (HTML/CSS/JS kết nối FastAPI) hiển thị động theo quyền hạn.
-* **Tiêu chí chấp nhận (AC):**
-  * Ẩn các menu và nút thao tác không thuộc thẩm quyền của vai trò đang đăng nhập.
-  * Hiển thị các thẻ thống kê nhanh (KPI Cards) phù hợp:
-    * **Sinh viên:** Trạng thái đăng ký hiện tại, thông tin GVHD, đếm ngược thời gian hết hạn đăng ký.
-    * **Giảng viên:** Số đề tài đã đề xuất, số đề tài chờ duyệt, số lượng sinh viên đã đăng ký.
-    * **Chủ nhiệm bộ môn / Giáo vụ:** Tổng số đề tài toàn bộ môn/khoa, số đề tài chờ duyệt, tỷ lệ sinh viên đã có đề tài.
+| Vai trò (`roles.code`) | Tên hiển thị | Phạm vi chức năng chính toàn hệ thống |
+|---|---|---|
+| `STUDENT` | Sinh viên | Xem đề tài đã duyệt, đăng ký 1–3 nguyện vọng, theo dõi kết quả, cập nhật trạng thái task, nộp/nộp lại báo cáo tiến độ & cuối kỳ, đặt/hủy lịch họp 1-1, xem lịch bảo vệ, xem điểm và tra cứu học kỳ cũ (ẩn điểm). |
+| `LECTURER` | Giảng viên | Đề xuất/sửa/xóa đề tài, xét duyệt nguyện vọng sinh viên, lập mốc tiến độ & giao task, duyệt/yêu cầu sửa báo cáo, mở khung giờ họp 30 phút, tham gia hướng dẫn/phản biện/hội đồng và chấm điểm. |
+| `HEAD_OF_DEPT` | Chủ nhiệm bộ môn | Làm việc trong **bộ môn mình** (bộ môn của giảng viên ra đề): duyệt/yêu cầu sửa/từ chối đề tài, phân công sinh viên toàn trường chưa có đề tài vào chỗ trống của bộ môn sau mốc đăng ký, xem tiến độ/báo cáo của bộ môn. Hội đồng bảo vệ: chỉ xem. |
+| `HEAD_OF_FACULTY` | Chủ nhiệm khoa *(Sprint 5)* | Giảng viên kiêm, mỗi khoa (KHMT, KTMT) một người. **Khoa gắn với chủ đề đề tài**; chốt lịch / mở lại hội đồng bảo vệ và mở khóa điểm đã chốt của khoa mình. |
+| `ACADEMIC_STAFF` | Giáo vụ Khoa | Một người chung cho 2 khoa. Quản lý học kỳ, đợt đồ án và 4 mốc thời gian; theo dõi sinh viên chưa có đề tài và tiến độ toàn đợt (chỉ xem); lập / sửa / hủy hội đồng bảo vệ, xếp đồ án đủ điều kiện và chọn GV phản biện. |
+| `ADMIN` | Quản trị hệ thống | Quản lý tài khoản (thêm, sửa, mở khóa, vô hiệu hóa/kích hoạt), gán đa vai trò RBAC, nhập hàng loạt từ Excel/CSV và cấu hình học kỳ khi cần. |
 
 ---
 
-## 4. Definition of Done (Tiêu chí hoàn thành Sprint 1)
+## 2. Danh sách Product Backlog toàn hệ thống (`PB-01` – `PB-20`)
 
-1. **Code & Repository:** Toàn bộ mã nguồn Frontend và Backend được merge đầy đủ vào nhánh chính (`main`) với cấu trúc thư mục rõ ràng, không còn lỗi xung đột (conflict).
-2. **Database:** Script khởi tạo bảng, ràng buộc khóa ngoại (Foreign Keys) và dữ liệu mẫu (`seed data`) cho 5 vai trò chạy thành công trên môi trường Docker.
-3. **API & Bảo mật:** Tất cả API của Sprint 1 đều có kiểm tra xác thực JWT và phân quyền RBAC; tài liệu API (Swagger/OpenAPI) đầy đủ.
-4. **Kiểm thử:** Vượt qua toàn bộ các kịch bản kiểm thử luồng chính (End-to-End flow): *Giáo vụ mở kỳ $\rightarrow$ Giảng viên tạo đề tài $\rightarrow$ CNBM duyệt đề tài $\rightarrow$ Sinh viên đăng ký $\rightarrow$ Xác nhận phân công GVHD*.
+> **Quy ước mã:** Giữ nguyên 10 mã gốc `PB-01`..`PB-10` đã lập từ Sprint 1 (tương thích toàn bộ sơ đồ UML và báo cáo Sprint 3), đồng thời bổ sung `PB-11`..`PB-20` bao phủ đầy đủ 6 Epic (EP1–EP6). Story Points ước lượng theo dãy Fibonacci (`2, 3, 5, 8, 13`).
+
+| ID | Epic | Mã US liên kết | Hạng mục công việc (PBI) | Vai trò chính | Ưu tiên | Điểm (SP) | Sprint | Trạng thái |
+|---|---|---|---|---|:-:|:-:|:-:|:-:|
+| **PB-01** | EP1 | US-1.1, US-1.2, US-1.3 *(US1.1)* | Đăng nhập email `.edu`, khóa tạm 15 phút sau 3 lần sai, đổi mật khẩu bắt buộc lần đầu, chuyển đổi đa vai trò & đăng xuất | Mọi vai trò | Cao | 5 | Sprint 2 | **Done** |
+| **PB-02** | EP1 | US-1.4 *(US1.2)* | Quản lý tài khoản người dùng (tìm, lọc, phân trang, tạo, sửa, đặt lại mật khẩu, mở khóa, vô hiệu hóa) & gán đa vai trò RBAC | `ADMIN` | Cao | 5 | Sprint 2 | **Done** |
+| **PB-11** | EP1 | US-1.5 *(US1.2)* | Nhập danh sách tài khoản SV/GV hàng loạt từ Excel/CSV (3 bước, báo lỗi từng dòng, lưu lịch sử đợt nhập, xuất file lỗi) | `ADMIN` | Cao | 5 | Sprint 2 | **Done** |
+| **PB-03** | EP2 | US-2.1, US-2.2 | Quản lý học kỳ (duy nhất 01 học kỳ hiện tại), đợt đồ án & thiết lập 4 mốc thời gian không chồng chéo | `ACADEMIC_STAFF`, `ADMIN` | Cao | 5 | Sprint 2 | **Done** |
+| **PB-12** | EP2 | US-2.3 | Kho lưu trữ tra cứu học kỳ cũ ở chế độ chỉ đọc (timeline, đề tài, đồ án; ẩn `final_score` với tài khoản chỉ là Sinh viên) | Mọi vai trò | Trung bình | 3 | Sprint 2 | **Done** |
+| **PB-04** | EP3 | US-3.1 *(US2.1)* | Đề xuất đề tài mới của giảng viên trong mốc đề xuất (1–5 SV, trạng thái `PENDING_APPROVAL`, thông báo CNBM) | `LECTURER` | Cao | 5 | Sprint 3 | **Done** |
+| **PB-05** | EP3 | US-3.1 *(US2.1)* | Cập nhật, gửi lại đề tài `REVISION_REQUESTED` (tới hết mốc đăng ký) và xóa đề tài chưa duyệt, chưa có SV đăng ký | `LECTURER` | Trung bình | 3 | Sprint 3 | **Done** |
+| **PB-06** | EP3 | US-3.2 *(US2.2)* | CNBM kiểm duyệt đề tài thuộc bộ môn mình (`APPROVED` / `REVISION_REQUESTED` / `REJECTED`, hai quyết định sau bắt buộc lý do) kèm lịch sử duyệt | `HEAD_OF_DEPT` | Cao | 5 | Sprint 3 | **Done** |
+| **PB-07** | EP3 | US-3.3 *(US2.3)* | Xem danh mục đề tài đã duyệt nhóm theo giảng viên, tìm kiếm không dấu xếp hạng + tô sáng từ khớp, lọc và giỏ nháp nguyện vọng | Mọi vai trò / `STUDENT` | Cao | 5 | Sprint 3 | **Done** |
+| **PB-08** | EP3 | US-3.4 *(US2.3)* | Sinh viên xem lại, ghi chú ≤ 250 ký tự, gửi & hủy 1–3 nguyện vọng theo thứ tự ưu tiên trong mốc đăng ký | `STUDENT` | Cao | 8 | Sprint 3 | **Done** |
+| **PB-09** | EP3 | US-3.5, US-3.6 *(US2.3)* | Giảng viên xét duyệt nguyện vọng theo quy tắc *NV trên xét trước* (ACID `FOR UPDATE`, tự hủy NV khác & tự từ chối khi đủ chỗ) + CNBM phân công SV toàn trường chưa có đề tài sau mốc đăng ký | `LECTURER`, `HEAD_OF_DEPT`, `ACADEMIC_STAFF` | Cao | 8 | Sprint 3 | **Done** |
+| **PB-10** | EP4 | US-4.1 | Trang Tổng quan (Dashboard) & thanh điều hướng động theo vai trò đang chọn (tiến độ học kỳ, việc theo mốc, khối trọng tâm đề tài/quản lý) | Mọi vai trò | Trung bình | 5 | Sprint 2–3 | **Done** |
+| **PB-13** | EP5 | US-5.1 *(US3.1)* | Xem danh sách nhóm đồ án theo phạm vi vai trò, tạo mốc tiến độ (đơn lẻ & hàng loạt 1–20 mốc) và giao/sửa/xóa task | `LECTURER` (+ xem: SV, CNBM, Giáo vụ) | Cao | 8 | Sprint 4 | **Done** |
+| **PB-14** | EP5 | US-5.2 *(US3.1)* | Theo dõi, lọc task theo mốc/người nhận/trạng thái/quá hạn; sinh viên cập nhật trạng thái `TODO ↔ IN_PROGRESS → DONE`, chặn SV mở lại `DONE` | `STUDENT`, `LECTURER` | Cao | 5 | Sprint 4 | **Done** |
+| **PB-15** | EP5 | US-5.3, US-5.4 *(US3.2)* | Nộp & nộp lại báo cáo tiến độ/cuối kỳ nhiều phiên bản (file PDF/DOCX ≤ 20 MB kiểm tra nội dung thực, hoặc link `http(s)://`); GVHD xem lịch sử, tải file, duyệt / yêu cầu sửa kèm nhận xét | `STUDENT`, `LECTURER` (+ xem: CNBM, Giáo vụ) | Cao | 13 | Sprint 4 | **Done** |
+| **PB-16** | EP5 | US-5.5, US-5.6 *(US3.3)* | GVHD mở khung giờ họp tự chia slot 30 phút (Online nhập link tay / Offline chọn phòng); SV xem lịch tuần (ẩn nhóm khác), đặt tối đa 1 lịch sắp tới (`FOR UPDATE`) và hủy trước ≥ 24 giờ | `LECTURER`, `STUDENT` | Trung bình | 13 | Sprint 4 | **Done** |
+| **PB-17** | EP4 | US-4.1, US-4.2 | Chuông thông báo trên topbar (đếm chưa đọc, đánh dấu 1/tất cả đã đọc, click mở thẳng trang liên quan) & khối trọng tâm tiến độ (`GET /api/progress/summary`) | Mọi vai trò | Trung bình | 5 | Sprint 4 | **Done** |
+| **PB-18** | EP6 | US-6.1, US-6.2 *(US4.1)* | Giáo vụ lập hội đồng bảo vệ theo chủ đề (mỗi hội đồng một khoa), xếp phòng/lượt & phân công phản biện (chống trùng giờ GV/phòng & phản biện ≠ GVHD, nút Gợi ý); **Chủ nhiệm khoa** của khoa hội đồng chốt lịch / mở lại | `ACADEMIC_STAFF`, `HEAD_OF_FACULTY` | Cao | 13 | Sprint 5 | **Done** |
+| **PB-19** | EP6 | US-6.3 *(US4.2)* | Trang xem lịch bảo vệ chính thức sau khi chốt (đề tài, GVHD, GV phản biện, thành viên hội đồng & vai trò, phòng, giờ) | `STUDENT`, `LECTURER` (+ xem: Giáo vụ, Chủ nhiệm khoa, CNBM) | Cao | 5 | Sprint 5 | **Done** |
+| **PB-20** | EP6 | US-6.4, US-6.5, US-6.6 *(US4.3)* | GV chấm điểm 3 vai trò (`ADVISOR`/`REVIEWER`/`COUNCIL`), điểm đồ án = trung bình 3 đầu điểm; Chủ tịch hội đồng chốt điểm; **Chủ nhiệm khoa** mở khóa điểm đã chốt; SV xem điểm sau khi chốt | `LECTURER`, `HEAD_OF_FACULTY`, `STUDENT` | Cao | 13 | Sprint 5 | **Done** |
+
+**Tổng quy mô Product Backlog:** **20 PBI — 137 Story Points**
+- **Đã hoàn thành (Sprint 2–5):** **20 / 20 PBI — 137 / 137 Story Points**
+- Sprint 5 (PB-18 – PB-20, 31 điểm) chi tiết ở [`sprint5_backlog.md`](sprint5_backlog.md). Phần đặc tả ban đầu chưa làm (barem nhiều tiêu chí, giáo vụ điều chỉnh điểm, đồng hồ đếm ngược, sơ đồ phòng) chuyển sang mục "Ngoài phạm vi" của Sprint 5.
+
+---
+
+## 3. Tóm tắt Tiêu chí Chấp nhận & Quyết định Nghiệp vụ cốt lõi
+
+Chi tiết đầy đủ tiêu chí chấp nhận (Acceptance Criteria) của từng hạng mục được trình bày tại [`user_stories.md`](user_stories.md) (28 User Stories) và [`sprint4_backlog.md`](sprint4_backlog.md). Dưới đây là các điểm điều chỉnh quan trọng từ bản nháp Sprint 1 sang bản thực thi hiện hành:
+
+1. **PB-01 & PB-02 (Auth & RBAC):** Sử dụng `bcrypt` (tối đa 72 byte) và JWT Access Token (hết hạn 30 phút); nhập sai mật khẩu 3 lần khóa 15 phút (`423`); đổi mật khẩu sai mật khẩu cũ trả `400` để tránh đăng xuất nhầm phiên; Admin không thể tự vô hiệu hóa hoặc tự gỡ quyền `ADMIN` của chính mình; không cho phép import vai trò `ADMIN` qua file Excel/CSV.
+2. **PB-03 (Học kỳ & Mốc):** Duy nhất 01 học kỳ hiện tại (`uq_semesters_one_current`); 4 mốc thời gian không chồng chéo (`TOPIC_PROPOSAL ≤ TOPIC_REGISTRATION ≤ REPORT_SUBMISSION ≤ DEFENSE`) và nằm hoàn toàn trong khoảng ngày học kỳ.
+3. **PB-04, PB-05, PB-06 (Đề tài):** Thống nhất vòng đời theo database là `PENDING_APPROVAL → APPROVED / REVISION_REQUESTED / REJECTED / CLOSED` (bỏ trạng thái `DRAFT` / `REVISION_REQUIRED` của bản nháp cũ để tránh đề tài kẹt). Tạo mới chỉ trong mốc đề xuất; sửa đề tài `REVISION_REQUESTED` được tới hết mốc đăng ký.
+4. **PB-07, PB-08, PB-09 (Đăng ký & Phân công):** Nâng cấp từ đăng ký 1 đề tài lên **1–3 nguyện vọng có thứ tự ưu tiên** kèm giỏ nháp cục bộ (`localStorage`), áp dụng quy tắc **NV trên được xét trước** trong mốc đăng ký (hết mốc tự mở khóa); chống vượt sĩ số bằng `SELECT ... FOR UPDATE` và `UNIQUE (student_id, period_id)`; sau mốc đăng ký, CNBM phân công sinh viên toàn trường chưa có đề tài vào chỗ trống của bộ môn mình (Giáo vụ chỉ xem để đôn đốc).
+5. **PB-13 – PB-17 (Tiến độ, Báo cáo, Lịch họp & Thông báo — Sprint 4):** Chốt 15 quyết định Q1–Q15 và 14 quy tắc R1–R14 trong [`sprint4_backlog.md`](sprint4_backlog.md): tạo mốc hàng loạt 1–20 mốc; quá hạn tính động khi đọc; báo cáo kiểm tra nội dung thực PDF/DOCX ≤ 20 MB, nộp lại tăng `version_no`, `FINAL` chỉ nộp trong mốc `REPORT_SUBMISSION`; GV nhập tay link họp Online (Q12), mỗi nhóm giữ tối đa 1 lịch sắp tới (Q14), SV hủy trước ≥ 24 giờ (Q3); chuông thông báo hỗ trợ đánh dấu đã đọc và điều hướng trực tiếp.
+6. **PB-18 – PB-20 (Hội đồng & Chấm điểm — Sprint 5):** Đặc tả Sprint 1 gộp một vai trò "Chủ nhiệm bộ môn / Quản lý Khoa"; Sprint 5 **tách thành 2 vai trò**: Chủ nhiệm bộ môn (việc trong bộ môn, Sprint 2–4) và **Chủ nhiệm khoa** (`HEAD_OF_FACULTY`, giảng viên kiêm). Cơ cấu có **2 khoa KHMT, KTMT gắn với chủ đề đề tài** (không gắn với giảng viên / bộ môn); hội đồng gom theo chủ đề nên **mỗi hội đồng chỉ gồm đồ án của một khoa**, và chỉ Chủ nhiệm khoa của khoa đó chốt / mở lại / mở khóa điểm. Giáo vụ lập hội đồng; Chủ tịch hội đồng chốt điểm. Database thêm bảng `topic_themes` (chủ đề), `faculties` (khoa, `head_id`). Chi tiết quy tắc R1–R19 ở [`sprint5_backlog.md`](sprint5_backlog.md).
+
+---
+
+## 4. Tiêu chí Hoàn thành Chung (Definition of Done — Product Level)
+
+Một hạng mục Product Backlog (PBI) chỉ được chuyển sang trạng thái **Done** khi đáp ứng đầy đủ:
+1. **Đáp ứng Acceptance Criteria:** Thỏa mãn mọi điều kiện nghiệp vụ và ràng buộc vai trò trong [`user_stories.md`](user_stories.md).
+2. **Backend & Bảo mật:** Có kiểm tra xác thực (`401`), phân quyền RBAC + phạm vi sở hữu (`403`), validation Pydantic trả thông báo tiếng Việt rõ ràng (`400`/`409`/`422`) và hiển thị đầy đủ trên Swagger (`/docs`).
+3. **Frontend & Trải nghiệm:** Kết nối API thật qua `frontend/js/data.js`, chống XSS bằng `GPM.esc()`, hiển thị tốt trên màn hình nhỏ và cập nhật đúng điều hướng theo vai trò trong `layout.js`.
+4. **Database & Seed:** Tương thích lược đồ MySQL 8.4 (`01-schema.sql`), dữ liệu tham chiếu (`02-seed-reference.sql`) và dữ liệu demo (`03-seed-demo.sql`).
+5. **Kiểm thử & Tích hợp:** Có unit test tự động (`unittest` trong `backend/tests/`) đạt 100% không làm hỏng test của các Sprint trước; đã qua review Pull Request theo [`quy_chuan_git.md`](quy_chuan_git.md), merge sạch vào `main` và chạy được bằng `docker compose down -v && docker compose up -d --build`.

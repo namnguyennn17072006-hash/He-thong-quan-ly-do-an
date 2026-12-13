@@ -1,7 +1,7 @@
 # Docker Compose chạy toàn bộ Hệ thống quản lý đồ án (MySQL + Backend + Frontend)
 #   docker compose up -d --build             -> chạy MySQL + Backend/Frontend (http://127.0.0.1:8000)
 #   docker compose --profile tools up -d     -> chạy kèm Adminer (http://127.0.0.1:8081)
-#   docker compose down -v                   -> dừng và xóa volume DB (nạp lại schema/seed mới)
+#   docker compose down -v                   -> dừng, xóa volume DB và file đã nộp (nạp lại schema/seed và file mẫu)
 name: thesis-mgmt
 
 services:
@@ -46,6 +46,11 @@ services:
       JWT_SECRET_KEY: ${JWT_SECRET_KEY:-dev-docker-secret-key-change-in-production-32chars}
       JWT_ACCESS_TOKEN_EXPIRE_MINUTES: ${JWT_ACCESS_TOKEN_EXPIRE_MINUTES:-30}
       TZ: Asia/Ho_Chi_Minh
+      UPLOAD_DIR: /app/backend/uploads
+    volumes:
+      # Sprint 4: file sinh viên nộp (báo cáo tiến độ) không mất khi build lại.
+      # Lần đầu tạo volume, Docker chép sẵn file mẫu uploads/demo/ từ image vào.
+      - backend_uploads:/app/backend/uploads
     ports:
       - "${BACKEND_PORT:-8000}:8000"
 
@@ -64,3 +69,4 @@ services:
 
 volumes:
   mysql_data:
+  backend_uploads:

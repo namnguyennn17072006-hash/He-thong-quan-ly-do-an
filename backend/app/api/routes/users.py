@@ -479,6 +479,18 @@ def import_users(
                 "raw_data": json.dumps(row.model_dump(), ensure_ascii=False),
             })
             continue
+        except IntegrityError:
+            # Một lượt nhập khác (chạy đồng thời) vừa tạo email / mã số này: báo trùng thay vì lỗi 500.
+            # (Phát hiện nhờ integration_tests/test_mysql.py)
+            msg = f"Email {email} (hoặc mã số) vừa được tạo bởi một lượt nhập khác"
+            errors.append(UserImportErrorOut(line=row.line, code="DUPLICATE_EMAIL", message=msg))
+            error_records.append({
+                "line_no": row.line,
+                "error_code": "DUPLICATE_EMAIL",
+                "error_message": msg,
+                "raw_data": json.dumps(row.model_dump(), ensure_ascii=False),
+            })
+            continue
 
         existing_emails.add(email)
         if user_code is not None:
