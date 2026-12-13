@@ -1,7 +1,7 @@
 # Test case Sprint 5
 
 **Phạm vi:** hội đồng bảo vệ (lập, chốt lịch, mở lại, hủy), lịch bảo vệ, chấm điểm và chốt điểm, chủ đề đề tài, Tổng quan; kiểm tra lại 3 lỗi phân quyền đã sửa.
-**Nhánh:** `feature/sprint-5`
+**Nhánh:** `feature/sprint-5` (lần đầu, `0a72bd1`); test lại trên `main` (`3131af6`, đã có bản sửa `16c794a`)
 **Đối chiếu:** câu hỏi Q1–Q20, quy tắc R1–R19 (cả R4b), kịch bản KB-S5-01..05 và trường hợp bị chặn C1–C11 trong [sprint5_backlog.md](../../sprint5_backlog.md).
 **Kết quả chi tiết và ảnh:** [ket-qua-kiem-thu.md](ket-qua-kiem-thu.md) · **Lỗi:** [bao-cao-loi.md](bao-cao-loi.md)
 
@@ -20,7 +20,7 @@ Mật khẩu chung: `Password@123`. Chạy `docker compose down -v` rồi `docke
 | `hang.pt224297@sis.demo.edu.vn` | Sinh viên | AIOT01 (Nháp lúc đầu) |
 | `admin@demo.edu.vn` | Quản trị | |
 
-**Tổng kết:** 60/62 test case Đạt · 3/5 kịch bản Đạt · 2 lỗi nhỏ, có thể sửa hoặc không ([BUG-S5-03](bao-cao-loi.md#bug-s5-03): giao diện hiện thừa nút; [BUG-S5-04](bao-cao-loi.md#bug-s5-04): dữ liệu mẫu chưa tốt, chưa có trigger).
+**Tổng kết** (trên `main` `3131af6`): 62/62 test case Đạt · 5/5 kịch bản Đạt. Lần chạy đầu trên `feature/sprint-5` (`0a72bd1`): 60/62, 2 lỗi nhỏ [BUG-S5-03](bao-cao-loi.md#bug-s5-03), [BUG-S5-04](bao-cao-loi.md#bug-s5-04); Thiện đã sửa ở `16c794a`, test lại Đạt.
 
 ---
 
@@ -90,7 +90,7 @@ Gọi `POST /api/councils` bằng tài khoản giáo vụ để thử đúng m�
 
 | Mã | Chức năng | Điều kiện trước | Các bước | Dữ liệu nhập | Kết quả mong đợi | Đạt/Không đạt |
 |---|---|---|---|---|---|---|
-| TC-S5-42 | Bảng điểm khi còn thiếu | Châu thiếu điểm bảo vệ của Lan | Chấm điểm → Bảng điểm ATKGS01 | `ngoc.tn` (GV) | "Còn 1 sinh viên chưa đủ 3 đầu điểm"; **không có nút Chốt điểm** | Không đạt ([BUG-S5-03](bao-cao-loi.md#bug-s5-03)) |
+| TC-S5-42 | Bảng điểm khi còn thiếu | Châu thiếu điểm bảo vệ của Lan | Chấm điểm → Bảng điểm ATKGS01 | `ngoc.tn` (GV) | "Còn 1 sinh viên chưa đủ 3 đầu điểm"; **không có nút Chốt điểm** | Đạt (lần đầu Không đạt: [BUG-S5-03](bao-cao-loi.md#bug-s5-03), đã sửa) |
 | TC-S5-43 | Không chốt khi thiếu, chỉ Chủ tịch chốt (R19) | — | Chủ tịch gọi API chốt; Ủy viên gọi API chốt | `ngoc.tn`, `lan.nth` | 400 "Còn 1 sinh viên chưa đủ…"; 403 "Chỉ Chủ tịch hội đồng được chốt điểm" | Đạt |
 | TC-S5-39 | Danh sách phiếu | — | Mở Chấm điểm → tab Điểm bảo vệ | `lan.nth` | Tab ghi 1/5 chưa gửi; Lê Minh Châu "Chưa chấm" | Đạt |
 | TC-S5-40 | Điểm ngoài 0–10 (C8) | — | Chấm Châu, nhập 11, Gửi; gọi API với 11 | `11` | "Nhập điểm từ 0 đến 10"; API 422 | Đạt |
@@ -103,7 +103,7 @@ Gọi `POST /api/councils` bằng tài khoản giáo vụ để thử đúng m�
 | TC-S5-49 | Phiếu bị khóa | Đã chốt điểm | Mở Chấm điểm; gọi API sửa | `lan.nth` | Ghi "Đã chốt", không có nút Sửa; API 409 | Đạt |
 | TC-S5-62 | Phiếu bị khóa với Thư ký (C7) | Đã chốt điểm | Mở Chấm điểm → tab Điểm bảo vệ | `trung.tt` | 5 phiếu đều "Đã chốt", không sửa được | Đạt |
 | TC-S5-50 | Trạng thái sau khi chốt (R19) | — | Xem hội đồng, đồ án | API | Hội đồng COMPLETED (Đã chốt điểm), đồ án DEFENDED (Đã bảo vệ) | Đạt |
-| TC-S5-51 | Chủ nhiệm khoa mở khóa điểm (KB-S5-04 bước 1) | ATKGS01 đã chốt điểm | Tab Đã chốt điểm → Bảng điểm → Mở khóa điểm | `vinh.lt` | Có nút Mở khóa điểm; hội đồng về "Đã chốt lịch" | Không đạt ([BUG-S5-04](bao-cao-loi.md#bug-s5-04)) |
+| TC-S5-51 | Chủ nhiệm khoa mở khóa điểm (KB-S5-04 bước 1) | ATKGS01 đã chốt điểm | Tab Đã chốt điểm → Bảng điểm → Mở khóa điểm | `vinh.lt` | Có nút Mở khóa điểm; hội đồng về "Đã chốt lịch" | Đạt (lần đầu Không đạt: [BUG-S5-04](bao-cao-loi.md#bug-s5-04), đã sửa) |
 
 ## 6. Chủ đề đề tài, Tổng quan, lỗi phân quyền đã sửa (Q19, KB-S5-05, C9)
 
@@ -124,6 +124,6 @@ Gọi `POST /api/councils` bằng tài khoản giáo vụ để thử đúng m�
 |---|---|---|---|---|
 | KB-S5-01 | Giáo vụ tạo hội đồng | Lọc chủ đề Blockchain → Chọn tất cả (giờ tự xếp, bỏ nghỉ trưa) → GVHD bị mờ → tìm, chọn Chủ tịch → Gợi ý → Lưu nháp → Chủ nhiệm khoa KHMT nhận thông báo | TC-S5-09..15 | Đạt |
 | KB-S5-02 | Chốt lịch, SV & GV thấy lịch | Chủ nhiệm khoa thấy việc ở Tổng quan → Chốt lịch AIOT01 → SV thấy lịch, có thông báo → GV thấy vai trò của mình | TC-S5-31..34 | Đạt |
-| KB-S5-03 | Chấm điểm, Chủ tịch chốt điểm | Chủ tịch xem bảng điểm thiếu → Ủy viên chấm (11 bị chặn, lưu nháp, gửi) → phản biện gửi phiếu nháp → Chủ tịch chốt → SV thấy 7.3 → phiếu khóa | TC-S5-42, 39–41, 44, 47–50, 62 | Không đạt ở bước 2 (BUG-S5-03); các bước còn lại Đạt |
-| KB-S5-04 | Mở lại, mở khóa, hủy; CNBM chỉ xem | Chủ nhiệm khoa KTMT mở khóa điểm ATKGS01 → Chủ nhiệm khoa KHMT chốt rồi mở lại BLOCKCHAIN01, KTMT không có nút → CNBM chỉ xem → giáo vụ hủy | TC-S5-51, 61, 35, 02, 36 | Không đạt ở bước 1 (BUG-S5-04); các bước còn lại Đạt |
+| KB-S5-03 | Chấm điểm, Chủ tịch chốt điểm | Chủ tịch xem bảng điểm thiếu → Ủy viên chấm (11 bị chặn, lưu nháp, gửi) → phản biện gửi phiếu nháp → Chủ tịch chốt → SV thấy 7.3 → phiếu khóa | TC-S5-42, 39–41, 44, 47–50, 62 | Đạt (lần đầu Không đạt ở bước 2, BUG-S5-03 đã sửa) |
+| KB-S5-04 | Mở lại, mở khóa, hủy; CNBM chỉ xem | Chủ nhiệm khoa KTMT mở khóa điểm ATKGS01 → Chủ nhiệm khoa KHMT chốt rồi mở lại BLOCKCHAIN01, KTMT không có nút → CNBM chỉ xem → giáo vụ hủy | TC-S5-51, 61, 35, 02, 36 | Đạt (lần đầu Không đạt ở bước 1, BUG-S5-04 đã sửa) |
 | KB-S5-05 | Trang Tổng quan | Giáo vụ, GV, Chủ tịch, SV mỗi người thấy khối Bảo vệ đồ án của mình | TC-S5-55..58 | Đạt |

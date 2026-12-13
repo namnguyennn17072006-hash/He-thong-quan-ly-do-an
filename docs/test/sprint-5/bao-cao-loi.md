@@ -4,10 +4,10 @@
 |---|---|---|---|---|---|
 | BUG-S5-01 | Hai hội đồng trùng phòng, trùng giờ cùng được lưu khi lưu đồng thời | Cao | IT-13 (integration) | Thiện | Đã sửa (`a609845`), IT-13 Đạt |
 | BUG-S5-02 | CNBM bất kỳ chốt / mở lại / mở khóa điểm được mọi hội đồng | Cao | TC-S5-02, TC-S5-04, TC-S5-38, IT-18 | Thiện | Đã sửa (`7d416d7`, `6a5d4aa`), test lại Đạt |
-| [BUG-S5-03](#bug-s5-03) | Bảng điểm vẫn hiện nút **Chốt điểm** khi còn sinh viên chưa đủ 3 đầu điểm | Nhỏ | TC-S5-42 | Hùng | Ghi nhận, có thể sửa hoặc không |
-| [BUG-S5-04](#bug-s5-04) | Hội đồng mẫu ATKGS01 lẫn đồ án của 2 khoa nên không thuộc khoa nào: Chủ nhiệm khoa không mở khóa được điểm | Nhỏ | TC-S5-51 | Hùng | Ghi nhận, có thể sửa hoặc không |
+| [BUG-S5-03](#bug-s5-03) | Bảng điểm vẫn hiện nút **Chốt điểm** khi còn sinh viên chưa đủ 3 đầu điểm | Nhỏ | TC-S5-42 | Hùng | Đã sửa (`16c794a`), test lại Đạt |
+| [BUG-S5-04](#bug-s5-04) | Hội đồng mẫu ATKGS01 lẫn đồ án của 2 khoa nên không thuộc khoa nào: Chủ nhiệm khoa không mở khóa được điểm | Nhỏ | TC-S5-51 | Hùng | Đã sửa (`16c794a`), test lại Đạt |
 
-BUG-S5-03, BUG-S5-04 **không hẳn là lỗi chức năng**: logic chốt / mở khóa điểm vẫn đúng luật, máy chủ chặn đúng. Đây là lỗi nhỏ do giao diện hiện thừa nút (BUG-S5-03) và do dữ liệu mẫu chưa tốt, database chưa có trigger kiểm tra "một hội đồng một khoa" (BUG-S5-04). Nhóm có thể sửa hoặc không.
+BUG-S5-03, BUG-S5-04 **không hẳn là lỗi chức năng**: logic chốt / mở khóa điểm vẫn đúng luật, máy chủ chặn đúng. Đây là lỗi nhỏ do giao diện hiện thừa nút (BUG-S5-03) và do dữ liệu mẫu chưa tốt, database chưa có trigger kiểm tra "một hội đồng một khoa" (BUG-S5-04). Thiện đã sửa cả hai ở commit `16c794a` (đã gộp vào `main`); test lại ngày 13/12/2026 trên `main` `3131af6`: Đạt.
 
 BUG-S5-01, BUG-S5-02 do Thiện tìm khi viết integration test (xem `docs/test/integration-test.md` ở PR #11). Hai lỗi phân quyền của sprint trước được sửa cùng đợt, test lại Đạt: BUG-S2-04 (TC-S5-59), BUG-S4-03 (TC-S5-60).
 
@@ -24,13 +24,26 @@ BUG-S5-01, BUG-S5-02 do Thiện tìm khi viết integration test (xem `docs/test
 
 **Ảnh:**
 
-![BUG-S5-03](../anh-chup/TC-S5-42.jpg)
+![BUG-S5-03](../anh-chup/BUG-S5-03.jpg)
 
 **Nguyên nhân:** `frontend/js/defense-ui.js` (hàm `openScores`, khoảng dòng 95) thêm nút khi `data.council.can_finalize` là true. Backend tính `can_finalize` chỉ theo "là Chủ tịch và hội đồng đã chốt lịch", không xét còn thiếu điểm hay không.
 
-**Đánh giá:** lỗi nhỏ ở giao diện, không ảnh hưởng dữ liệu. Có thể sửa hoặc không.
+**Đánh giá:** lỗi nhỏ ở giao diện, không ảnh hưởng dữ liệu.
 
 **Đề xuất sửa (nếu sửa):** chỉ thêm nút khi `can_finalize && missing === 0` (hoặc backend trả `can_finalize = false` khi còn thiếu). Không ảnh hưởng dữ liệu vì máy chủ đã chặn (TC-S5-43).
+
+**Cách sửa** (commit `16c794a`, Thiện): `GET /api/councils/{id}/scores` trả `can_finalize = false` khi còn sinh viên chưa đủ 3 đầu điểm nên giao diện không hiện nút; unit test kiểm cả hai trường hợp.
+
+**Test lại** (13/12/2026, `main` `3131af6`, DB vừa reset):
+
+| Kiểm tra | Kết quả |
+|---|---|
+| Chủ tịch mở Bảng điểm ATKGS01 khi Châu còn thiếu điểm (TC-S5-42) | Đạt: "Còn 1 sinh viên chưa đủ 3 đầu điểm", không có nút Chốt điểm |
+| Đủ điểm thì có nút và chốt được (TC-S5-47) | Đạt: "Đã chốt điểm hội đồng ATKGS01", Châu 7.3 |
+| Unit test `backend/tests` | Đạt: 25/25 |
+
+![BUG-S5-03 sau khi sửa](../anh-chup/TC-S5-42.jpg)
+
 
 ---
 
@@ -45,7 +58,7 @@ BUG-S5-01, BUG-S5-02 do Thiện tìm khi viết integration test (xem `docs/test
 
 **Ảnh:**
 
-![BUG-S5-04](../anh-chup/TC-S5-51.jpg)
+![BUG-S5-04](../anh-chup/BUG-S5-04.jpg)
 
 **Theo backlog phải đạt:** S5.3, Q18, R1, R19: Chủ nhiệm khoa **của khoa hội đồng** mở khóa điểm. R4b: một hội đồng chỉ gồm đồ án của một khoa (khoa của chủ đề đề tài). `sprint5_backlog.md` dòng 169: "ATKGS01 và AIOT01 thuộc KTMT". KB-S5-04 bước 1: `vinh.lt` mở khóa điểm ATKGS01.
 
@@ -73,13 +86,31 @@ Ba đồ án còn lại của ATKGS01 có chủ đề An toàn không gian số 
 - Dòng 156 liệt kê ATKGS01 gồm đồ án "Quản lý đồ án" (chủ đề Công nghệ phần mềm, KHMT), trong khi dòng 169 ghi ATKGS01 thuộc KTMT.
 - Dòng 262 mô tả `test_grading_finalize_and_unlock` là "… khóa, **CNBM** mở khóa", trong khi R1 và Q18 đã chuyển quyền này cho Chủ nhiệm khoa từ `7d416d7`.
 
-**Đánh giá:** lỗi nhỏ do dữ liệu mẫu chưa tốt và database chưa có trigger, không phải lỗi logic mở khóa. Hội đồng tạo qua giao diện / API đều bị chặn lẫn khoa (TC-S5-28), nên chỉ ảnh hưởng hội đồng mẫu ATKGS01 khi demo KB-S5-04. Có thể sửa hoặc không.
+**Đánh giá:** lỗi nhỏ do dữ liệu mẫu chưa tốt và database chưa có trigger, không phải lỗi logic mở khóa. Hội đồng tạo qua giao diện / API đều bị chặn lẫn khoa (TC-S5-28), nên chỉ ảnh hưởng hội đồng mẫu ATKGS01 khi demo KB-S5-04.
 
 **Đề xuất sửa (nếu sửa):**
 - Dữ liệu mẫu: thêm đề tài id 2 vào nhánh chủ đề An toàn không gian số (`WHEN id IN (18, 19, 28, 29, 30, 36, 2) THEN 2`), hoặc thay đồ án này trong ATKGS01 bằng một đồ án KTMT.
 - Thêm trigger trong database chặn xếp đồ án khác khoa vào cùng hội đồng, hoặc unit test chạy trên dữ liệu mẫu: mọi hội đồng trong seed đều xác định được đúng một khoa (`faculty` khác `null`).
 - Sửa backlog dòng 156 / 169 cho khớp nhau, và dòng 262 ("Chủ nhiệm khoa mở khóa").
 - Nên có đường xử lý khi gặp hội đồng không xác định được khoa: giáo vụ / quản trị vẫn thao tác được, hoặc thẻ ghi rõ "chưa xác định khoa".
+
+**Cách sửa** (commit `16c794a`, Thiện):
+- Dữ liệu mẫu: đề tài id 2 chuyển sang chủ đề An toàn không gian số; đoạn gán chủ đề được đưa lên trước mục Hội đồng bảo vệ.
+- Trigger `trg_defense_sessions_bi` / `bu`: đồ án chưa có chủ đề hoặc khác khoa với hội đồng thì chặn. Trigger chạy cả khi nạp dữ liệu mẫu, nên dữ liệu mẫu sai sẽ báo lỗi ngay khi `docker compose up`.
+- Backlog: R4b ghi có trigger, ATKGS01 / AIOT01 ghi rõ khoa KTMT, mô tả test đổi thành "Chủ nhiệm khoa mở khóa".
+
+**Test lại** (13/12/2026, `main` `3131af6`, DB vừa reset):
+
+| Kiểm tra | Kết quả |
+|---|---|
+| Khoa các hội đồng mẫu (truy vấn MySQL) | Đạt: ATKGS01, AIOT01 đều chỉ có đồ án KTMT; thẻ ATKGS01 có nhãn KTMT |
+| `vinh.lt` mở Bảng điểm ATKGS01 đã chốt điểm, bấm / gọi mở khóa (TC-S5-51) | Đạt: có nút Mở khóa điểm, API 200 |
+| Sau khi mở khóa (KB-S5-04 bước 1) | Đạt: hội đồng về "Đã chốt lịch", SV Châu không còn thấy điểm, đồ án về "Đủ điều kiện bảo vệ" |
+| Trigger: `INSERT` đồ án Blockchain (KHMT) vào AIOT01 (KTMT) bằng SQL | Đạt: lỗi 1644 "Một hội đồng chỉ gồm đồ án của một khoa" |
+| Trigger: `UPDATE` lượt 1 của ATKGS01 sang đồ án KHMT bằng SQL | Đạt: bị chặn, cùng thông báo |
+| Integration test `backend/integration_tests` | Đạt: 19/19 |
+
+![BUG-S5-04 sau khi sửa](../anh-chup/TC-S5-51.jpg)
 
 ---
 

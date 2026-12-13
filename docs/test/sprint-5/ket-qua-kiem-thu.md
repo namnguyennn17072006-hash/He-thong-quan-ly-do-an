@@ -1,6 +1,6 @@
 # Kết quả kiểm thử Sprint 5
 
-**Nhánh:** `feature/sprint-5` (commit `0a72bd1`)  
+**Nhánh:** `feature/sprint-5` (commit `0a72bd1`), test lại trên `main` (commit `3131af6`, đã gộp PR #10, #11, #12 và bản sửa `16c794a`)  
 **Ngày test:** 13/12/2026  
 **Test case:** [test-cases.md](test-cases.md) · **Lỗi:** [bao-cao-loi.md](bao-cao-loi.md) · **Ảnh:** [anh-chup/](../anh-chup/) · **Script:** `tests/e2e/sprint-5/run_s5.py`
 
@@ -8,20 +8,21 @@
 
 | | Tổng | Đạt | Không đạt |
 |---|---:|---:|---:|
-| Test case | 62 | 60 | 2 |
-| Kịch bản đầu cuối | 5 | 3 | 2 |
+| Test case | 62 | 62 | 0 |
+| Kịch bản đầu cuối | 5 | 5 | 0 |
 | Unit test backend (`backend/tests`) | 25 | 25 | 0 |
-| Integration test trên MySQL (PR #11, `backend/integration_tests`) | 18 | 18 | 0 |
+| Integration test trên MySQL (`backend/integration_tests`) | 19 | 19 | 0 |
 | Hồi quy Sprint 2 (`run_s2.py`) | 48 | 48 | 0 |
 | Hồi quy Sprint 3 (`run_s3.py`) | 39 | 39 | 0 |
 | Hồi quy Sprint 4 (`run_s4.py`, `run_s4b.py`) | 58 | 58 | 0 |
 
-**Lỗi mới:** 2 lỗi nhỏ, không hẳn là lỗi chức năng (logic vẫn đúng luật, máy chủ chặn đúng), có thể sửa hoặc không. [BUG-S5-03](bao-cao-loi.md#bug-s5-03): bảng điểm hiện thừa nút Chốt điểm khi còn thiếu điểm (bấm thì bị chặn). [BUG-S5-04](bao-cao-loi.md#bug-s5-04): dữ liệu mẫu xếp lẫn đồ án 2 khoa vào ATKGS01 và database chưa có trigger chặn việc này, nên Chủ nhiệm khoa không mở khóa được điểm hội đồng mẫu này. Các lỗi phân quyền đã sửa (BUG-S2-04, BUG-S4-03, BUG-S5-02) test lại Đạt.
+**Lỗi:** lần chạy đầu trên `feature/sprint-5` (`0a72bd1`) được 60/62, phát hiện 2 lỗi nhỏ; Thiện đã sửa cả hai ở `16c794a`, test lại trên `main` Đạt (62/62, 5/5 kịch bản). [BUG-S5-03](bao-cao-loi.md#bug-s5-03): bảng điểm hiện thừa nút Chốt điểm khi còn thiếu điểm. [BUG-S5-04](bao-cao-loi.md#bug-s5-04): dữ liệu mẫu xếp lẫn đồ án 2 khoa vào ATKGS01, nay có trigger chặn. Các lỗi phân quyền đã sửa (BUG-S2-04, BUG-S4-03, BUG-S5-02) test lại Đạt.
 
 **Ghi chú:**
 
 - Các trường hợp bị chặn ở mục 3 (C1–C5, R2, R4, R8) gọi thẳng API để mỗi lần chỉ thử một vi phạm, nên không có ảnh. Giao diện cũng chặn trước các lỗi này (ô ngày giới hạn trong mốc, GV bận / GVHD bị mờ: TC-S5-09, 11, 16).
-- Integration test chạy trên nhánh tạm gộp `test/test-plan-integration` (PR #11) với `feature/sprint-5`, DB vừa reset: `python -m unittest discover -s integration_tests -v` ra 18 OK; `-s tests` ra 25 OK.
+- Unit test và integration test chạy trên `main` `3131af6`, DB vừa reset: `python -m unittest discover -s integration_tests` ra 19 OK; `-s tests` ra 25 OK. (Lần đầu, trên nhánh tạm gộp PR #11 với `feature/sprint-5`: 18/18 và 25/25.)
+- Hồi quy Sprint 2–4 chạy trên `feature/sprint-5` (`0a72bd1`). Bản sửa `16c794a` chỉ đổi phần hội đồng / chấm điểm Sprint 5, chủ đề đề tài id 2 và trigger của `defense_sessions`, không đụng chức năng Sprint 2–4 nên không chạy lại hồi quy.
 - Hồi quy chạy script e2e của các nhánh `test/sprint-2..4` trên code Sprint 5, reset DB trước mỗi bộ. Các ca báo Không đạt đều do script cũ; đã xem ảnh để xác nhận hệ thống chạy đúng:
   - Sprint 2: dữ liệu mẫu Sprint 2 (`sv01..sv08`, `binh.le`, `an.tran`, mã SV `20226001`) đã bị thay từ Sprint 3. Chạy lại với tài khoản tương ứng trong dữ liệu mới (`sv01`→`duc.nm224012`, `sv02`→`trang.tt224157`, `sv03`→`nam.lh224388`, `sv04`→`huy.pg224521`, `sv07`→`thao.dp225036`, `sv08`→`kien.hv225172`, `binh.le`→`thanh.nt`, `an.tran`→`duc.tv`): 43/48 Đạt ngay. TC-S2-14, 21 Đạt sau khi đổi tài khoản / mã số. TC-S2-29 đúng (dòng lỗi 3, 4, 6, 7, 8, tạo 2 tài khoản) nhưng script đọc lẫn bảng mật khẩu ban đầu mới thêm. TC-S2-32, KB-S2-05 kiểm tra BUG-S2-01 theo hành vi cũ; đã chạy `retest_bug01.py`: Đạt (hiện mật khẩu ban đầu, tải CSV, đăng nhập rồi bị buộc đổi mật khẩu).
   - Sprint 3: TC-S3-18 script bắt nhầm thông báo của thao tác trước (tab Đã duyệt vẫn ra 12). TC-S3-22 script tìm chữ "Khoa Kỹ thuật Máy tính" nhưng Sprint 5 đã đổi thành "Bộ môn Hệ thống nhúng" (commit `2c5a02b`); CNBM vẫn chỉ thấy đề tài bộ môn mình.
@@ -93,7 +94,7 @@
 
 | Mã | Chức năng | Kết quả | Kết quả thực tế | Ảnh |
 |---|---|---|---|---|
-| TC-S5-42 | Bảng điểm khi còn thiếu | Không đạt ([BUG-S5-03](bao-cao-loi.md#bug-s5-03)) | Chủ tịch Trần Nguyên Ngọc mở Bảng điểm ATKGS01: "Còn 1 sinh viên chưa đủ 3 đầu điểm", không có nút Chốt điểm | [1](../anh-chup/TC-S5-42.jpg) |
+| TC-S5-42 | Bảng điểm khi còn thiếu | Đạt (lần đầu Không đạt: [BUG-S5-03](bao-cao-loi.md#bug-s5-03), đã sửa) | Chủ tịch Trần Nguyên Ngọc mở Bảng điểm ATKGS01: "Còn 1 sinh viên chưa đủ 3 đầu điểm", không có nút Chốt điểm | [1](../anh-chup/TC-S5-42.jpg) |
 | TC-S5-43 | Không chốt khi thiếu, chỉ Chủ tịch chốt (R19) | Đạt | Chủ tịch gọi chốt điểm khi còn thiếu: 400 "Còn 1 sinh viên chưa đủ 3 đầu điểm: Lê Minh Châu"; Ủy viên Lan gọi chốt điểm: 403 "Chỉ Chủ tịch hội đồng được chốt điểm" (R19) | — |
 | TC-S5-39 | Danh sách phiếu | Đạt | Cô Lan mở Chấm điểm (tab mở sẵn: Điểm hướng dẫn); tab Điểm bảo vệ 1/5 chưa gửi; Lê Minh Châu "Chưa chấm", có nút Chấm | [1](../anh-chup/TC-S5-39.jpg) |
 | TC-S5-40 | Điểm ngoài 0–10 (C8) | Đạt | Nhập điểm 11, Gửi điểm: "Nhập điểm từ 0 đến 10"; gọi API với điểm 11: 422 (C8) | [1](../anh-chup/TC-S5-40.jpg) |
@@ -106,7 +107,7 @@
 | TC-S5-49 | Phiếu bị khóa | Đạt | Sau khi chốt điểm: phiếu của cô Lan ghi "Đã chốt", không còn nút Sửa; gọi API sửa điểm: 409 "Điểm của hội đồng đã được chốt, không sửa được" | [1](../anh-chup/TC-S5-49.jpg) |
 | TC-S5-62 | Phiếu bị khóa với Thư ký (C7) | Đạt | Thư ký Trịnh Thành Trung mở Chấm điểm sau khi ATKGS01 chốt điểm: 5 phiếu điểm bảo vệ đều "Đã chốt", không có nút Sửa (C7) | [1](../anh-chup/TC-S5-62.jpg) |
 | TC-S5-50 | Trạng thái sau khi chốt (R19) | Đạt | Sau khi chốt điểm: hội đồng ATKGS01 = COMPLETED (Đã chốt điểm), đồ án Quản lý đồ án = DEFENDED (Đã bảo vệ) (R19) | — |
-| TC-S5-51 | Chủ nhiệm khoa mở khóa điểm (KB-S5-04 bước 1) | Không đạt ([BUG-S5-04](bao-cao-loi.md#bug-s5-04)) | Chủ nhiệm khoa KTMT mở Bảng điểm ATKGS01: nút Mở khóa điểm KHÔNG có; API mở khóa: 403 "Hội đồng không thuộc khoa bạn phụ trách" (KB-S5-04 bước 1) | [1](../anh-chup/TC-S5-51.jpg) |
+| TC-S5-51 | Chủ nhiệm khoa mở khóa điểm (KB-S5-04 bước 1) | Đạt (lần đầu Không đạt: [BUG-S5-04](bao-cao-loi.md#bug-s5-04), đã sửa) | Chủ nhiệm khoa KTMT mở Bảng điểm ATKGS01: nút Mở khóa điểm có; API mở khóa: 200 "OK" (KB-S5-04 bước 1) | [1](../anh-chup/TC-S5-51.jpg) |
 
 ### Chủ đề đề tài, Tổng quan, lỗi phân quyền đã sửa (Q19, KB-S5-05, C9)
 
@@ -127,6 +128,6 @@
 |---|---|---|---|
 | KB-S5-01 | Giáo vụ tạo hội đồng | TC-S5-09..15 | Đạt |
 | KB-S5-02 | Chốt lịch, SV & GV thấy lịch | TC-S5-31..34 | Đạt |
-| KB-S5-03 | Chấm điểm, Chủ tịch chốt điểm | TC-S5-42, 39–41, 44, 47–50, 62 | Không đạt ở bước 2 (BUG-S5-03); các bước còn lại Đạt |
-| KB-S5-04 | Mở lại, mở khóa, hủy; CNBM chỉ xem | TC-S5-51, 61, 35, 02, 36 | Không đạt ở bước 1 (BUG-S5-04); các bước còn lại Đạt |
+| KB-S5-03 | Chấm điểm, Chủ tịch chốt điểm | TC-S5-42, 39–41, 44, 47–50, 62 | Đạt (lần đầu Không đạt ở bước 2, BUG-S5-03 đã sửa) |
+| KB-S5-04 | Mở lại, mở khóa, hủy; CNBM chỉ xem | TC-S5-51, 61, 35, 02, 36 | Đạt (lần đầu Không đạt ở bước 1, BUG-S5-04 đã sửa) |
 | KB-S5-05 | Trang Tổng quan | TC-S5-55..58 | Đạt |
