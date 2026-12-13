@@ -36,8 +36,6 @@ docker compose up -d --build
 | 4 | `python -X utf8 sprint-4/retest_bug01.py` | Test lại BUG-S4-01 (số ngày còn lại) |
 | 5 | `python -X utf8 sprint-5/run_s5.py` | TC-S5-01 → 62 (gồm KB-S5-01 → 05). Reset DB trước khi chạy. `h5.py` là hàm dùng chung (đăng nhập, chụp ảnh, gọi API) |
 
-Mỗi nhánh `test/sprint-N` chỉ chứa script của sprint đó (`sprint-2` … `sprint-4` nằm trên nhánh tương ứng). Muốn chạy hồi quy sprint cũ trên code mới: lấy thư mục script từ nhánh cũ (`git show origin/test/sprint-4:tests/e2e/sprint-4/run_s4.py > ...`) đặt vào `tests/e2e/sprint-4/` rồi chạy như bảng trên.
-
 Kết quả ghi ra `results.json` (mỗi test case: kết quả thực tế, Đạt/Không đạt, tên ảnh) và ảnh trong `shots/` cạnh script. Hai thứ này không commit; ảnh dùng cho tài liệu được chọn rồi chép sang `docs/test/anh-chup/`.
 
 ## Lưu ý
