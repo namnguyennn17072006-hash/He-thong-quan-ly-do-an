@@ -11,6 +11,8 @@ from app.api.routes.projects import _notify_members, _parse_dt, _user_department
 from app.api.routes.topics import _http, _lock, _notify, _now, _writing
 from app.core.config import settings
 from app.db.session import get_db
+from app.repositories.project_repository import ProjectRepository
+from app.repositories.user_repository import UserRepository
 from app.schemas.meeting import (
     MeetingBookRequest,
     MeetingSlotBulkCreateOut,
@@ -48,21 +50,14 @@ def _get_slot_out(db: Session, slot_id: int) -> dict:
 
 
 def _require_lecturer_record(db: Session, user_id: int) -> None:
-    exists = db.execute(
-        text("SELECT 1 FROM lecturer_profiles WHERE user_id = :uid LIMIT 1"),
-        {"uid": user_id},
-    ).scalar()
-    if not exists:
+    if not UserRepository(db).has_lecturer_profile(user_id):
         raise _http(status.HTTP_400_BAD_REQUEST, "Tài khoản giảng viên chưa có hồ sơ giảng viên")
 
 
 def _require_active_room(db: Session, room_id: int | None) -> None:
     if room_id is None:
         return
-    room = db.execute(
-        text("SELECT id, is_active FROM rooms WHERE id = :rid"),
-        {"rid": room_id},
-    ).mappings().first()
+    room = ProjectRepository(db).get_room_by_id(room_id)
     if not room:
         raise _http(status.HTTP_404_NOT_FOUND, "Không tìm thấy phòng họp")
     if not room["is_active"]:
@@ -186,45 +181,24 @@ def _upsert_available_slot(
 
 
 def _resolve_booking_project(db: Session, student_id: int, lecturer_id: int, requested_project_id: int | None) -> dict:
+    project_repo = ProjectRepository(db)
     if requested_project_id is not None:
-        project = db.execute(
-            text("""
-                SELECT p.id, p.advisor_id, p.status, t.title AS topic_title
-                FROM thesis_projects p
-                JOIN topics t ON t.id = p.topic_id
-                WHERE p.id = :pid
-            """),
-            {"pid": requested_project_id},
-        ).mappings().first()
+        project = project_repo.get_project_by_id(requested_project_id)
         if not project:
             raise _http(status.HTTP_404_NOT_FOUND, "Không tìm thấy đồ án")
-        is_member = db.execute(
-            text("SELECT 1 FROM thesis_project_members WHERE project_id = :pid AND student_id = :sid"),
-            {"pid": requested_project_id, "sid": student_id},
-        ).scalar()
-        if not is_member:
+        if not project_repo.is_member(requested_project_id, student_id):
             raise _http(status.HTTP_403_FORBIDDEN, "Bạn không phải thành viên của đồ án này")
         if int(project["advisor_id"]) != lecturer_id:
             raise _http(status.HTTP_403_FORBIDDEN, "Bạn chỉ có thể đặt lịch họp với giảng viên hướng dẫn của đồ án mình")
         if project["status"] in ("DEFENDED", "CANCELLED"):
             raise _http(status.HTTP_400_BAD_REQUEST, "Đồ án đã kết thúc hoặc đã hủy, không thể đặt lịch họp")
-        return dict(project)
+        return project
 
-    active_rows = db.execute(
-        text("""
-            SELECT p.id, p.advisor_id, p.status, t.title AS topic_title
-            FROM thesis_project_members m
-            JOIN thesis_projects p ON p.id = m.project_id
-            JOIN topics t ON t.id = p.topic_id
-            WHERE m.student_id = :sid AND p.status NOT IN ('DEFENDED', 'CANCELLED')
-            ORDER BY p.id DESC
-        """),
-        {"sid": student_id},
-    ).mappings().all()
+    active_rows = project_repo.get_active_projects_for_student(student_id)
     if not active_rows:
         raise _http(status.HTTP_404_NOT_FOUND, "Bạn chưa tham gia đồ án nào đang hoạt động để đặt lịch họp")
 
-    matched = [dict(r) for r in active_rows if int(r["advisor_id"]) == lecturer_id]
+    matched = [r for r in active_rows if int(r["advisor_id"]) == lecturer_id]
     if not matched:
         raise _http(status.HTTP_403_FORBIDDEN, "Bạn chỉ có thể đặt lịch họp với giảng viên hướng dẫn của đồ án mình")
     if len(matched) > 1:

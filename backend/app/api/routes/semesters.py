@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.api.dependencies import get_current_user, require_roles
 from app.db.session import get_db
+from app.repositories.semester_repository import SemesterRepository
 from app.schemas.semester import (
     ArchiveOut,
     MilestoneIn,
@@ -30,37 +31,7 @@ def _as_datetime(value: datetime | str) -> datetime:
 
 
 def _fetch_periods_by_semester_ids(db: Session, semester_ids: list[int]) -> dict[int, list[dict]]:
-    if not semester_ids:
-        return {}
-    stmt = text("""
-        SELECT p.id AS period_id, p.semester_id, p.name AS period_name, p.description,
-               m.id AS milestone_id, m.type AS milestone_type, m.name AS milestone_name,
-               m.start_at, m.end_at
-        FROM thesis_periods p
-        LEFT JOIN period_milestones m ON m.period_id = p.id
-        WHERE p.semester_id IN :semester_ids
-        ORDER BY p.id, m.start_at
-    """).bindparams(bindparam("semester_ids", expanding=True))
-    rows = db.execute(stmt, {"semester_ids": semester_ids}).mappings().all()
-
-    by_semester: dict[int, dict[int, dict]] = {}
-    for row in rows:
-        sem_periods = by_semester.setdefault(row["semester_id"], {})
-        period = sem_periods.setdefault(row["period_id"], {
-            "id": row["period_id"],
-            "name": row["period_name"],
-            "description": row["description"],
-            "milestones": [],
-        })
-        if row["milestone_id"] is not None:
-            period["milestones"].append({
-                "id": row["milestone_id"],
-                "type": row["milestone_type"],
-                "name": row["milestone_name"],
-                "start_at": _as_datetime(row["start_at"]),
-                "end_at": _as_datetime(row["end_at"]),
-            })
-    return {sid: list(periods.values()) for sid, periods in by_semester.items()}
+    return SemesterRepository(db).get_periods_by_semester_ids(semester_ids)
 
 
 def _fetch_semesters(
@@ -68,26 +39,7 @@ def _fetch_semesters(
     semester_id: int | None = None,
     current_only: bool = False,
 ) -> list[dict]:
-    query = "SELECT id, code, name, start_date, end_date, is_current FROM semesters"
-    conditions = []
-    params: dict = {}
-    if semester_id is not None:
-        conditions.append("id = :semester_id")
-        params["semester_id"] = semester_id
-    if current_only:
-        conditions.append("is_current = 1")
-    if conditions:
-        query += " WHERE " + " AND ".join(conditions)
-    query += " ORDER BY start_date DESC, id DESC"
-
-    semesters = [dict(row) for row in db.execute(text(query), params).mappings().all()]
-    periods_map = _fetch_periods_by_semester_ids(db, [s["id"] for s in semesters])
-    for sem in semesters:
-        sem["start_date"] = _as_date(sem["start_date"])
-        sem["end_date"] = _as_date(sem["end_date"])
-        sem["is_current"] = bool(sem["is_current"])
-        sem["periods"] = periods_map.get(sem["id"], [])
-    return semesters
+    return SemesterRepository(db).list_semesters(semester_id=semester_id, current_only=current_only)
 
 
 def _get_semester_or_404(db: Session, semester_id: int) -> dict:

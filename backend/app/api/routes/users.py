@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from app.api.dependencies import require_roles
 from app.core.security import generate_temp_password, hash_password
 from app.db.session import get_db
+from app.repositories.user_repository import UserRepository
 from app.schemas.user import (
     EDU_EMAIL_RE,
     USER_CODE_RE,
@@ -26,8 +27,7 @@ router = APIRouter(prefix="/users", tags=["Quản lý tài khoản"])
 
 
 def _fetch_role_map(db: Session) -> dict[str, int]:
-    rows = db.execute(text("SELECT id, code FROM roles")).mappings().all()
-    return {row["code"]: int(row["id"]) for row in rows}
+    return UserRepository(db).get_role_map()
 
 
 def _resolve_role_ids(role_codes: list[str], role_map: dict[str, int]) -> list[int]:
@@ -170,41 +170,7 @@ def _sync_user_profile(
 
 
 def _fetch_users(db: Session, user_id: int | None = None) -> list[dict]:
-    sql = """
-        SELECT u.id, u.email, u.full_name, u.phone, u.status,
-               u.locked_until, u.must_change_password, u.created_at,
-               COALESCE(lp.lecturer_code, sp.student_code) AS user_code,
-               r.code AS role_code
-        FROM users u
-        LEFT JOIN student_profiles sp ON sp.user_id = u.id
-        LEFT JOIN lecturer_profiles lp ON lp.user_id = u.id
-        LEFT JOIN user_roles ur ON ur.user_id = u.id
-        LEFT JOIN roles r ON r.id = ur.role_id
-    """
-    params: dict = {}
-    if user_id is not None:
-        sql += " WHERE u.id = :user_id"
-        params["user_id"] = user_id
-    sql += " ORDER BY u.id ASC, r.code ASC"
-
-    rows = db.execute(text(sql), params).mappings().all()
-    users_by_id: dict[int, dict] = {}
-    for row in rows:
-        item = users_by_id.setdefault(row["id"], {
-            "id": row["id"],
-            "email": row["email"],
-            "full_name": row["full_name"],
-            "user_code": row["user_code"],
-            "phone": row["phone"],
-            "roles": [],
-            "is_active": row["status"] == "ACTIVE",
-            "locked_until": row["locked_until"],
-            "must_change_password": bool(row["must_change_password"]),
-            "created_at": row["created_at"],
-        })
-        if row["role_code"] is not None and row["role_code"] not in item["roles"]:
-            item["roles"].append(row["role_code"])
-    return list(users_by_id.values())
+    return UserRepository(db).list_users_with_roles(user_id=user_id)
 
 
 def _get_user_or_404(db: Session, user_id: int) -> dict:

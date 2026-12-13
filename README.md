@@ -8,7 +8,7 @@
 - [`frontend/`](frontend/README.md) — Giao diện HTML/CSS/JS thuần, không cần bước build.
 - [`database/`](database/docs/ERD.md) — Docker Compose (MySQL 8.4 + Adminer), script khởi tạo schema/seed và tài liệu ERD.
 - [`docs/`](docs/product_vision.md) — Tài liệu quản lý dự án, đặc tả & sơ đồ UML:
-  - Quản lý dự án: [Product Vision](docs/product_vision.md) · [Product Backlog](docs/product_backlog.md) · [Sprint Backlogs](docs/sprint_backlogs.md) · [User Stories](docs/user_stories.md) · [Bảng truy vết (RTM)](docs/traceability_matrix.md) · [Mức độ hoàn thành từng Sprint](docs/sprint_progress.md)
+  - Quản lý dự án: [Product Vision](docs/product_vision.md) · [Product Backlog](docs/product_backlog.md) · [Sprint Backlogs](docs/sprint_backlogs.md) · [User Stories](docs/user_stories.md) · [Bảng truy vết (RTM)](docs/traceability_matrix.md) · [Mức độ hoàn thành từng Sprint](docs/sprint_progress.md) · [Mẫu thiết kế (Design Patterns)](docs/design_patterns.md)
   - Chi tiết theo Sprint: [Sprint 3 — báo cáo](docs/sprint3_bao_cao_cong_viec.md) · [Sprint 3 — luồng & kiểm thử](docs/sprint3_luong_hoat_dong_va_kiem_thu.md) · [Sprint 4 — backlog chi tiết](docs/sprint4_backlog.md) · [Quy chuẩn Git](docs/quy_chuan_git.md)
   - Sơ đồ UML: [`docs/diagrams/`](docs/diagrams/use-case-diagram.md)
 

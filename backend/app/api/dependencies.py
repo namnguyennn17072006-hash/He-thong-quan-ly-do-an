@@ -3,11 +3,11 @@ from collections.abc import Callable
 import jwt
 from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
-from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.core.security import decode_access_token
 from app.db.session import get_db
+from app.repositories.user_repository import UserRepository
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/auth/login")
 
@@ -23,19 +23,13 @@ def get_current_user(token: str = Depends(oauth2_scheme), db: Session = Depends(
     except (jwt.InvalidTokenError, ValueError, KeyError):
         raise credentials_error
 
-    user = db.execute(text("""
-        SELECT id, email, full_name, phone, status, must_change_password
-        FROM users WHERE id = :id
-    """), {"id": user_id}).mappings().first()
+    user_repo = UserRepository(db)
+    user = user_repo.get_by_id(user_id)
     if user is None or user["status"] != "ACTIVE":
         raise credentials_error
 
-    roles = db.execute(text("""
-        SELECT r.code
-        FROM user_roles ur JOIN roles r ON r.id = ur.role_id
-        WHERE ur.user_id = :id ORDER BY r.code
-    """), {"id": user_id}).scalars().all()
-    return {**dict(user), "roles": list(roles)}
+    roles = user_repo.get_role_codes(user_id)
+    return {**user, "roles": roles}
 
 
 def require_roles(*allowed_roles: str) -> Callable:
