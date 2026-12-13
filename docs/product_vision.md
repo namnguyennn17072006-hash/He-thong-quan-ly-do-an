@@ -98,4 +98,4 @@ Các mục tiêu tầm nhìn dưới đây là điểm xuất phát để truy v
 | **Sprint 2** | Tài khoản, RBAC, Học kỳ & Lưu trữ (EP1, EP2, EP4 cơ bản) | 22 API endpoints, 7 màn hình giao diện, Docker 1 lệnh, 5 unit tests (`test_api.py`), sơ đồ UML | **Hoàn thành (100%)** |
 | **Sprint 3** | Đề tài, Nguyện vọng 1–3 & Phân công (EP3, EP4 nâng cao) | 14 API endpoints, 6 màn hình giao diện, 6 unit tests (`test_sprint3.py`), báo cáo & kịch bản kiểm thử, sơ đồ UML | **Hoàn thành (100%)** |
 | **Sprint 4** | Tiến độ, Báo cáo nhiều phiên bản & Lịch họp (EP5, EP4 hoàn thiện) | 35 API endpoints, 3 màn hình mới + Chuông thông báo & Khối trọng tâm tiến độ, 5 unit tests (`test_sprint4.py`) | **Hoàn thành (100%)** |
-| **Sprint 5** | Hội đồng Bảo vệ & Chấm điểm Tổng kết (EP6) | API & giao diện Hội đồng, Xếp phòng/lịch bảo vệ, Barem & Chấm điểm 3 vai trò, Xem điểm tổng kết | **Kế hoạch (đã xong DB 7 bảng, 7 trigger, 1 view & sơ đồ UC/AD)** |
+| **Sprint 5** | Hội đồng Bảo vệ & Chấm điểm Tổng kết (EP6) | API & giao diện Hội đồng, Xếp phòng/lịch bảo vệ, Barem & Chấm điểm 3 vai trò, Xem điểm tổng kết | **Kế hoạch (đã xong DB 7 bảng, 9 trigger, 1 view & sơ đồ UC/AD)** |

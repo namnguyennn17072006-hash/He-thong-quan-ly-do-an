@@ -1,6 +1,6 @@
 # Báo cáo Mức độ Hoàn thành từng Sprint (Sprint 1 – Sprint 5)
 
-> **Đầu mục quản lý dự án (12):** Báo cáo tổng hợp định lượng mức độ hoàn thành theo từng Sprint của dự án **Hệ thống Quản lý Đồ án Tốt nghiệp**, đối chiếu trực tiếp từ lịch sử Git (`main`), mã nguồn (`backend/`, `frontend/`, `database/`), tài liệu sơ đồ (`docs/diagrams/`) và kết quả chạy bộ kiểm thử tự động (`unittest`).
+> **Đầu mục quản lý dự án (6):** Báo cáo tổng hợp định lượng mức độ hoàn thành theo từng Sprint của dự án **Hệ thống Quản lý Đồ án Tốt nghiệp**, đối chiếu trực tiếp từ lịch sử Git (`main`), mã nguồn (`backend/`, `frontend/`, `database/`), tài liệu sơ đồ (`docs/diagrams/`) và kết quả chạy bộ kiểm thử tự động (`unittest`).
 
 ---
 
@@ -9,11 +9,13 @@
 | Sprint | Chủ đề | PBI (Hoàn thành / Kế hoạch) | User Stories (Hoàn thành / Kế hoạch) | Story Points (Hoàn thành / Kế hoạch) | Tỷ lệ hoàn thành | Sản phẩm kỹ thuật chính đã bàn giao |
 |---|---|:-:|:-:|:-:|:-:|---|
 | **Sprint 1** | Khởi tạo, Phân tích & Thiết kế Nền tảng | Nền tảng *(7/7 task)* | — | 21 / 21 SP | **100%** | Excel đặc tả, Product Backlog, Quy chuẩn Git (PR #2), DB 32 bảng + 2 view + 11 trigger + ERD, Prototype |
-| **Sprint 2** | Auth, Tài khoản RBAC, Học kỳ & Lưu trữ | 5 / 5 *(PB-01, 02, 03, 11, 12 + PB-10 p1)* | 8 / 8 *(US-1.1–1.5, US-2.1–2.3)* | 26 / 26 SP | **100%** | 22 API endpoints, 7 trang HTML, Docker 1 lệnh, 5 unit tests (`test_api.py`), 7 sơ đồ UML (PR #1, PR #4) |
-| **Sprint 3** | Đề tài, Nguyện vọng 1–3 & Phân công | 7 / 7 *(PB-04..09 + PB-10 p2)* | 6 / 6 *(US-3.1–3.6)* | 36 / 36 SP | **100%** | 14 API endpoints, 6 trang HTML, seed demo thực tế, 6 unit tests (`test_sprint3.py`), 5 sơ đồ UML (PR #3, PR #4) |
+| **Sprint 2** | Auth, Tài khoản RBAC, Học kỳ & Lưu trữ | 5 / 5 *(PB-01, 02, 03, 11, 12 + PB-10 p1)* | 8 / 8 *(US-1.1–1.5, US-2.1–2.3)* | 26 / 26 SP | **100%** | 22 API endpoints, 7 trang HTML, Docker 1 lệnh, 5 unit tests (`test_api.py`), 7 sơ đồ UML (PR #1; PR #4 *bổ sung sau*) |
+| **Sprint 3** | Đề tài, Nguyện vọng 1–3 & Phân công | 7 / 7 *(PB-04..09 + PB-10 p2)* | 6 / 6 *(US-3.1–3.6)* | 36 / 36 SP | **100%** | 14 API endpoints, 6 trang HTML, seed demo thực tế, 6 unit tests (`test_sprint3.py`), 5 sơ đồ UML (PR #3; PR #4 *bổ sung sau*) |
 | **Sprint 4** | Tiến độ Đồ án, Báo cáo & Lịch họp 1-1 | 5 / 5 *(PB-13..17)* | 8 / 8 *(US-4.1–4.2 nâng cao, US-5.1–5.6)* | 44 / 44 SP | **100%** | 35 API endpoints, 3 trang HTML mới + Chuông thông báo & Khối trọng tâm tiến độ, 5 unit tests (`test_sprint4.py`) (PR #5, PR #8) |
-| **Sprint 5** | Hội đồng Bảo vệ & Chấm điểm Tổng kết | 0 / 3 *(PB-18..20)* | 0 / 6 *(US-6.1–6.6)* | 0 / 31 SP | **0% code** *(100% DB & UML)* | Đã sẵn sàng 7 bảng DB, 7 trigger, view `v_student_final_scores`, seed demo hội đồng/điểm, sơ đồ UC (`F1`–`G5`) & AD (`AD8`–`AD9`); chưa triển khai BE/FE |
+| **Sprint 5** | Hội đồng Bảo vệ & Chấm điểm Tổng kết | 0 / 3 *(PB-18..20)* | 0 / 6 *(US-6.1–6.6)* | 0 / 31 SP | **0% code** *(100% DB, Use Case & Activity)* | Đã sẵn sàng 7 bảng DB, 9 trigger, view `v_student_final_scores`, seed demo hội đồng/điểm, sơ đồ UC (`F1`–`G5`) & AD (`AD8`–`AD9`); chưa triển khai BE/FE |
 | **TỔNG CỘNG** | **Toàn dự án (5 Sprint)** | **17 / 20 PBI (85,0%)** | **22 / 28 US (78,6%)** | **106 / 137 SP (77,4%)** *(không tính 21 SP nền tảng S1)* | **4 / 5 Sprint hoàn thành (80%)** | **71 API · 16 trang UI · 32 bảng DB · 14 file UML · 16/16 unit test PASS** |
+
+> *Ghi chú quy ước thống kê:* Các PBI/US làm qua nhiều Sprint (`PB-10`, `US-4.1`, `US-4.2`) được tính ở Sprint hoàn tất để tránh đếm trùng. Riêng **PR #4** (`88f805f` — bộ sơ đồ UML) được merge ngày 12/12 (sau Sprint 4) và ghi nhận bổ sung cho phạm vi Sprint 1–3.
 
 ---
 
@@ -37,12 +39,12 @@
 - **Pull Requests / Commits tiêu biểu:** `594161c` (Initial commit), `16850ce` (prototype FastAPI + HTML), `973b7fc` & `16be3a2` (database chung), `89940cd` (Product Backlog), **PR #2** (`049498d` — Quy chuẩn Git & PR).
 - **Kết quả đạt được:**
   - Hoàn thiện bộ đặc tả yêu cầu (`Dac_ta_Yeu_cau_Sprint1_v2.xlsx`), danh sách 5 tác nhân và ma trận RBAC.
-  - Thiết kế hoàn chỉnh lược đồ MySQL 8.4 gồm **32 bảng, 2 view, 11 trigger** đáp ứng cả 5 Sprint, không cần thay đổi cấu trúc bảng trong suốt Sprint 2–4.
+  - Thiết kế hoàn chỉnh lược đồ MySQL 8.4 gồm **32 bảng, 2 view, 11 trigger** đáp ứng cả 5 Sprint; giữ nguyên 32 bảng trong suốt Sprint 2–4, chỉ tinh chỉnh cột/ràng buộc ở Sprint 3 (commit `0739cf4` ngày 25/11 đặt `topic_registrations.preference_rank` thành `NOT NULL` và bỏ cột `pending_key`).
   - Thống nhất quy trình GitHub Flow, chuẩn đặt tên nhánh/commit và checklist review PR.
 
 ### 3.2 Sprint 2 — Xác thực, Quản lý Tài khoản, Học kỳ & Lưu trữ (**100%**)
 - **Trạng thái:** Hoàn thành 5/5 PBI (`PB-01`, `PB-02`, `PB-03`, `PB-11`, `PB-12` + `PB-10` phần 1), 8/8 User Stories (`US-1.1`–`US-1.5`, `US-2.1`–`US-2.3`).
-- **Pull Requests / Commits tiêu biểu:** **PR #1** (`d883d6b` — `feature/backend`), `4140ba6` (sửa `BUG-S2-01`), `a5302d2` (Docker 1 lệnh), **PR #4** (`88f805f` — bộ sơ đồ UML).
+- **Pull Requests / Commits tiêu biểu:** **PR #1** (`d883d6b` — `feature/backend`), `4140ba6` (sửa `BUG-S2-01`), `a5302d2` (Docker 1 lệnh), **PR #4** (`88f805f` — bộ sơ đồ UML, *bổ sung sau* ngày 12/12).
 - **Sản phẩm kỹ thuật:**
   - **Backend (22 endpoints):** `auth.py` (4), `users.py` (5), `semesters.py` (11), `announcements.py` (1 — `GET`), `/health` (1).
   - **Frontend (7 trang):** `login.html`, `profile.html`, `users.html`, `users-import.html`, `semesters.html`, `archive.html`, `dashboard.html` (+ `styleguide.html`, chế độ `?preview=`).
@@ -50,7 +52,7 @@
 
 ### 3.3 Sprint 3 — Đề xuất, Duyệt, Đăng ký Nguyện vọng 1–3 & Phân công (**100%**)
 - **Trạng thái:** Hoàn thành 7/7 PBI (`PB-04`–`PB-09` + `PB-10` phần 2), 6/6 User Stories (`US-3.1`–`US-3.6`).
-- **Pull Requests / Commits tiêu biểu:** **PR #3** (`252b74f` — `feature/sprint-3`), **PR #4** (`88f805f` — bổ sung Class/Sequence Diagram khớp code Sprint 3).
+- **Pull Requests / Commits tiêu biểu:** **PR #3** (`252b74f` — `feature/sprint-3`), **PR #4** (`88f805f` — bổ sung Class/Sequence Diagram khớp code Sprint 3, *bổ sung sau* ngày 12/12).
 - **Sản phẩm kỹ thuật:**
   - **Backend (14 endpoints):** `topics.py` (`topics_router` 7, `registrations_router` 5, `assignments_router` 2), xử lý đồng thời `SELECT ... FOR UPDATE` + khóa duy nhất `(student_id, period_id)`.
   - **Frontend (6 trang):** `topics.html`, `registration.html`, `my-topics.html`, `review-registrations.html`, `topic-review.html`, `assign.html` + cập nhật `dashboard.js` dùng API thật.
@@ -68,7 +70,7 @@
 ### 3.5 Sprint 5 — Tổ chức Hội đồng Bảo vệ & Chấm điểm Tổng kết (**Kế hoạch**)
 - **Trạng thái hiện tại:** **0% triển khai API & UI** (3 PBI `PB-18`–`PB-20`, 6 User Stories `US-6.1`–`US-6.6`, 31 Story Points).
 - **Phần nền tảng đã hoàn thành trước (từ Sprint 1):**
-  - **Database (100%):** 7 bảng (`defense_councils`, `council_members`, `defense_sessions`, `grade_rubrics`, `rubric_criteria`, `grades`, `grade_details`), 7 trigger kiểm tra xung đột lịch/vai trò/barem, view `v_student_final_scores` và dữ liệu mẫu hội đồng/điểm trong `03-seed-demo.sql`.
+  - **Database (100%):** 7 bảng (`defense_councils`, `council_members`, `defense_sessions`, `grade_rubrics`, `rubric_criteria`, `grades`, `grade_details`), **9 trigger** (`trg_council_members_bi/bu`, `trg_defense_sessions_bi/bu`, `trg_defense_councils_bu`, `trg_grades_bi/bu`, `trg_grade_details_bi/bu`) kiểm tra xung đột lịch/vai trò/barem, view `v_student_final_scores` và dữ liệu mẫu hội đồng/điểm trong `03-seed-demo.sql`.
   - **Sơ đồ phân tích (100%):** Use Case Diagram (`F1`–`F5`, `G1`–`G5`) và Activity Diagram (`AD8`, `AD9`).
 - **Công việc còn lại:** Xây dựng các route FastAPI cho Hội đồng & Chấm điểm, các màn hình Frontend tương ứng, sơ đồ Class/Sequence cho Sprint 5 và bộ test `test_sprint5.py`.
 

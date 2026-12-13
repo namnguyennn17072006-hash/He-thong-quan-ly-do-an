@@ -1,6 +1,6 @@
 # User Stories — Hệ thống Quản lý Đồ án Tốt nghiệp
 
-Tài liệu này tổng hợp đầy đủ **User Stories** và **Tiêu chí chấp nhận (Acceptance Criteria — AC)** cho toàn bộ **Hệ thống Quản lý Đồ án Tốt nghiệp**, được đối chiếu thống nhất từ:
+> **Đầu mục quản lý dự án (4):** Tài liệu này tổng hợp đầy đủ **User Stories** và **Tiêu chí chấp nhận (Acceptance Criteria — AC)** cho toàn bộ **Hệ thống Quản lý Đồ án Tốt nghiệp**, được đối chiếu thống nhất từ:
 - Mã nguồn thực tế (`backend/app/`, `frontend/`, `backend/tests/`) đã triển khai và kiểm thử trong **Sprint 2–4**;
 - Lược đồ cơ sở dữ liệu và dữ liệu tham chiếu (`database/db/init/01-schema.sql`, `02-seed-reference.sql`, `03-seed-demo.sql`);
 - Tài liệu đặc tả, backlog & sơ đồ hệ thống (`docs/Dac_ta_Yeu_cau_Sprint1_v2.xlsx`, `docs/product_backlog.md`, `docs/sprint3_*.md`, `docs/sprint4_backlog.md`, `docs/diagrams/`).
@@ -269,7 +269,7 @@ Tài liệu này tổng hợp đầy đủ **User Stories** và **Tiêu chí ch�
   4. **Khối Trọng tâm Tiến độ đồ án (Sprint 4 — S4.4-2, `GET /api/progress/summary`):**
      - **Sinh viên (khi đã có nhóm):** Hiển thị 3 ô việc gấp gồm *Task quá hạn & sắp đến hạn trong 7 ngày tới* (đếm theo ngày lịch khớp trang Mốc & task), *Lịch họp sắp tới* (kèm nút *Vào họp* nếu là Online) và *Báo cáo bị yêu cầu sửa* (bản mới nhất của từng mốc).
      - **Giảng viên:** Hiển thị *Báo cáo chờ duyệt*, *Lịch họp đã đặt sắp tới* và danh sách *Nhóm có task quá hạn*.
-     - **CNBM / Giáo vụ:** Trả thống kê số nhóm có task quá hạn và tổng báo cáo chờ duyệt trong phạm vi quản lý.
+     - **CNBM / Giáo vụ:** Tầng API `GET /api/progress/summary` đã trả thống kê số nhóm có task quá hạn và tổng báo cáo chờ duyệt trong phạm vi quản lý (nhánh `MANAGER`); tuy nhiên giao diện Dashboard hiện tại (`frontend/js/pages/dashboard.js`, `frontend/js/data.js`) mới hiển thị khối Trọng tâm Tiến độ cho `STUDENT` và `LECTURER` *(lưu ý: tài khoản kiêm `LECTURER` + `HEAD_OF_DEPT` hiện ưu tiên nhánh `LECTURER` ở API này)*.
 - **Tham chiếu:** `frontend/dashboard.html`, `frontend/js/pages/dashboard.js`, `frontend/js/data.js`, `GET /api/progress/summary`, `backend/app/api/routes/progress.py`.
 
 #### US-4.2: Chuông thông báo cá nhân & đánh dấu đã đọc
@@ -292,7 +292,7 @@ Tài liệu này tổng hợp đầy đủ **User Stories** và **Tiêu chí ch�
 - **User Story:** Là Giảng viên hướng dẫn, tôi muốn xem danh sách các nhóm đồ án mình phụ trách, lập các cột mốc tiến độ (đơn lẻ hoặc hàng loạt theo tuần/tháng) và giao task có hạn và mức ưu tiên cho từng sinh viên hoặc cả nhóm để quản lý sát tiến độ làm đồ án.
 - **Tiêu chí chấp nhận (AC):**
   1. **Phạm vi xem nhóm đồ án (`GET /api/projects`, `GET /api/projects/me`, `GET /api/projects/{id}`):** GV chỉ thấy các nhóm mình là `advisor_id`; SV vào thẳng nhóm của mình trong đợt hiện tại (chưa có nhóm thì hiển thị thông báo kèm link sang Đăng ký nguyện vọng); Giáo vụ thấy mọi nhóm của đợt (chỉ xem); CNBM thấy các nhóm có đề tài thuộc khoa mình (chỉ xem). Người không thuộc phạm vi bị chặn `403`. Mỗi nhóm hiển thị tên đề tài, thành viên, số task quá hạn (`overdue_task_count`) và số báo cáo chờ duyệt (`pending_report_count`).
-  2. Chỉ **GVHD của nhóm** mới được tạo/sửa/xóa mốc (`project_milestones`) và task (`tasks`), cũng như chuyển trạng thái đồ án `IN_PROGRESS` ↔ `ELIGIBLE_FOR_DEFENSE` (`PATCH /api/projects/{id}/status`). Đồ án ở trạng thái `DEFENDED` hoặc `CANCELLED` chỉ cho phép xem, mọi thao tác ghi bị chặn (Q10/R14).
+  2. Chỉ **GVHD của nhóm** mới được tạo/sửa/xóa mốc (`project_milestones`) và task (`tasks`). Tầng Backend Sprint 4 cũng đã chuẩn bị sẵn API `PATCH /api/projects/{id}/status` (và tham số `mark_eligible` khi duyệt báo cáo) để GVHD đánh dấu `IN_PROGRESS` ↔ `ELIGIBLE_FOR_DEFENSE`, nhưng giao diện Frontend cho thao tác này và quy trình Giáo vụ chốt danh sách đủ điều kiện bảo vệ được hoàn thiện ở **Sprint 5 (US-6.1)**. Đồ án ở trạng thái `DEFENDED` hoặc `CANCELLED` chỉ cho phép xem, mọi thao tác ghi bị chặn (Q10/R14).
   3. **Mốc tiến độ:** Gồm tiêu đề (≥ 3 ký tự, bắt buộc), mô tả, loại (`WEEKLY`, `MONTHLY`, `CUSTOM`), hạn (`due_date`, bắt buộc), `sort_order`. Hỗ trợ **tạo hàng loạt 1–20 mốc** (`POST /api/projects/{id}/milestones/bulk`) theo tuần hoặc tháng bắt đầu từ một ngày cho trước.
   4. **Quy tắc xóa mốc (R5):** Nếu mốc đã có báo cáo nộp thì chặn (`409`); nếu mốc chỉ có task thì hỏi xác nhận và xóa kèm các task thuộc mốc đó.
   5. **Giao task:** Gồm tiêu đề (≥ 3 ký tự, bắt buộc), mô tả, mức ưu tiên (`LOW`, `MEDIUM`, `HIGH`), `deadline` (bắt buộc), `milestone_id` (tùy chọn, phải thuộc cùng đồ án), `assignee_id` (1 SV thuộc nhóm hoặc `NULL` = giao cả nhóm); trạng thái mặc định `TODO`. Ràng buộc kiểm tra ở cả Backend và khóa ngoại ghép DB (`fk_tasks_milestone`, `fk_tasks_assignee`).
@@ -315,7 +315,7 @@ Tài liệu này tổng hợp đầy đủ **User Stories** và **Tiêu chí ch�
 - **Tiêu chí chấp nhận (AC):**
   1. Thành viên nhóm đồ án (đang `IN_PROGRESS`/`ELIGIBLE_FOR_DEFENSE`) tạo báo cáo (`POST /api/projects/{id}/reports`, hỗ trợ cả `multipart/form-data` và `application/json`) loại `PROGRESS` (bắt buộc gắn `milestone_id`) hoặc `FINAL` (không gắn mốc), gồm tiêu đề (bắt buộc), nội dung và **ít nhất 1 đính kèm** (R7); trạng thái mặc định `SUBMITTED`.
   2. Hỗ trợ nhiều đính kèm (`report_attachments`) lưu trong **cùng 1 transaction** với báo cáo (lỗi một phần thì hủy cả):
-     - Loại `FILE`: chỉ chấp nhận **PDF** hoặc **DOCX**, dung lượng **≤ 20 MB** (20.971.520 byte), **kiểm tra nội dung thực tế của tệp** (magic bytes `%PDF-` / cấu trúc ZIP chứa `word/document.xml`) chứ không chỉ kiểm tra đuôi file.
+     - Loại `FILE`: chỉ chấp nhận **PDF** hoặc **DOCX**, dung lượng **≤ 20 MB** (20.971.520 byte), **kiểm tra nội dung thực tế của tệp** (magic bytes `%PDF-` / cấu trúc ZIP chứa `[Content_Types].xml` và ít nhất một tệp trong thư mục `word/`) chứ không chỉ kiểm tra đuôi file.
      - Loại `LINK`: URL hợp lệ bắt đầu bằng `http://` hoặc `https://` (vd: GitHub, Figma, Google Drive).
      - Kiểm tra cả ở Backend và DB (`CHECK chk_attachment_shape`). Khi báo cáo còn `SUBMITTED`, sinh viên có thể bổ sung hoặc gỡ đính kèm (`POST /api/reports/{id}/attachments`, `.../upload`, `DELETE /api/attachments/{id}`) nhưng luôn giữ tối thiểu 1 đính kèm.
   3. **Nộp muộn:** Nộp sau hạn của mốc vẫn được phép, hệ thống tự đánh dấu nhãn **Nộp muộn (`is_late = true`)**.
@@ -367,7 +367,7 @@ Tài liệu này tổng hợp đầy đủ **User Stories** và **Tiêu chí ch�
 - **Vai trò:** Giáo vụ Khoa (`ACADEMIC_STAFF`)
 - **User Story:** Là Giáo vụ Khoa, tôi muốn chốt danh sách đồ án đủ điều kiện bảo vệ, tạo hội đồng (phòng, ngày giờ), phân công thành viên hội đồng và xếp lượt bảo vệ kèm giảng viên phản biện để chuẩn bị đầy đủ cho kỳ bảo vệ.
 - **Tiêu chí chấp nhận (AC):**
-  1. Giáo vụ chốt các đồ án đủ điều kiện bảo vệ (`thesis_projects.status = ELIGIBLE_FOR_DEFENSE`).
+  1. Giáo vụ rà soát và chốt danh sách các đồ án đủ điều kiện bảo vệ (`thesis_projects.status = ELIGIBLE_FOR_DEFENSE`), đồng thời hoàn thiện giao diện thao tác chuyển trạng thái kết nối với tầng API đã chuẩn bị sẵn từ Sprint 4 (`US-5.1`).
   2. Tạo hội đồng bảo vệ (`defense_councils`) ở trạng thái `DRAFT` gồm: mã hội đồng (duy nhất trong đợt), tên, phòng (`room_id`), khung giờ (`end_at > start_at`); kiểm tra không trùng phòng với hội đồng khác cùng khung giờ.
   3. Phân công thành viên (`council_members`): Chủ tịch (`CHAIR`), Thư ký (`SECRETARY`), Ủy viên (`MEMBER`):
      - Mỗi hội đồng chỉ có **tối đa 1 Chủ tịch và 1 Thư ký** (`UNIQUE uq_council_one_chair_one_secretary`).
