@@ -34,6 +34,10 @@
         progress: { label: "Mốc & task", href: "progress.html", icon: "target", roles: ["STUDENT", "LECTURER", "HEAD_OF_DEPT", "ACADEMIC_STAFF"], ready: true, task: "S4.1" },
         reports: { label: "Báo cáo tiến độ", href: "reports.html", icon: "fileText", roles: ["STUDENT", "LECTURER", "HEAD_OF_DEPT", "ACADEMIC_STAFF"], ready: true, task: "S4.2" },
         meetings: { label: "Lịch họp", href: "meetings.html", icon: "calendarClock", roles: ["STUDENT", "LECTURER"], ready: true, task: "S4.3" },
+        // Sprint 5 — hội đồng bảo vệ. Giáo vụ lập, Chủ nhiệm khoa chốt, CNBM xem; SV/GV xem lịch; GV chấm điểm, chủ tịch chốt điểm
+        councils: { label: "Hội đồng bảo vệ", href: "councils.html", icon: "users", roles: ["ACADEMIC_STAFF", "HEAD_OF_FACULTY", "HEAD_OF_DEPT", "ADMIN"], ready: true, task: "S5.1" },
+        defense: { label: "Lịch bảo vệ", href: "defense.html", icon: "calendar", roles: ["STUDENT", "LECTURER"], ready: true, task: "S5.2" },
+        grading: { label: "Chấm điểm", href: "grading.html", icon: "listChecks", roles: ["LECTURER"], ready: true, task: "S5.3" },
         // Sprint 2
         semesters: { label: "Học kỳ & đợt đồ án", href: "semesters.html", icon: "calendar", roles: ["ACADEMIC_STAFF", "ADMIN"], ready: true, task: "S2.3" },
         archive: { label: "Học kỳ cũ", href: "archive.html", icon: "archive", roles: null, ready: true, task: "S2.4" },
@@ -47,6 +51,7 @@
         { section: null, items: ["dashboard"] },
         { section: "Đề tài", items: ["topics", "registration", "myTopics", "reviewRegistrations", "topicReview", "assign"] },
         { section: "Tiến độ", items: ["progress", "reports", "meetings"] },
+        { section: "Bảo vệ", items: ["councils", "defense", "grading"] },
         { section: "Đào tạo", items: ["semesters", "archive"] },
         { section: "Quản trị", items: ["users", "import"] },
     ];
@@ -139,6 +144,11 @@
             case "MEETING_SLOT": return GPM.pageHref("meetings");
             case "TOPIC": return GPM.pageHref(role === "HEAD_OF_DEPT" ? "topicReview" : role === "LECTURER" ? "myTopics" : "topics");
             case "TOPIC_REGISTRATION": return GPM.pageHref(role === "LECTURER" ? "reviewRegistrations" : "registration");
+            case "DEFENSE_COUNCIL":
+            case "DEFENSE_SESSION":
+                if (role === "STUDENT") return GPM.pageHref("defense");
+                if (role === "LECTURER") return GPM.pageHref(n.type && n.type.startsWith("GRADE") ? "grading" : "defense");
+                return GPM.pageHref("councils");
             default: return null;
         }
     }

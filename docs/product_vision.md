@@ -6,7 +6,7 @@
 
 ## 1. Tuyên bố Tầm nhìn (Vision Statement)
 
-- **Dành cho (For):** Sinh viên làm đồ án tốt nghiệp, Giảng viên hướng dẫn/phản biện, Chủ nhiệm bộ môn, Giáo vụ Khoa và Quản trị viên hệ thống tại các khoa/viện đào tạo đại học.
+- **Dành cho (For):** Sinh viên làm đồ án tốt nghiệp, Giảng viên hướng dẫn/phản biện, Chủ nhiệm bộ môn, Chủ nhiệm khoa, Giáo vụ Khoa và Quản trị viên hệ thống tại các khoa/viện đào tạo đại học.
 - **Những người đang gặp vấn đề (Who):** Quản lý quy trình đồ án rời rạc qua nhiều công cụ rời (Excel, Google Form, Email, nhóm chat), dễ xảy ra sai sót khi đăng ký đề tài vượt sĩ số, khó theo dõi tiến độ từng mốc và lịch sử phiên bản báo cáo, mất thời gian hẹn lịch họp 1-1, dễ trùng lịch giảng viên/phòng khi lập hội đồng bảo vệ và tốn công tổng hợp điểm từ nhiều vai trò.
 - **Hệ thống Quản lý Đồ án Tốt nghiệp (The Product):** Là một nền tảng web tập trung theo mô hình phân quyền RBAC đa vai trò.
 - **Mang lại giá trị (That):** Số hóa khép kín toàn bộ vòng đời đồ án theo từng học kỳ và đợt đồ án — từ cấp tài khoản hàng loạt, thiết lập 4 mốc thời gian, đề xuất & duyệt đề tài, đăng ký nguyện vọng 1–3 công bằng, phân công sinh viên chưa có đề tài, theo dõi mốc tiến độ/task/báo cáo nhiều phiên bản và đặt lịch họp 1-1, đến tổ chức hội đồng bảo vệ chống xung đột lịch và chấm điểm theo barem có trọng số.
@@ -33,14 +33,14 @@ Các mục tiêu tầm nhìn dưới đây là điểm xuất phát để truy v
 
 | Mã | Mục tiêu tầm nhìn | Mô tả & Tiêu chí đo lường thành công | Epic liên kết |
 |---|---|---|---|
-| **VIS-01** | **Quản trị định danh & phân quyền tập trung** | 100% truy cập API và màn hình được bảo vệ bằng JWT + RBAC cho 5 vai trò (hỗ trợ người dùng kiêm nhiều vai trò); khóa tạm 15 phút sau 3 lần sai mật khẩu; hỗ trợ nhập hàng loạt tới 2.000 tài khoản/file Excel/CSV có kiểm tra lỗi từng dòng. | EP1 |
+| **VIS-01** | **Quản trị định danh & phân quyền tập trung** | 100% truy cập API và màn hình được bảo vệ bằng JWT + RBAC cho 6 vai trò (hỗ trợ người dùng kiêm nhiều vai trò); khóa tạm 15 phút sau 3 lần sai mật khẩu; hỗ trợ nhập hàng loạt tới 2.000 tài khoản/file Excel/CSV có kiểm tra lỗi từng dòng. | EP1 |
 | **VIS-02** | **Tổ chức học kỳ, mốc thời gian & lưu trữ lịch sử** | Quản lý tách biệt theo học kỳ (tối đa 01 học kỳ hiện tại) và 4 mốc chuẩn (`TOPIC_PROPOSAL`, `TOPIC_REGISTRATION`, `REPORT_SUBMISSION`, `DEFENSE`) tự động điều khiển quyền đóng/mở nghiệp vụ; lưu trữ học kỳ cũ chỉ đọc và ẩn điểm với sinh viên. | EP2 |
-| **VIS-03** | **Quy trình đề xuất & kiểm duyệt đề tài minh bạch** | Giảng viên đề xuất/sửa/xóa đề tài đúng mốc; CNBM kiểm duyệt theo đúng khoa (Duyệt / Yêu cầu sửa / Từ chối bắt buộc lý do) kèm lịch sử duyệt đầy đủ. | EP3 |
+| **VIS-03** | **Quy trình đề xuất & kiểm duyệt đề tài minh bạch** | Giảng viên đề xuất/sửa/xóa đề tài đúng mốc; CNBM kiểm duyệt theo đúng bộ môn (Duyệt / Yêu cầu sửa / Từ chối bắt buộc lý do) kèm lịch sử duyệt đầy đủ. | EP3 |
 | **VIS-04** | **Đăng ký nguyện vọng công bằng & không bỏ sót sinh viên** | Sinh viên tra cứu xếp hạng theo từ khóa không dấu, đăng ký 1–3 nguyện vọng; áp dụng quy tắc *NV trên xét trước*; không bao giờ vượt sĩ số hay xếp 1 SV vào 2 nhóm; CNBM phân công SV chưa có đề tài sau mốc đăng ký. | EP3 |
 | **VIS-05** | **Tổng quan theo vai trò & thông báo kịp thời** | Trang Tổng quan tự biến đổi theo vai trò đang hoạt động (giai đoạn học kỳ, việc cần làm, khối trọng tâm đề tài & tiến độ); chuông thông báo theo thời gian thực khi có sự kiện nghiệp vụ, hỗ trợ đánh dấu đã đọc và mở thẳng trang liên quan. | EP4 |
 | **VIS-06** | **Kiểm soát tiến độ & báo cáo theo phiên bản** | GVHD tạo mốc (đơn/hàng loạt) và giao task; hệ thống tự suy diễn task quá hạn; sinh viên nộp báo cáo kèm file PDF/DOCX ≤ 20 MB (kiểm tra nội dung thực) hoặc link, nộp lại tạo phiên bản mới mà không ghi đè lịch sử; báo cáo cuối kỳ kiểm soát đúng mốc. | EP5 |
 | **VIS-07** | **Đặt lịch họp hướng dẫn 1-1 không xung đột** | GVHD mở khung giờ tự tách slot 30 phút (Online/Offline); sinh viên xem lịch tuần (ẩn thông tin nhóm khác), đặt lịch chống tranh chấp đồng thời (tối đa 1 lịch sắp tới/nhóm), hủy theo quy tắc 24 giờ. | EP5 |
-| **VIS-08** | **Tổ chức hội đồng bảo vệ & chấm điểm theo barem** | Giáo vụ chốt danh sách đủ điều kiện, lập hội đồng không trùng phòng/giờ giảng viên/phản biện; CNBM phê duyệt chốt lịch; giảng viên chấm theo barem 3 vai trò và hệ thống tự tính điểm tổng kết có trọng số. | EP6 |
+| **VIS-08** | **Tổ chức hội đồng bảo vệ & chấm điểm theo barem** | Giáo vụ lập hội đồng theo chủ đề (mỗi hội đồng một khoa), không trùng phòng/giờ giảng viên/phản biện; Chủ nhiệm khoa của khoa hội đồng chốt lịch; giảng viên chấm 3 đầu điểm (hướng dẫn, phản biện, bảo vệ), Chủ tịch hội đồng chốt điểm và hệ thống tự tính điểm đồ án. | EP6 |
 
 ---
 
@@ -50,11 +50,12 @@ Các mục tiêu tầm nhìn dưới đây là điểm xuất phát để truy v
 |---|---|---|
 | **Sinh viên (`STUDENT`)** | Tìm đề tài phù hợp, đăng ký nguyện vọng rõ ràng, nắm deadline task/báo cáo, đặt lịch họp nhanh, xem lịch bảo vệ và điểm số | Minh bạch trạng thái xét duyệt, không bỏ lỡ hạn nộp, lưu trọn lịch sử nhận xét của GVHD |
 | **Giảng viên (`LECTURER`)** | Đề xuất đề tài, chọn sinh viên phù hợp, theo dõi sát các nhóm hướng dẫn, duyệt báo cáo, mở lịch họp và chấm điểm | Giảm thao tác nhắn tin/tổng hợp thủ công, nắm ngay báo cáo chờ duyệt và nhóm có task quá hạn |
-| **Chủ nhiệm bộ môn (`HEAD_OF_DEPT`)** | Kiểm soát chất lượng đề tài khoa mình, phân công sinh viên chưa có đề tài, phê duyệt hội đồng và duyệt điểm bảo vệ | Có số liệu tức thời về sức chứa đề tài của khoa và số sinh viên toàn trường chưa có đề tài |
-| **Giáo vụ Khoa (`ACADEMIC_STAFF`)** | Điều phối lịch trình học kỳ & 4 mốc thời gian, giám sát tiến độ toàn đợt, tổ chức hội đồng và cấu hình barem điểm | Mốc thời gian tự động thực thi nghiệp vụ, loại bỏ lỗi trùng phòng/trùng lịch hội đồng |
+| **Chủ nhiệm bộ môn (`HEAD_OF_DEPT`)** | Kiểm soát chất lượng đề tài của bộ môn mình, phân công sinh viên chưa có đề tài, theo dõi tiến độ đồ án của bộ môn | Có số liệu tức thời về sức chứa đề tài của bộ môn và số sinh viên toàn trường chưa có đề tài |
+| **Chủ nhiệm khoa (`HEAD_OF_FACULTY`)** | Giảng viên kiêm, mỗi khoa (KHMT, KTMT) một người: chốt lịch hội đồng bảo vệ và mở khóa điểm của khoa mình (khoa gắn với chủ đề đề tài) | Được báo ngay khi có hội đồng chờ chốt; chỉ thấy nút thao tác ở hội đồng khoa mình |
+| **Giáo vụ Khoa (`ACADEMIC_STAFF`)** | Điều phối lịch trình học kỳ & 4 mốc thời gian, giám sát tiến độ toàn đợt, lập / sửa / hủy hội đồng bảo vệ và chọn GV phản biện | Mốc thời gian tự động thực thi nghiệp vụ, loại bỏ lỗi trùng phòng/trùng lịch hội đồng |
 | **Quản trị hệ thống (`ADMIN`)** | Khởi tạo và quản lý hàng nghìn tài khoản SV/GV, phân quyền đa vai trò, xử lý khóa/vô hiệu hóa tài khoản | Import hàng loạt nhanh chóng có file báo lỗi, quản trị RBAC an toàn |
 
-> **Đặc thù đa vai trò:** Một giảng viên có thể đồng thời giữ vai trò `LECTURER` và `HEAD_OF_DEPT`. Giao diện cho phép chuyển đổi ngữ cảnh vai trò ngay trên thanh trên (`Vai trò`) mà không cần đăng xuất.
+> **Đặc thù đa vai trò:** Một giảng viên có thể đồng thời giữ vai trò `LECTURER` và `HEAD_OF_DEPT` (Chủ nhiệm bộ môn) hoặc `HEAD_OF_FACULTY` (Chủ nhiệm khoa). Giao diện cho phép chuyển đổi ngữ cảnh vai trò ngay trên thanh trên (`Vai trò`) mà không cần đăng xuất.
 
 ---
 
@@ -63,10 +64,10 @@ Các mục tiêu tầm nhìn dưới đây là điểm xuất phát để truy v
 ### 5.1 Trong phạm vi (In-Scope — 6 Epics)
 1. **EP1 — Xác thực, Tài khoản & Phân quyền RBAC:** Đăng nhập, khóa tạm thời 15 phút, đổi mật khẩu bắt buộc lần đầu, chuyển đổi vai trò, quản lý tài khoản, import Excel/CSV.
 2. **EP2 — Học kỳ, Đợt đồ án & Lưu trữ:** Quản lý học kỳ hiện tại, đợt đồ án với 4 mốc thời gian, kho lưu trữ học kỳ cũ chỉ đọc (ẩn điểm với SV).
-3. **EP3 — Đề tài, Nguyện vọng 1–3 & Phân công:** Đề xuất/sửa/xóa đề tài, CNBM duyệt theo khoa, tìm kiếm xếp hạng + giỏ nháp nguyện vọng, đăng ký 1–3 NV, GV xét theo quy tắc NV trên trước, CNBM phân công SV chưa có đề tài sau mốc đăng ký.
+3. **EP3 — Đề tài, Nguyện vọng 1–3 & Phân công:** Đề xuất/sửa/xóa đề tài, CNBM duyệt theo bộ môn, tìm kiếm xếp hạng + giỏ nháp nguyện vọng, đăng ký 1–3 NV, GV xét theo quy tắc NV trên trước, CNBM phân công SV chưa có đề tài sau mốc đăng ký.
 4. **EP4 — Trang Tổng quan & Thông báo:** Dashboard theo vai trò, khối trọng tâm đề tài & tiến độ gấp, chuông thông báo + đánh dấu đã đọc + điều hướng trực tiếp.
 5. **EP5 — Tiến độ Đồ án, Báo cáo & Lịch họp:** Quản lý nhóm đồ án, mốc tiến độ (đơn/hàng loạt), task & trạng thái quá hạn, nộp/duyệt báo cáo nhiều phiên bản (file PDF/DOCX/link) & báo cáo cuối kỳ, lịch họp tuần 30 phút (đặt/hủy 24h).
-6. **EP6 — Hội đồng Bảo vệ & Chấm điểm:** Chốt đủ điều kiện, lập & phê duyệt hội đồng bảo vệ chống xung đột, xem lịch/đếm ngược/sơ đồ phòng, cấu hình barem, chấm điểm 3 vai trò và tổng hợp điểm tổng kết.
+6. **EP6 — Hội đồng Bảo vệ & Chấm điểm:** Giáo vụ lập hội đồng theo chủ đề chống xung đột, Chủ nhiệm khoa chốt lịch, xem lịch bảo vệ, chấm 3 đầu điểm, Chủ tịch chốt điểm, Chủ nhiệm khoa mở khóa, tổng hợp điểm đồ án.
 
 ### 5.2 Ngoài phạm vi MVP hiện tại (Out-of-Scope / Giai đoạn mở rộng)
 - **Gửi Email SMTP thực tế:** Bản MVP trả mật khẩu khởi tạo một lần trên giao diện Admin và gửi thông báo trong ứng dụng (`notifications`).
@@ -98,4 +99,4 @@ Các mục tiêu tầm nhìn dưới đây là điểm xuất phát để truy v
 | **Sprint 2** | Tài khoản, RBAC, Học kỳ & Lưu trữ (EP1, EP2, EP4 cơ bản) | 22 API endpoints, 7 màn hình giao diện, Docker 1 lệnh, 5 unit tests (`test_api.py`), sơ đồ UML | **Hoàn thành (100%)** |
 | **Sprint 3** | Đề tài, Nguyện vọng 1–3 & Phân công (EP3, EP4 nâng cao) | 14 API endpoints, 6 màn hình giao diện, 6 unit tests (`test_sprint3.py`), báo cáo & kịch bản kiểm thử, sơ đồ UML | **Hoàn thành (100%)** |
 | **Sprint 4** | Tiến độ, Báo cáo nhiều phiên bản & Lịch họp (EP5, EP4 hoàn thiện) | 35 API endpoints, 3 màn hình mới + Chuông thông báo & Khối trọng tâm tiến độ, 5 unit tests (`test_sprint4.py`) | **Hoàn thành (100%)** |
-| **Sprint 5** | Hội đồng Bảo vệ & Chấm điểm Tổng kết (EP6) | API & giao diện Hội đồng, Xếp phòng/lịch bảo vệ, Barem & Chấm điểm 3 vai trò, Xem điểm tổng kết | **Kế hoạch (đã xong DB 7 bảng, 9 trigger, 1 view & sơ đồ UC/AD)** |
+| **Sprint 5** | Hội đồng Bảo vệ & Chấm điểm Tổng kết (EP6) | API & giao diện Hội đồng, lịch bảo vệ, chấm 3 đầu điểm, chốt / mở khóa điểm; 2 khoa KHMT, KTMT gắn với chủ đề; vai trò Chủ nhiệm khoa | **Hoàn thành** |

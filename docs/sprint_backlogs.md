@@ -12,7 +12,7 @@
 | **Sprint 2** | Xác thực, Quản lý Tài khoản, Học kỳ & Lưu trữ | `feature/backend`, `feature/frontend-index`, PR #1, PR #4 | PB-01, PB-02, PB-03, PB-10 *(p1)*, PB-11, PB-12 | 7 | 26 | **Hoàn thành (100%)** |
 | **Sprint 3** | Đề xuất, Duyệt, Đăng ký Nguyện vọng 1–3 & Phân công | `feature/sprint-3`, PR #3, PR #4 | PB-04, PB-05, PB-06, PB-07, PB-08, PB-09, PB-10 *(p2)* | 7 | 36 | **Hoàn thành (100%)** |
 | **Sprint 4** | Theo dõi Tiến độ, Báo cáo Phiên bản & Lịch họp 1-1 | `feature/sprint-4`, `feature/sprint-4-backend`, PR #5, PR #8 | PB-13, PB-14, PB-15, PB-16, PB-17 | 16 *(4 nhóm)* | 44 | **Hoàn thành (100%)** |
-| **Sprint 5** | Tổ chức Hội đồng Bảo vệ & Chấm điểm Tổng kết | `feature/sprint-5` *(dự kiến)* | PB-18, PB-19, PB-20 | 9 *(3 nhóm)* | 31 | **Kế hoạch *(đã xong DB & sơ đồ)*** |
+| **Sprint 5** | Tổ chức Hội đồng Bảo vệ & Chấm điểm Tổng kết | `feature/sprint-5`, `test/test-plan-integration` | PB-18, PB-19, PB-20 | 10 | 31 | **Hoàn thành (100%)** |
 
 ---
 
@@ -25,7 +25,7 @@ Thiết lập bộ khung quy trình làm việc nhóm (GitHub Flow, PR review), 
 
 | Mã Task | Hạng mục công việc | Phân hệ | Điểm | Sản phẩm bàn giao thực tế | Trạng thái |
 |---|---|---|:-:|---|---|
-| **S1.1** | Phân tích tác nhân (5 vai trò), luồng nghiệp vụ chính (User Flows) và ma trận phân quyền RBAC | Docs | 3 | `docs/Dac_ta_Yeu_cau_Sprint1_v2.xlsx` | **Done** |
+| **S1.1** | Phân tích tác nhân (5 vai trò; Sprint 5 tách thêm Chủ nhiệm khoa), luồng nghiệp vụ chính (User Flows) và ma trận phân quyền RBAC | Docs | 3 | `docs/Dac_ta_Yeu_cau_Sprint1_v2.xlsx` | **Done** |
 | **S1.2** | Xây dựng Product Backlog ban đầu & User Stories v1 | Docs | 3 | `docs/product_backlog.md` (commit `89940cd`, `eaffe48`) | **Done** |
 | **S1.3** | Thiết kế sơ đồ Use Case và Activity Diagram sơ bộ cho toàn hệ thống | Diagram | 3 | Commit `7f7221d` → chuẩn hóa tại `docs/diagrams/use-case-diagram.md`, `activity-diagram.md` | **Done** |
 | **S1.4** | Thiết kế cơ sở dữ liệu MySQL 8.4 đầy đủ (32 bảng, 2 view, 11 trigger), seed tham chiếu/demo & vẽ ERD | Database | 5 | `database/db/init/01-schema.sql`, `02-seed-reference.sql`, `03-seed-demo.sql`, `database/docs/ERD.md`, `erd.png`, `erd.svg` | **Done** |
@@ -63,16 +63,16 @@ Hoàn thiện nền tảng xác thực bảo mật JWT/RBAC đa vai trò, quản
 > **Thời gian kế hoạch:** 24/11 – 07/12/2026 · **Báo cáo chi tiết:** [`sprint3_bao_cao_cong_viec.md`](sprint3_bao_cao_cong_viec.md) · **Luồng & Kiểm thử:** [`sprint3_luong_hoat_dong_va_kiem_thu.md`](sprint3_luong_hoat_dong_va_kiem_thu.md)
 
 ### Mục tiêu Sprint 3
-Số hóa trọn vẹn quy trình đề tài của học kỳ hiện tại: giảng viên đề xuất & sửa đề tài, CNBM duyệt theo khoa, sinh viên tra cứu xếp hạng & đăng ký 1–3 nguyện vọng theo thứ tự ưu tiên, giảng viên xét duyệt công bằng theo quy tắc *NV trên xét trước*, và CNBM phân công sinh viên toàn trường chưa có đề tài sau mốc đăng ký.
+Số hóa trọn vẹn quy trình đề tài của học kỳ hiện tại: giảng viên đề xuất & sửa đề tài, CNBM duyệt theo bộ môn, sinh viên tra cứu xếp hạng & đăng ký 1–3 nguyện vọng theo thứ tự ưu tiên, giảng viên xét duyệt công bằng theo quy tắc *NV trên xét trước*, và CNBM phân công sinh viên toàn trường chưa có đề tài sau mốc đăng ký.
 
 ### Danh sách công việc (Sprint 3 Backlog)
 
 | Mã Task | PBI / US | Nội dung công việc | Phân hệ | Điểm | Sản phẩm bàn giao thực tế | Trạng thái |
 |---|---|---|---|:-:|---|---|
-| **S3.1** | PB-04, PB-05, PB-06 / US-3.1, US-3.2 | Giảng viên đề xuất, sửa, xóa, gửi lại đề tài cần chỉnh sửa; CNBM xem & duyệt/yêu cầu sửa/từ chối đề tài thuộc khoa kèm lịch sử duyệt và thông báo | BE + FE | 10 | `backend/app/api/routes/topics.py` (`topics_router`); `frontend/my-topics.html`, `topic-review.html` | **Done** |
+| **S3.1** | PB-04, PB-05, PB-06 / US-3.1, US-3.2 | Giảng viên đề xuất, sửa, xóa, gửi lại đề tài cần chỉnh sửa; CNBM xem & duyệt/yêu cầu sửa/từ chối đề tài thuộc bộ môn kèm lịch sử duyệt và thông báo | BE + FE | 10 | `backend/app/api/routes/topics.py` (`topics_router`); `frontend/my-topics.html`, `topic-review.html` | **Done** |
 | **S3.2** | PB-07, PB-08 / US-3.3, US-3.4 | Danh mục đề tài nhóm theo GV, tìm kiếm xếp hạng không dấu + tô sáng từ khớp; giỏ nháp nguyện vọng (`localStorage`); xem lại, ghi chú ≤ 250 ký tự, gửi & hủy 1–3 nguyện vọng | BE + FE | 10 | `topics_router`, `registrations_router`; `frontend/topics.html`, `registration.html`, `js/topic-ui.js` | **Done** |
 | **S3.3** | PB-09 / US-3.5 | Giảng viên xét duyệt nguyện vọng theo quy tắc **NV trên xét trước** (hết mốc đăng ký mở khóa); khóa dòng `FOR UPDATE`; nhận → tạo đồ án, tự hủy NV khác của SV, tự từ chối NV chờ khi đề tài đủ chỗ | BE + FE | 6 | `registrations_router` (`/incoming`, `/decision`); `frontend/review-registrations.html` | **Done** |
-| **S3.4** | PB-09 *(bổ sung)* / US-3.6 | CNBM phân công sinh viên toàn trường chưa có đề tài vào đề tài còn chỗ của khoa mình sau mốc đăng ký (xử lý trùng giữa 2 CNBM trả `409`); Giáo vụ chỉ xem để đôn đốc | BE + FE | 5 | `assignments_router` (`/assignments`); `frontend/assign.html` | **Done** |
+| **S3.4** | PB-09 *(bổ sung)* / US-3.6 | CNBM phân công sinh viên toàn trường chưa có đề tài vào đề tài còn chỗ của bộ môn mình sau mốc đăng ký (xử lý trùng giữa 2 CNBM trả `409`); Giáo vụ chỉ xem để đôn đốc | BE + FE | 5 | `assignments_router` (`/assignments`); `frontend/assign.html` | **Done** |
 | **S3.5** | PB-10 *(p2)* / US-4.1 | Kết nối khối trọng tâm trang Tổng quan với dữ liệu thật Sprint 3 cho Sinh viên, Giảng viên và CNBM + nhắc bản nháp nguyện vọng chưa gửi | FE | 2 | `frontend/js/pages/dashboard.js`, `js/data.js` | **Done** |
 | **S3.6** | — | Viết lại dữ liệu demo thực tế (`03-seed-demo.sql`: 7 GV, 2 CNBM, 20 SV, 26 đề tài, 25 NV), viết 6 unit test (`test_sprint3.py`), kiểm thử MySQL thật & jsdom (13 trang) | DB + Test | 3 | `database/db/init/03-seed-demo.sql`, `backend/tests/test_sprint3.py`, `docs/sprint3_*.md` | **Done** |
 | **S3.7** | — | Hoàn thiện sơ đồ UML Sprint 3 (Class & Sequence Diagram cho Đề xuất/Duyệt đề tài, Đăng ký NV 1–3, Xét duyệt NV, Phân công SV) | Diagram | *(nằm trong PR #4)* | `docs/diagrams/class-topic-registration.md`, `sequence-topic-proposal-review.md`, `sequence-register-topic-preferences.md`, `sequence-review-registration.md`, `sequence-assign-unassigned-student.md` | **Done** |
@@ -104,20 +104,31 @@ Giúp GVHD và nhóm sinh viên theo dõi trọn vẹn quá trình thực hiện
 
 ---
 
-## Sprint 5 — Tổ chức Hội đồng Bảo vệ & Chấm điểm Tổng kết *(Kế hoạch)*
+## Sprint 5 — Tổ chức Hội đồng Bảo vệ & Chấm điểm Tổng kết *(Hoàn thành)*
+
+> **Chi tiết quy tắc, quyết định, kịch bản kiểm thử:** [`sprint5_backlog.md`](sprint5_backlog.md) · **Kế hoạch & kết quả kiểm thử:** `docs/test/test-plan.md`, `docs/test/integration-test.md`
 
 ### Mục tiêu Sprint 5
-Hoàn thiện chặng cuối cùng của vòng đời đồ án: Giáo vụ chốt danh sách đủ điều kiện, tổ chức hội đồng bảo vệ chống xung đột phòng/giờ/vai trò; CNBM phê duyệt chốt lịch; sinh viên & giảng viên xem lịch bảo vệ kèm đồng hồ đếm ngược và sơ đồ phòng; cấu hình barem và chấm điểm 3 vai trò (`ADVISOR`, `REVIEWER`, `COUNCIL`), duyệt điểm bảo vệ và tính điểm tổng kết môn học.
+Hoàn thiện chặng cuối của vòng đời đồ án: Giáo vụ lập hội đồng bảo vệ theo chủ đề, chống xung đột phòng / giờ / vai trò; **Chủ nhiệm khoa** của khoa hội đồng chốt lịch; sinh viên & giảng viên xem lịch bảo vệ; giảng viên chấm 3 đầu điểm, Chủ tịch hội đồng chốt điểm, Chủ nhiệm khoa mở khóa khi cần sửa.
 
-### Danh sách công việc dự kiến (Sprint 5 Backlog)
+### Quyết định nghiệp vụ chính
+- Cơ cấu có **2 khoa (KHMT, KTMT)**, khoa gắn với **chủ đề đề tài** (không gắn với giảng viên / bộ môn); **mỗi hội đồng chỉ gồm đồ án của một khoa**.
+- Tách vai trò "Chủ nhiệm bộ môn / Quản lý Khoa" của đặc tả Sprint 1: **Chủ nhiệm bộ môn** (`HEAD_OF_DEPT`, việc trong bộ môn — Sprint 2–4; hội đồng chỉ xem) và **Chủ nhiệm khoa** (`HEAD_OF_FACULTY`, giảng viên kiêm, mỗi khoa một người).
+- Chấm theo cách của Bách Khoa: mỗi đầu điểm 0–10, điểm đồ án = trung bình cộng điểm hướng dẫn, phản biện, bảo vệ. Barem nhiều tiêu chí, đồng hồ đếm ngược, sơ đồ phòng, Giáo vụ điều chỉnh điểm: chuyển "Ngoài phạm vi".
 
-| Mã Task | PBI / US | Nội dung công việc dự kiến | Phân hệ | Điểm | Nền tảng đã sẵn sàng | Trạng thái |
+### Danh sách công việc (Sprint 5 Backlog)
+
+| Mã Task | PBI / US | Nội dung công việc | Phân hệ | Điểm | Sản phẩm | Trạng thái |
 |---|---|---|---|:-:|---|---|
-| **S5.1-BE** | PB-18 / US-6.1, US-6.2 | API chốt đồ án đủ điều kiện (`ELIGIBLE_FOR_DEFENSE`), CRUD hội đồng (`defense_councils`), phân công thành viên hội đồng & lượt bảo vệ (`council_members`, `defense_sessions`), CNBM duyệt chốt (`APPROVED`) + gửi thông báo `DEFENSE_SCHEDULED` | Backend | 8 | Bảng + 5 trigger (`trg_council_members_bi/bu`, `trg_defense_sessions_bi/bu`, `trg_defense_councils_bu`) trong `01-schema.sql` | **To Do** |
-| **S5.1-FE** | PB-18 / US-6.1, US-6.2 | Màn hình Quản lý Hội đồng cho Giáo vụ (chọn phòng, giờ, thành viên, phản biện, cảnh báo xung đột) và màn hình Phê duyệt chốt Hội đồng cho CNBM | Frontend | 5 | `use-case-diagram.md` (`F1`–`F4`), `activity-diagram.md` (`AD8`) | **To Do** |
-| **S5.2-BE/FE** | PB-19 / US-6.3 | API & giao diện xem lịch bảo vệ của các hội đồng đã chốt (`APPROVED`): danh sách thành viên hội đồng + vai trò, đồng hồ đếm ngược và sơ đồ phòng (`rooms.layout_image_url`) | BE + FE | 5 | Bảng `rooms`, `defense_councils`, `defense_sessions`, `AD8` (`F5`) | **To Do** |
-| **S5.3-BE** | PB-20 / US-6.4, US-6.5, US-6.6 | API cấu hình barem & tiêu chí (`grade_rubrics`, `rubric_criteria`), lưu nháp/nộp phiếu chấm 3 vai trò (`grades`, `grade_details`), Giáo vụ điều chỉnh & CNBM duyệt điểm bảo vệ, API tra cứu điểm tổng kết qua `v_student_final_scores` | Backend | 8 | 4 bảng + 4 trigger (`trg_grades_bi/bu`, `trg_grade_details_bi/bu`) + view `v_student_final_scores` | **To Do** |
-| **S5.3-FE** | PB-20 / US-6.4, US-6.5, US-6.6 | Màn hình cấu hình barem (Giáo vụ), form chấm điểm theo tiêu chí (GV), duyệt/điều chỉnh điểm (Giáo vụ/CNBM), bảng điểm thành phần & điểm tổng kết (ghi rõ *Điểm tạm* khi `roles_graded < 3`) | Frontend | 5 | `AD9` (`G1`–`G5`), `03-seed-demo.sql` đã có sẵn dữ liệu demo hội đồng & điểm | **To Do** |
-| **S5.4-TEST** | — | Viết unit test `backend/tests/test_sprint5.py` (xung đột lịch hội đồng, phản biện = GVHD, phạm vi điểm barem, quyền điều chỉnh/duyệt điểm) & kiểm thử hồi quy toàn hệ thống | Test | *(thuộc DoD)* | Khuôn mẫu từ `test_sprint3.py`, `test_sprint4.py` | **To Do** |
+| **S5.1** | PB-18 / US-6.1, US-6.2 | Giáo vụ lập / sửa / hủy hội đồng; Chủ nhiệm khoa chốt / mở lại; CNBM chỉ xem; thông báo `COUNCIL_PENDING`, `DEFENSE_SCHEDULED` | BE + FE | 13 | `defense.py`, `councils.html` | **Done** |
+| **S5.2** | PB-19 / US-6.3 | Lịch bảo vệ cho sinh viên (chỉ khi đã chốt) và giảng viên (vai trò của mình) | BE + FE | 5 | `GET /api/defense/me`, `defense.html` | **Done** |
+| **S5.3** | PB-20 / US-6.5, US-6.6 | Chấm 3 đầu điểm, Chủ tịch chốt điểm, Chủ nhiệm khoa mở khóa, bảng điểm hội đồng | BE + FE | 13 | `/api/grading`, `finalize`, `unlock`, `grading.html` | **Done** |
+| **S5.4** | — | Đổi "khoa" thành "bộ môn" (dữ liệu mẫu + giao diện Sprint 3) | Data + FE | *(thuộc S5.1)* | `03-seed-demo.sql` | **Done** |
+| **S5.5** | PB-18 | Chủ đề đề tài: GV chọn khi đề xuất (S3.1), SV lọc theo chủ đề (S3.2) | DB + BE + FE | *(thuộc S5.1)* | bảng `topic_themes` | **Done** |
+| **S5.6** | PB-18 | Form hội đồng: chọn đồ án theo chủ đề, ô chọn giảng viên gõ để tìm + rảnh / bận theo giờ, nút Gợi ý | FE + BE | *(thuộc S5.1)* | `POST /api/councils/suggest` | **Done** |
+| **S5.7** | PB-17 | Trang Tổng quan: khối "Bảo vệ đồ án" theo vai trò; khối "Hội đồng chờ bạn chốt lịch" cho Chủ nhiệm khoa | FE | *(thuộc S5.1)* | `dashboard.js` | **Done** |
+| **S5.8** | PB-18 | 2 khoa KHMT, KTMT gắn với chủ đề; vai trò Chủ nhiệm khoa (giảng viên kiêm); mỗi hội đồng một khoa | DB + BE + FE | *(thuộc S5.1)* | bảng `faculties`, `topic_themes.faculty_id` | **Done** |
+| **S5.9** | PB-02, PB-16 | Sửa phân quyền sprint trước: đề tài chưa duyệt chỉ người đề xuất / CNBM bộ môn xem (S2); CNBM không xem lịch họp GV bộ môn khác (S4) | BE | *(thuộc DoD)* | `semesters.py`, `meetings.py` | **Done** |
+| **S5.10** | — | Unit test `test_sprint5.py` (8 test) + integration test MySQL thật (18 test, nhánh `test/test-plan-integration`) | Test | *(thuộc DoD)* | 25/25 unit, 18/18 integration | **Done** |
 
-**Tổng quy mô Sprint 5 (kế hoạch):** **31 Story Points** *(tầng cơ sở dữ liệu & sơ đồ UC/AD đã sẵn sàng 100%, chỉ còn triển khai tầng API, UI và kiểm thử)*.
+**Tổng kết Sprint 5:** **3 / 3 PBI — 31 / 31 SP.** US-6.1, 6.2, 6.3, 6.5, 6.6 hoàn thành; **US-6.4** (giao diện cấu hình barem nhiều tiêu chí) chuyển sang backlog sau. Unit test toàn dự án: **25/25 đạt**; integration test MySQL: **18/18 đạt**. Còn thiếu: ERD và sơ đồ Class / Sequence cho Sprint 4–5.

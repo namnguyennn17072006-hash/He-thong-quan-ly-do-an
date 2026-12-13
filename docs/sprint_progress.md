@@ -12,8 +12,8 @@
 | **Sprint 2** | Auth, Tài khoản RBAC, Học kỳ & Lưu trữ | 5 / 5 *(PB-01, 02, 03, 11, 12 + PB-10 p1)* | 8 / 8 *(US-1.1–1.5, US-2.1–2.3)* | 26 / 26 SP | **100%** | 22 API endpoints, 7 trang HTML, Docker 1 lệnh, 5 unit tests (`test_api.py`), 7 sơ đồ UML (PR #1; PR #4 *bổ sung sau*) |
 | **Sprint 3** | Đề tài, Nguyện vọng 1–3 & Phân công | 7 / 7 *(PB-04..09 + PB-10 p2)* | 6 / 6 *(US-3.1–3.6)* | 36 / 36 SP | **100%** | 14 API endpoints, 6 trang HTML, seed demo thực tế, 6 unit tests (`test_sprint3.py`), 5 sơ đồ UML (PR #3; PR #4 *bổ sung sau*) |
 | **Sprint 4** | Tiến độ Đồ án, Báo cáo & Lịch họp 1-1 | 5 / 5 *(PB-13..17)* | 8 / 8 *(US-4.1–4.2 nâng cao, US-5.1–5.6)* | 44 / 44 SP | **100%** | 35 API endpoints, 3 trang HTML mới + Chuông thông báo & Khối trọng tâm tiến độ, 5 unit tests (`test_sprint4.py`) (PR #5, PR #8) |
-| **Sprint 5** | Hội đồng Bảo vệ & Chấm điểm Tổng kết | 0 / 3 *(PB-18..20)* | 0 / 6 *(US-6.1–6.6)* | 0 / 31 SP | **0% code** *(100% DB, Use Case & Activity)* | Đã sẵn sàng 7 bảng DB, 9 trigger, view `v_student_final_scores`, seed demo hội đồng/điểm, sơ đồ UC (`F1`–`G5`) & AD (`AD8`–`AD9`); chưa triển khai BE/FE |
-| **TỔNG CỘNG** | **Toàn dự án (5 Sprint)** | **17 / 20 PBI (85,0%)** | **22 / 28 US (78,6%)** | **106 / 137 SP (77,4%)** *(không tính 21 SP nền tảng S1)* | **4 / 5 Sprint hoàn thành (80%)** | **71 API · 16 trang UI · 32 bảng DB · 14 file UML · 16/16 unit test PASS** |
+| **Sprint 5** | Hội đồng Bảo vệ & Chấm điểm Tổng kết | 3 / 3 *(PB-18..20)* | 5 / 6 *(US-6.1–6.3, 6.5–6.6; US-6.4 chuyển backlog sau)* | 31 / 31 SP | **100%** | 15 API, 3 trang HTML mới (Hội đồng, Lịch bảo vệ, Chấm điểm), bảng `topic_themes` + `faculties`, vai trò Chủ nhiệm khoa, 8 unit tests (`test_sprint5.py`), 18 integration test MySQL |
+| **TỔNG CỘNG** | **Toàn dự án (5 Sprint)** | **20 / 20 PBI (100%)** | **27 / 28 US (96,4%)** *(US-6.4 chuyển backlog sau)* | **137 / 137 SP (100%)** *(không tính 21 SP nền tảng S1)* | **5 / 5 Sprint hoàn thành** | **86 API · 19 trang UI · 34 bảng DB · 14 file UML · 25/25 unit test + 18/18 integration test PASS** |
 
 > *Ghi chú quy ước thống kê:* Các PBI/US làm qua nhiều Sprint (`PB-10`, `US-4.1`, `US-4.2`) được tính ở Sprint hoàn tất để tránh đếm trùng. Riêng **PR #4** (`88f805f` — bộ sơ đồ UML) được merge ngày 12/12 (sau Sprint 4) và ghi nhận bổ sung cho phạm vi Sprint 1–3.
 
@@ -67,18 +67,21 @@
   - **Database & Hạ tầng:** Cập nhật `role_permissions` trong `02-seed-reference.sql`, bổ sung dữ liệu mẫu động theo `NOW()` trong `03-seed-demo.sql`, thêm 3 tệp demo `backend/uploads/demo/*` và cấu hình volume `uploads` trong `docker-compose.yml`.
   - **Kiểm thử:** `backend/tests/test_sprint4.py` — **5/5 unit tests PASS** (tổng toàn bộ suite hồi quy: **16/16 test PASS**).
 
-### 3.5 Sprint 5 — Tổ chức Hội đồng Bảo vệ & Chấm điểm Tổng kết (**Kế hoạch**)
-- **Trạng thái hiện tại:** **0% triển khai API & UI** (3 PBI `PB-18`–`PB-20`, 6 User Stories `US-6.1`–`US-6.6`, 31 Story Points).
-- **Phần nền tảng đã hoàn thành trước (từ Sprint 1):**
-  - **Database (100%):** 7 bảng (`defense_councils`, `council_members`, `defense_sessions`, `grade_rubrics`, `rubric_criteria`, `grades`, `grade_details`), **9 trigger** (`trg_council_members_bi/bu`, `trg_defense_sessions_bi/bu`, `trg_defense_councils_bu`, `trg_grades_bi/bu`, `trg_grade_details_bi/bu`) kiểm tra xung đột lịch/vai trò/barem, view `v_student_final_scores` và dữ liệu mẫu hội đồng/điểm trong `03-seed-demo.sql`.
-  - **Sơ đồ phân tích (100%):** Use Case Diagram (`F1`–`F5`, `G1`–`G5`) và Activity Diagram (`AD8`, `AD9`).
-- **Công việc còn lại:** Xây dựng các route FastAPI cho Hội đồng & Chấm điểm, các màn hình Frontend tương ứng, sơ đồ Class/Sequence cho Sprint 5 và bộ test `test_sprint5.py`.
+### 3.5 Sprint 5 — Tổ chức Hội đồng Bảo vệ & Chấm điểm Tổng kết (**Hoàn thành**)
+- **Trạng thái:** **3 / 3 PBI** (`PB-18`–`PB-20`), **5 / 6 User Stories** (`US-6.4` cấu hình barem chuyển backlog sau), **31 / 31 SP**. Chi tiết: [`sprint5_backlog.md`](sprint5_backlog.md).
+- **Quyết định nghiệp vụ:** 2 khoa KHMT, KTMT gắn với **chủ đề đề tài**; mỗi hội đồng một khoa. Tách vai trò **Chủ nhiệm bộ môn** (việc trong bộ môn, Sprint 2–4; hội đồng chỉ xem) và **Chủ nhiệm khoa** (`HEAD_OF_FACULTY`, giảng viên kiêm: chốt / mở lại hội đồng, mở khóa điểm của khoa mình).
+- **Sản phẩm đã bàn giao:**
+  - **Backend:** 15 API (`backend/app/api/routes/defense.py` + `GET /api/topics/themes`): lập / sửa / hủy / gợi ý hội đồng, chốt / mở lại, lịch bảo vệ, chấm điểm, chốt điểm, mở khóa, bảng điểm.
+  - **Frontend (3 trang mới):** `councils.html` (Hội đồng bảo vệ), `defense.html` (Lịch bảo vệ), `grading.html` (Chấm điểm); khối "Bảo vệ đồ án" và "Hội đồng chờ bạn chốt lịch" ở Tổng quan.
+  - **Database:** bảng `topic_themes` (10 chủ đề), `faculties` (KHMT, KTMT, `head_id`), vai trò `HEAD_OF_FACULTY`; dữ liệu mẫu 3 bộ môn, 16 giảng viên, 2 hội đồng, 14 đồ án chờ xếp lịch.
+  - **Sửa phân quyền sprint trước:** đề tài chưa duyệt (S2), lịch họp của CNBM (S4).
+  - **Kiểm thử:** `test_sprint5.py` 8 test; toàn bộ suite **25/25 unit test PASS**; **18/18 integration test** trên MySQL thật (phát hiện và sửa 4 lỗi thao tác đồng thời).
 
 ---
 
 ## 4. Hạn chế đã Ghi nhận & Đề xuất Tiếp theo
 
-1. **Chưa triển khai tầng ứng dụng Sprint 5 (EP6):** Đây là phần việc trọng tâm tiếp theo để hoàn tất 100% (28/28 User Stories) vòng đời đồ án.
-2. **Sơ đồ Class & Sequence cho Sprint 4–5:** Thư mục `docs/diagrams/` đã có đầy đủ Class/Sequence Diagram cho Sprint 2 và Sprint 3; cần bổ sung thêm sơ đồ Class/Sequence cho Sprint 4 (Tiến độ, Báo cáo, Lịch họp) và Sprint 5 (Hội đồng, Chấm điểm) khi hoàn thiện tài liệu cuối kỳ.
+1. **Cấu hình barem nhiều tiêu chí (US-6.4) và các phần ngoài phạm vi Sprint 5** (đồng hồ đếm ngược, sơ đồ phòng, Giáo vụ điều chỉnh điểm): giữ cho giai đoạn sau; Sprint 5 chấm 3 đầu điểm 0–10.
+2. **Sơ đồ Class & Sequence cho Sprint 4–5:** Thư mục `docs/diagrams/` đã có đầy đủ Class/Sequence Diagram cho Sprint 2 và Sprint 3; cần bổ sung thêm sơ đồ Class/Sequence cho Sprint 4 (Tiến độ, Báo cáo, Lịch họp) và Sprint 5 (Hội đồng, Chấm điểm) khi hoàn thiện tài liệu cuối kỳ. Kèm cập nhật **ERD** cho 2 bảng mới `topic_themes`, `faculties`.
 3. **Báo cáo kiểm thử chi tiết Sprint 4:** Bộ test tự động `test_sprint4.py` đã đạt 5/5 (bao phủ toàn bộ C1–C11 và R1–R14); có thể bổ sung thêm tài liệu kịch bản kiểm thử tay chi tiết tương tự `sprint3_luong_hoat_dong_va_kiem_thu.md`.
 4. **Các tính năng ngoài phạm vi MVP:** Gửi Email SMTP thực tế, tự động tạo link Google Meet/Teams qua OAuth (Q12) và triển khai Cloud production được giữ cho giai đoạn mở rộng sau môn học.

@@ -748,6 +748,26 @@ class Sprint4Tests(unittest.TestCase):
         self.assertEqual(code, 200)
         self.assertEqual(unread_left, [])
 
+    def test_head_sees_only_meetings_of_own_department(self):
+        day = (date.today() + timedelta(days=3)).isoformat()
+        for gv, link in ((GV_CS, "https://meet.google.com/cs"), (GV_CE, "https://meet.google.com/ce")):
+            code, res = self.call(gv, "POST", "/api/meeting-slots", {
+                "date": day, "start_time": "09:00", "end_time": "09:30", "mode": "ONLINE", "meeting_link": link,
+            })
+            self.assertEqual(code, 201, res)
+
+        # Không truyền lecturer_id: CNBM bộ môn CS chỉ thấy lịch của giảng viên bộ môn CS
+        code, slots = self.call(HEAD_CS, "GET", "/api/meeting-slots")
+        self.assertEqual(code, 200, slots)
+        self.assertEqual({s["lecturer_id"] for s in slots}, {3})
+        # Giảng viên cùng bộ môn: xem được; giảng viên bộ môn khác: 403
+        self.assertEqual(self.call(HEAD_CS, "GET", "/api/meeting-slots", query={"lecturer_id": "3"})[0], 200)
+        self.assertEqual(self.call(HEAD_CS, "GET", "/api/meeting-slots", query={"lecturer_id": "4"})[0], 403)
+        # Giáo vụ xem được mọi giảng viên
+        code, staff_slots = self.call(STAFF, "GET", "/api/meeting-slots", query={"lecturer_id": "4"})
+        self.assertEqual(code, 200)
+        self.assertEqual(len(staff_slots), 1)
+
 
 if __name__ == "__main__":
     unittest.main()

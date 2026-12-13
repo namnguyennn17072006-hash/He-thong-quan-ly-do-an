@@ -23,6 +23,7 @@ class TopicSaveRequest(BaseModel):
     description: str = ""
     required_skills: str | None = None
     max_students: int = 1
+    theme_id: int | None = None   # Chủ đề (Sprint 5: gom đồ án vào hội đồng). Giao diện bắt buộc chọn.
 
     @model_validator(mode="after")
     def validate_topic(self):
@@ -155,6 +156,8 @@ class TopicItemOut(BaseModel):
     status: str
     department_id: int
     department_name: str
+    theme_id: int | None = None
+    theme_name: str | None = None
     lecturer: LecturerBriefOut
     approved_count: int
     pending_count: int
@@ -170,11 +173,11 @@ class TopicItemOut(BaseModel):
 class DepartmentStatsOut(BaseModel):
     """
     Thống kê cho CNBM. Không đếm "sinh viên của khoa" vì nhiều chương trình (IT-E6, IT-E10, Việt–Pháp…)
-    không gắn rõ với một khoa: đếm chỗ trong đề tài của khoa + số sinh viên toàn trường chưa có đề tài.
+    không gắn rõ với một khoa: đếm chỗ trong đề tài của bộ môn + số sinh viên toàn trường chưa có đề tài.
     """
     department_id: int
     department_name: str
-    seats_total: int          # tổng số chỗ của các đề tài đã duyệt thuộc khoa
+    seats_total: int          # tổng số chỗ của các đề tài đã duyệt thuộc bộ môn
     seats_taken: int          # số chỗ đã có sinh viên (được nhận / được phân công)
     students_unassigned: int  # sinh viên toàn trường chưa có đề tài trong đợt
 
@@ -296,7 +299,7 @@ class OpenTopicOut(BaseModel):
 
 class AssignmentOverviewOut(BaseModel):
     """
-    CNBM: mọi sinh viên toàn trường chưa có đề tài + đề tài còn chỗ CỦA KHOA MÌNH (chỉ xếp vào đề tài khoa mình).
+    CNBM: mọi sinh viên toàn trường chưa có đề tài + đề tài còn chỗ CỦA BỘ MÔN MÌNH (chỉ xếp vào đề tài bộ môn mình).
     Giáo vụ: cùng danh sách sinh viên + đề tài còn chỗ toàn trường, chỉ xem (can_assign = false).
     """
     period: PeriodBriefOut

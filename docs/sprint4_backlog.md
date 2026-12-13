@@ -48,7 +48,7 @@ Sau Sprint 4, giảng viên hướng dẫn (GVHD) và nhóm sinh viên theo dõi
 
 - [x] GV chỉ thấy nhóm mình là GVHD (`thesis_projects.advisor_id`).
 - [x] Sinh viên vào thẳng nhóm của mình trong đợt hiện tại; chưa có nhóm thì giao diện (`progress.js`, `reports.js`, `meetings.js`) hiện tiêu đề **"Bạn chưa có nhóm đồ án"** kèm link sang trang Đăng ký nguyện vọng (API `GET /api/projects/me` trả `"Bạn chưa có đề tài trong đợt đồ án hiện tại"`).
-- [x] Giáo vụ thấy mọi nhóm của đợt hiện tại; CNBM thấy nhóm có đề tài thuộc khoa mình. Cả hai **chỉ xem**.
+- [x] Giáo vụ thấy mọi nhóm của đợt hiện tại; CNBM thấy nhóm có đề tài thuộc bộ môn mình. Cả hai **chỉ xem**.
 - [x] Mỗi nhóm hiện: tên đề tài, thành viên, số task quá hạn, số báo cáo chờ duyệt.
 
 #### S4.1-2 · Tạo mốc tiến độ — 3 điểm
@@ -108,7 +108,7 @@ Sau Sprint 4, giảng viên hướng dẫn (GVHD) và nhóm sinh viên theo dõi
 > **Là** thành viên nhóm, GVHD, CNBM hoặc giáo vụ, **tôi muốn** xem các phiên bản báo cáo theo từng mốc **để** nắm quá trình làm đồ án.
 
 - [x] Báo cáo nhóm theo mốc; mỗi mốc liệt kê các phiên bản, mới nhất ở trên, kèm trạng thái và nhận xét.
-- [x] Tải file chỉ dành cho người có quyền xem nhóm đó (thành viên, GVHD, CNBM khoa, giáo vụ, và `ADMIN` qua API); người khác → 403.
+- [x] Tải file chỉ dành cho người có quyền xem nhóm đó (thành viên, GVHD, CNBM bộ môn, giáo vụ, và `ADMIN` qua API); người khác → 403.
 - [x] Báo cáo cuối kỳ (`FINAL`, không gắn mốc) hiện riêng một mục: xem R11.
 
 ### S4.3 — Lịch họp với GVHD (US3.3)
@@ -174,7 +174,7 @@ Sau Sprint 4, giảng viên hướng dẫn (GVHD) và nhóm sinh viên theo dõi
 | Q6 | Đính kèm | File PDF / DOCX ≤ 20 MB, hoặc link `http(s)://` | Chốt |
 | Q7 | Mô hình lịch họp | Giống đặt lịch họp giữa các nhóm trong công ty: GV mở khung giờ, hệ thống chia slot 30 phút, mỗi slot một nhóm | Chốt |
 | Q8 | Ai lập mốc và giao task | Chỉ **GVHD của nhóm**. CNBM và giáo vụ chỉ xem (đúng quyền `R` hiện có) | Chốt |
-| Q9 | Phạm vi xem của CNBM / giáo vụ | Giáo vụ: mọi nhóm của đợt. CNBM: nhóm có đề tài thuộc khoa mình (giống Q7 của Sprint 3) | Chốt |
+| Q9 | Phạm vi xem của CNBM / giáo vụ | Giáo vụ: mọi nhóm của đợt. CNBM: nhóm có đề tài thuộc bộ môn mình (giống Q7 của Sprint 3) | Chốt |
 | Q10 | Đồ án ở trạng thái nào thì còn thao tác được | `IN_PROGRESS` và `ELIGIBLE_FOR_DEFENSE`: thao tác bình thường. `DEFENDED` / `CANCELLED`: chỉ xem | Chốt |
 | Q11 | Nộp lại khi bản mới nhất chưa được duyệt | **Không**: chỉ nộp lại khi bị yêu cầu sửa, tránh GV phải đọc nhiều bản cùng lúc | Chốt |
 | Q12 | Link họp online | GV **nhập tay** (Google Meet / Teams). Không tích hợp API tạo link tự động: cần tài khoản Google Workspace, để sau | Chốt |
@@ -188,7 +188,7 @@ Sau Sprint 4, giảng viên hướng dẫn (GVHD) và nhóm sinh viên theo dõi
 
 | # | Quy tắc |
 |---|---|
-| R1 | Chỉ thành viên nhóm, GVHD, CNBM khoa và giáo vụ (cùng `ADMIN` qua API theo `_require_project_view`, dù giao diện ẩn menu với `ADMIN`) xem/tải được dữ liệu tiến độ của nhóm; người khác → 403 |
+| R1 | Chỉ thành viên nhóm, GVHD, CNBM bộ môn và giáo vụ (cùng `ADMIN` qua API theo `_require_project_view`, dù giao diện ẩn menu với `ADMIN`) xem/tải được dữ liệu tiến độ của nhóm; người khác → 403 |
 | R2 | Chỉ GVHD của nhóm tạo / sửa / xoá mốc, task, slot họp của mình |
 | R3 | Mốc: tiêu đề ≥ 3 ký tự, bắt buộc hạn; tạo hàng loạt 1–20 mốc |
 | R4 | Task: tiêu đề ≥ 3 ký tự, bắt buộc hạn; người nhận phải thuộc nhóm (hoặc để trống = cả nhóm); mốc phải thuộc cùng đồ án |

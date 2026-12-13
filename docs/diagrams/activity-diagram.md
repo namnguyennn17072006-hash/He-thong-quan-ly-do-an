@@ -349,7 +349,7 @@ flowchart TD
 
 ## AD8. Tổ chức hội đồng và xem lịch bảo vệ (Use case F1, F2, F3, F4, F5)
 
-Giáo vụ lập hội đồng, hệ thống kiểm tra xung đột phòng/giờ/giảng viên, Chủ nhiệm bộ môn chốt hội đồng, sinh viên và giảng viên xem lịch bảo vệ (US4.1, US4.2).
+Giáo vụ lập hội đồng, hệ thống kiểm tra xung đột phòng/giờ/giảng viên, Chủ nhiệm khoa chốt hội đồng, sinh viên và giảng viên xem lịch bảo vệ (US4.1, US4.2).
 
 ```mermaid
 flowchart TD
@@ -366,14 +366,14 @@ flowchart TD
   E --> F{"Giờ lượt nằm trong khung giờ HĐ,<br/>phản biện khác GVHD và không trùng lịch?"}:::dec
   F -->|"Không"| X2["Báo lỗi, chọn giờ hoặc phản biện khác"]:::sys
   X2 --> E
-  F -->|"Có"| G["Gửi CNBM xem xét"]:::gvu
-  G --> H{"CNBM chốt hội đồng?"}:::dec
+  F -->|"Có"| G["Gửi Chủ nhiệm khoa xem xét<br/>(thông báo COUNCIL_PENDING)"]:::gvu
+  G --> H{"Chủ nhiệm khoa chốt hội đồng?"}:::dec
   H -->|"Không"| I["Trả Giáo vụ chỉnh sửa<br/>hội đồng vẫn DRAFT"]:::cnbm
   I --> C
   H -->|"Có"| J["status = APPROVED<br/>approved_by, approved_at"]:::sys
   J --> K["Thông báo SV và GV liên quan"]:::sys
   K --> L1["SV xem Thông tin bảo vệ: GV + vai trò,<br/>giờ, phòng, đếm ngược, sơ đồ phòng"]:::sv
-  K --> L2["GV, CNBM, Giáo vụ xem lịch<br/>hội đồng và danh sách bảo vệ"]:::usr
+  K --> L2["GV, CNBM, Chủ nhiệm khoa, Giáo vụ xem lịch<br/>hội đồng và danh sách bảo vệ"]:::usr
   L1 --> Z(["Kết thúc"]):::term
   L2 --> Z
   classDef term fill:#263238,stroke:#263238,color:#fff
@@ -411,13 +411,13 @@ flowchart TD
   E --> F["Nhập nhận xét chung, nộp phiếu<br/>status = SUBMITTED"]:::gv
   F --> G{"Là điểm bảo vệ hội đồng?"}:::dec
   G -->|"Có"| H["Giáo vụ điều chỉnh nếu cần"]:::gvu
-  H --> I["CNBM duyệt điểm<br/>status = APPROVED"]:::cnbm
+  H --> I["Chủ tịch chốt điểm<br/>status = APPROVED<br/>(Chủ nhiệm khoa mở khóa khi cần sửa)"]:::cnbm
   I --> J
   G -->|"Không"| J["Gộp điểm: trung bình mỗi vai trò,<br/>nhân trọng số<br/>v_student_final_scores"]:::sys
   J --> K{"roles_graded = 3?"}:::dec
   K -->|"Chưa đủ"| L["Hiển thị điểm tạm"]:::sys
   K -->|"Đủ"| M["Hiển thị điểm tổng kết"]:::sys
-  L --> N["SV, GV, Giáo vụ, CNBM xem điểm<br/>và nhận xét theo quyền"]:::usr
+  L --> N["SV, GV, Giáo vụ, CNBM, Chủ nhiệm khoa xem điểm<br/>và nhận xét theo quyền"]:::usr
   M --> N
   N --> Z(["Kết thúc"]):::term
   classDef term fill:#263238,stroke:#263238,color:#fff
@@ -473,16 +473,16 @@ flowchart TD
 
 ## AD11. Phân công sinh viên chưa có đề tài (Use case C8)
 
-Sau khi hết mốc đăng ký, Chủ nhiệm bộ môn xem danh sách sinh viên toàn trường chưa có đề tài và xếp vào đề tài đã duyệt, còn chỗ thuộc khoa mình (PB-09).
+Sau khi hết mốc đăng ký, Chủ nhiệm bộ môn xem danh sách sinh viên toàn trường chưa có đề tài và xếp vào đề tài đã duyệt, còn chỗ thuộc bộ môn mình (PB-09).
 
 ```mermaid
 flowchart TD
-  S(["Bắt đầu"]):::term --> A["CNBM xem danh sách SV toàn trường chưa có đề tài<br/>và đề tài còn chỗ của khoa mình"]:::cnbm
+  S(["Bắt đầu"]):::term --> A["CNBM xem danh sách SV toàn trường chưa có đề tài<br/>và đề tài còn chỗ của bộ môn mình"]:::cnbm
   A --> B{"Đã hết mốc đăng ký<br/>TOPIC_REGISTRATION?"}:::dec
   B -->|"Chưa"| X1["Khóa nút Phân công (chỉ xem)"]:::sys
   X1 --> Z(["Kết thúc"]):::term
-  B -->|"Rồi"| C["CNBM chọn SV, đề tài của khoa<br/>và nhập ghi chú (tùy chọn)"]:::cnbm
-  C --> D{"Đề tài thuộc khoa CNBM,<br/>APPROVED và còn chỗ?"}:::dec
+  B -->|"Rồi"| C["CNBM chọn SV, đề tài của bộ môn<br/>và nhập ghi chú (tùy chọn)"]:::cnbm
+  C --> D{"Đề tài thuộc bộ môn CNBM,<br/>APPROVED và còn chỗ?"}:::dec
   D -->|"Không"| X2["Báo lỗi điều kiện đề tài"]:::sys
   X2 --> C
   D -->|"Có"| E{"SV chưa có trong<br/>thesis_project_members?"}:::dec

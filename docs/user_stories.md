@@ -13,12 +13,13 @@
 | :--- | :--- | :--- |
 | **Sinh viên** | `STUDENT` | Xem danh mục đề tài đã duyệt, đăng ký 1–3 nguyện vọng, theo dõi kết quả, thực hiện task, nộp báo cáo tiến độ/cuối kỳ, đặt lịch họp, xem lịch bảo vệ, xem điểm và tra cứu học kỳ cũ. |
 | **Giảng viên** | `LECTURER` | Đề xuất/sửa/xóa đề tài, xét duyệt nguyện vọng sinh viên, tạo mốc & giao task, duyệt báo cáo, mở slot lịch họp, tham gia hướng dẫn / phản biện / hội đồng và chấm điểm. |
-| **Chủ nhiệm bộ môn** | `HEAD_OF_DEPT` | Kiểm duyệt đề tài thuộc khoa/bộ môn phụ trách, phân công sinh viên toàn trường chưa có đề tài vào đề tài còn chỗ của khoa sau mốc đăng ký, chốt hội đồng bảo vệ, duyệt điểm bảo vệ và theo dõi thống kê. |
-| **Giáo vụ Khoa** | `ACADEMIC_STAFF` | Quản lý học kỳ, đợt đồ án và các mốc thời gian; theo dõi sinh viên chưa có đề tài; chốt danh sách đủ điều kiện bảo vệ, tổ chức hội đồng, xếp phòng/lịch bảo vệ, cấu hình barem và điều chỉnh điểm bảo vệ. |
+| **Chủ nhiệm bộ môn** | `HEAD_OF_DEPT` | Làm việc trong **bộ môn mình** (bộ môn của giảng viên ra đề): kiểm duyệt đề tài, phân công sinh viên toàn trường chưa có đề tài vào đề tài còn chỗ của bộ môn sau mốc đăng ký, xem tiến độ / báo cáo của bộ môn, theo dõi thống kê. Hội đồng bảo vệ: chỉ xem. |
+| **Chủ nhiệm khoa** *(Sprint 5)* | `HEAD_OF_FACULTY` | Giảng viên kiêm, mỗi khoa (KHMT, KTMT) một người. Khoa gắn với **chủ đề đề tài**; chốt lịch / mở lại hội đồng bảo vệ và mở khóa điểm đã chốt của khoa mình. |
+| **Giáo vụ Khoa** | `ACADEMIC_STAFF` | Một người chung cho 2 khoa. Quản lý học kỳ, đợt đồ án và các mốc thời gian; theo dõi sinh viên chưa có đề tài; lập / sửa / hủy hội đồng bảo vệ, xếp đồ án và chọn GV phản biện. |
 | **Quản trị hệ thống** | `ADMIN` | Quản lý tài khoản, gán một hoặc nhiều vai trò (RBAC), mở khóa/vô hiệu hóa tài khoản, nhập danh sách SV/GV hàng loạt từ Excel/CSV và cấu hình học kỳ khi cần. |
 | **Hệ thống bên ngoài** *(kế hoạch tích hợp)* | `Email`, `Google Meet / Teams` | Gửi email mật khẩu mặc định khi tạo/import tài khoản; tự động tạo liên kết họp trực tuyến cho các slot lịch họp. *(Trong bản MVP hiện tại: hệ thống trả `initial_password` một lần cho Admin, GV nhập tay link họp theo Q12 và gửi thông báo trong ứng dụng qua bảng `notifications`.)* |
 
-> **Ghi chú về đa vai trò:** Một người dùng có thể kiêm nhiều vai trò trong bảng `user_roles` (ví dụ: Giảng viên kiêm Chủ nhiệm bộ môn). Trên giao diện, người dùng chọn một vai trò hoạt động tại nút **Vai trò** ở thanh trên; menu, quyền xem trang và khối trọng tâm ở Tổng quan thay đổi theo vai trò đang chọn.
+> **Ghi chú về đa vai trò:** Một người dùng có thể kiêm nhiều vai trò trong bảng `user_roles` (ví dụ: Giảng viên kiêm Chủ nhiệm bộ môn, hoặc Giảng viên kiêm Chủ nhiệm khoa). Trên giao diện, người dùng chọn một vai trò hoạt động tại nút **Vai trò** ở thanh trên; menu, quyền xem trang và khối trọng tâm ở Tổng quan thay đổi theo vai trò đang chọn.
 
 ---
 
@@ -48,14 +49,14 @@
 | **US-5.4** | EP5 | Xem lịch sử, nhận xét & duyệt báo cáo | `LECTURER`, `ACADEMIC_STAFF`, `HEAD_OF_DEPT` | Cao | Sprint 4 | Đã hoàn thành |
 | **US-5.5** | EP5 | Tạo khung giờ, sửa & hủy slot lịch họp | `LECTURER` | Trung bình | Sprint 4 | Đã hoàn thành |
 | **US-5.6** | EP5 | Xem lịch tuần, đặt & hủy lịch họp hướng dẫn | `STUDENT`, `LECTURER` | Trung bình | Sprint 4 | Đã hoàn thành |
-| **US-6.1** | EP6 | Lập hội đồng, xếp phòng & lịch bảo vệ | `ACADEMIC_STAFF` | Cao | Sprint 5 | Kế hoạch (đã có DB) |
-| **US-6.2** | EP6 | Phê duyệt & chốt hội đồng bảo vệ | `HEAD_OF_DEPT` | Cao | Sprint 5 | Kế hoạch (đã có DB) |
-| **US-6.3** | EP6 | Xem thông tin & lịch bảo vệ | `STUDENT`, `LECTURER`, `HEAD_OF_DEPT`, `ACADEMIC_STAFF` | Cao | Sprint 5 | Kế hoạch (đã có DB) |
-| **US-6.4** | EP6 | Cấu hình barem & tiêu chí chấm điểm | `ACADEMIC_STAFF` | Trung bình | Sprint 5 | Kế hoạch (đã có DB) |
-| **US-6.5** | EP6 | Chấm điểm, điều chỉnh & duyệt điểm | `LECTURER`, `ACADEMIC_STAFF`, `HEAD_OF_DEPT` | Cao | Sprint 5 | Kế hoạch (đã có DB) |
-| **US-6.6** | EP6 | Xem điểm thành phần & điểm tổng kết | Mọi vai trò (trừ Admin) | Cao | Sprint 5 | Kế hoạch (đã có DB) |
+| **US-6.1** | EP6 | Lập hội đồng, xếp phòng & lịch bảo vệ | `ACADEMIC_STAFF` | Cao | Sprint 5 | Đã hoàn thành |
+| **US-6.2** | EP6 | Chốt lịch / mở lại hội đồng bảo vệ | `HEAD_OF_FACULTY` | Cao | Sprint 5 | Đã hoàn thành |
+| **US-6.3** | EP6 | Xem thông tin & lịch bảo vệ | `STUDENT`, `LECTURER` | Cao | Sprint 5 | Đã hoàn thành |
+| **US-6.4** | EP6 | Cấu hình barem & tiêu chí chấm điểm | `ACADEMIC_STAFF` | Trung bình | Sprint 5 | Ngoài phạm vi (backlog sau) |
+| **US-6.5** | EP6 | Chấm điểm, chủ tịch chốt điểm, mở khóa điểm | `LECTURER`, `HEAD_OF_FACULTY` | Cao | Sprint 5 | Đã hoàn thành |
+| **US-6.6** | EP6 | Xem điểm thành phần & điểm tổng kết | `STUDENT`, `LECTURER` (+ bảng điểm: Giáo vụ, Chủ nhiệm khoa, CNBM) | Cao | Sprint 5 | Đã hoàn thành |
 
-> **Tổng quan tiến độ:** **22 / 28 User Stories (78,6%) đã hoàn thành** đầy đủ Backend, Frontend, Database và Unit Test (EP1–EP5, Sprint 2–4); **6 / 28 User Stories (EP6 — Sprint 5)** đã hoàn tất thiết kế cơ sở dữ liệu (bảng, trigger, view), dữ liệu mẫu và sơ đồ UML.
+> **Tổng quan tiến độ:** **27 / 28 User Stories đã hoàn thành** đầy đủ Backend, Frontend, Database và Unit Test (EP1–EP6, Sprint 2–5). **US-6.4** (giao diện cấu hình barem nhiều tiêu chí) chuyển sang backlog sau; Sprint 5 chấm theo 3 đầu điểm 0–10.
 
 ---
 
@@ -66,7 +67,7 @@
 ### EP1: Xác thực, Tài khoản & Phân quyền (RBAC) — *Sprint 2 (Đã hoàn thành)*
 
 #### US-1.1: Đăng nhập hệ thống & cơ chế khóa tạm thời
-- **Vai trò:** Mọi vai trò (`STUDENT`, `LECTURER`, `HEAD_OF_DEPT`, `ACADEMIC_STAFF`, `ADMIN`)
+- **Vai trò:** Mọi vai trò (`STUDENT`, `LECTURER`, `HEAD_OF_DEPT`, `HEAD_OF_FACULTY`, `ACADEMIC_STAFF`, `ADMIN`)
 - **User Story:** Là một người dùng của trường, tôi muốn đăng nhập bằng email do trường cấp và mật khẩu để truy cập đúng không gian làm việc theo vai trò của mình.
 - **Tiêu chí chấp nhận (AC):**
   1. Hỗ trợ đăng nhập bằng email trường cấp (`@*.edu` / `@*.edu.vn`, chuẩn hóa về chữ thường) và mật khẩu (tối đa 72 byte theo chuẩn `bcrypt`).
@@ -187,11 +188,11 @@
 
 #### US-3.2: Duyệt đề tài thuộc bộ môn
 - **Vai trò:** Chủ nhiệm bộ môn (`HEAD_OF_DEPT`)
-- **User Story:** Là Chủ nhiệm bộ môn, tôi muốn xem xét và duyệt, yêu cầu chỉnh sửa hoặc từ chối các đề tài của giảng viên trong khoa mình để đảm bảo chất lượng và phạm vi đồ án trước khi công bố cho sinh viên.
+- **User Story:** Là Chủ nhiệm bộ môn, tôi muốn xem xét và duyệt, yêu cầu chỉnh sửa hoặc từ chối các đề tài của giảng viên trong bộ môn mình để đảm bảo chất lượng và phạm vi đồ án trước khi công bố cho sinh viên.
 - **Tiêu chí chấp nhận (AC):**
-  1. Chỉ hiển thị và cho phép duyệt các đề tài thuộc **đúng khoa/bộ môn** của CNBM đang đăng nhập (`403` nếu khác khoa).
+  1. Chỉ hiển thị và cho phép duyệt các đề tài thuộc **đúng bộ môn** của CNBM đang đăng nhập (`403` nếu khác bộ môn).
   2. Giao diện phân 4 tab theo trạng thái (`Chờ duyệt`, `Cần chỉnh sửa`, `Đã duyệt`, `Từ chối`), hỗ trợ tìm kiếm theo tên đề tài/giảng viên/kỹ năng; tab *Chờ duyệt* xếp đề tài gửi sớm nhất lên đầu và gắn nhãn *"Gửi lại sau chỉnh sửa"* (tự mở lịch sử duyệt) nếu đề tài từng được xét trước đó.
-  3. Hiển thị thống kê: tổng số đề tài của khoa, tỷ lệ **chỗ trong đề tài đã duyệt của khoa đã có sinh viên (`seats_taken / seats_total`)**, và liên kết số **sinh viên toàn trường chưa có đề tài (`students_unassigned`)**.
+  3. Hiển thị thống kê: tổng số đề tài của bộ môn, tỷ lệ **chỗ trong đề tài đã duyệt của bộ môn đã có sinh viên (`seats_taken / seats_total`)**, và liên kết số **sinh viên toàn trường chưa có đề tài (`students_unassigned`)**.
   4. Chỉ duyệt được đề tài đang `PENDING_APPROVAL` (`409` nếu đã xử lý); không bị khóa theo mốc thời gian.
   5. Ba quyết định: `APPROVED` (ghi chú tùy chọn → công bố ngay trên danh mục đề tài cho sinh viên), `REVISION_REQUESTED` và `REJECTED` (**bắt buộc nhập lý do** ≤ 1.000 ký tự, kiểm tra cả ở Pydantic và DB `CHECK chk_topic_reviews_note`).
   6. Mỗi lần duyệt đều lưu 1 bản ghi lịch sử vào `topic_reviews` và gửi thông báo `TOPIC_REVIEWED` kèm ghi chú cho giảng viên ra đề.
@@ -239,14 +240,14 @@
 
 #### US-3.6: Phân công đề tài cho sinh viên chưa có đề tài
 - **Vai trò:** Chủ nhiệm bộ môn (`HEAD_OF_DEPT`), Giáo vụ Khoa (`ACADEMIC_STAFF` — chỉ xem)
-- **User Story:** Là Chủ nhiệm bộ môn, tôi muốn xem danh sách sinh viên toàn trường chưa có đề tài sau khi hết hạn đăng ký và phân công họ vào các đề tài còn chỗ của khoa mình để đảm bảo mọi sinh viên đều có đề tài thực hiện.
+- **User Story:** Là Chủ nhiệm bộ môn, tôi muốn xem danh sách sinh viên toàn trường chưa có đề tài sau khi hết hạn đăng ký và phân công họ vào các đề tài còn chỗ của bộ môn mình để đảm bảo mọi sinh viên đều có đề tài thực hiện.
 - **Tiêu chí chấp nhận (AC):**
   1. Hiển thị toàn bộ sinh viên (`ACTIVE`) **toàn trường** chưa thuộc `thesis_project_members` trong đợt hiện tại (vì nhiều chương trình như IT-E6, IT-E7, IT-E10, IT-EP không gắn cố định một khoa), kèm chương trình/lớp, tình trạng nguyện vọng (`Chưa gửi nguyện vọng` / `Còn nguyện vọng đang chờ` / `Bị từ chối / huỷ hết`), tìm kiếm và bộ lọc theo chương trình & tình trạng.
   2. **Phân tách quyền:**
-     - **CNBM (`HEAD_OF_DEPT`)**: thấy đề tài còn chỗ **của khoa mình** và có nút **Phân công**.
+     - **CNBM (`HEAD_OF_DEPT`)**: thấy đề tài còn chỗ **của bộ môn mình** và có nút **Phân công**.
      - **Giáo vụ Khoa (`ACADEMIC_STAFF`)**: thấy cùng danh sách sinh viên và đề tài còn chỗ toàn trường ở chế độ **chỉ xem** (`can_assign = false`, `POST /api/assignments` trả `403`) để theo dõi và đôn đốc.
   3. Chỉ cho phép phân công **sau khi hết mốc đăng ký (`registration.state == 'closed'`)**; trong mốc đăng ký nút Phân công bị khóa mờ để tránh tranh chỗ với sinh viên.
-  4. Khi CNBM phân công vào 1 đề tài đã duyệt, còn chỗ, thuộc khoa mình (kèm ghi chú tùy chọn ≤ 500 ký tự): không cần giảng viên đồng ý; hệ thống ghi một dòng `topic_registrations` trạng thái `APPROVED` (ghi chú *"Chủ nhiệm bộ môn phân công"*), gọi chung luồng xếp nhóm (tạo đồ án nếu chưa có, tự hủy NV đang chờ của SV, tự từ chối NV chờ vào đề tài nếu vừa đủ chỗ), và gửi thông báo `TOPIC_ASSIGNED` tới cả **Sinh viên** và **Giảng viên hướng dẫn**.
+  4. Khi CNBM phân công vào 1 đề tài đã duyệt, còn chỗ, thuộc bộ môn mình (kèm ghi chú tùy chọn ≤ 500 ký tự): không cần giảng viên đồng ý; hệ thống ghi một dòng `topic_registrations` trạng thái `APPROVED` (ghi chú *"Chủ nhiệm bộ môn phân công"*), gọi chung luồng xếp nhóm (tạo đồ án nếu chưa có, tự hủy NV đang chờ của SV, tự từ chối NV chờ vào đề tài nếu vừa đủ chỗ), và gửi thông báo `TOPIC_ASSIGNED` tới cả **Sinh viên** và **Giảng viên hướng dẫn**.
   5. **Xử lý trùng khi 2 CNBM cùng chọn 1 sinh viên:** Ai phân công trước được; người sau bị chặn với lỗi `409` nói rõ *"Sinh viên đã được phân công vào đề tài '...' bởi <tên CNBM> lúc <giờ>"* và tự tải lại danh sách. Trang cũng tự tải lại khi người dùng quay lại tab trình duyệt (`visibilitychange`).
 - **Tham chiếu:** `frontend/assign.html`, `GET/POST /api/assignments`, bảng `thesis_projects`, `thesis_project_members`, `topic_registrations`, `notifications`.
 
@@ -263,7 +264,7 @@
   3. Khối **Trọng tâm đề tài/quản lý** thay đổi động theo vai trò đang hoạt động:
      - **Sinh viên:** Đề tài đã được nhận (GVHD, email, thành viên nhóm) hoặc đếm ngược hạn đăng ký; danh sách nguyện vọng đã gửi; dải cảnh báo nếu có bản nháp nguyện vọng chưa gửi.
      - **Giảng viên:** Tổng số đề tài, tỷ lệ SV đã nhận / tổng chỗ, số NV chờ duyệt (link sang Duyệt đăng ký) và danh sách đề tài kèm trạng thái.
-     - **Chủ nhiệm bộ môn:** Số đề tài chờ duyệt, thống kê đã duyệt / cần sửa / từ chối, chỗ trong đề tài khoa đã có SV, số SV toàn trường chưa có đề tài (link sang Phân công).
+     - **Chủ nhiệm bộ môn:** Số đề tài chờ duyệt, thống kê đã duyệt / cần sửa / từ chối, chỗ trong đề tài bộ môn đã có SV, số SV toàn trường chưa có đề tài (link sang Phân công).
      - **Giáo vụ Khoa:** Tình hình cấu hình 4 mốc của từng đợt trong học kỳ hiện tại.
      - **Admin:** Số lượng tài khoản (tổng, SV, GV), danh sách tài khoản bị khóa tạm / vô hiệu hóa cần chú ý và tài khoản tạo gần đây.
   4. **Khối Trọng tâm Tiến độ đồ án (Sprint 4 — S4.4-2, `GET /api/progress/summary`):**
@@ -291,7 +292,7 @@
 - **Vai trò:** Giảng viên (`LECTURER` — quản lý), Sinh viên / CNBM / Giáo vụ (`STUDENT`, `HEAD_OF_DEPT`, `ACADEMIC_STAFF` — xem theo phạm vi)
 - **User Story:** Là Giảng viên hướng dẫn, tôi muốn xem danh sách các nhóm đồ án mình phụ trách, lập các cột mốc tiến độ (đơn lẻ hoặc hàng loạt theo tuần/tháng) và giao task có hạn và mức ưu tiên cho từng sinh viên hoặc cả nhóm để quản lý sát tiến độ làm đồ án.
 - **Tiêu chí chấp nhận (AC):**
-  1. **Phạm vi xem nhóm đồ án (`GET /api/projects`, `GET /api/projects/me`, `GET /api/projects/{id}`):** GV chỉ thấy các nhóm mình là `advisor_id`; SV vào thẳng nhóm của mình trong đợt hiện tại (chưa có nhóm thì hiển thị thông báo kèm link sang Đăng ký nguyện vọng); Giáo vụ thấy mọi nhóm của đợt (chỉ xem); CNBM thấy các nhóm có đề tài thuộc khoa mình (chỉ xem). Người không thuộc phạm vi bị chặn `403`. Mỗi nhóm hiển thị tên đề tài, thành viên, số task quá hạn (`overdue_task_count`) và số báo cáo chờ duyệt (`pending_report_count`).
+  1. **Phạm vi xem nhóm đồ án (`GET /api/projects`, `GET /api/projects/me`, `GET /api/projects/{id}`):** GV chỉ thấy các nhóm mình là `advisor_id`; SV vào thẳng nhóm của mình trong đợt hiện tại (chưa có nhóm thì hiển thị thông báo kèm link sang Đăng ký nguyện vọng); Giáo vụ thấy mọi nhóm của đợt (chỉ xem); CNBM thấy các nhóm có đề tài thuộc bộ môn mình (chỉ xem). Người không thuộc phạm vi bị chặn `403`. Mỗi nhóm hiển thị tên đề tài, thành viên, số task quá hạn (`overdue_task_count`) và số báo cáo chờ duyệt (`pending_report_count`).
   2. Chỉ **GVHD của nhóm** mới được tạo/sửa/xóa mốc (`project_milestones`) và task (`tasks`). Tầng Backend Sprint 4 cũng đã chuẩn bị sẵn API `PATCH /api/projects/{id}/status` (và tham số `mark_eligible` khi duyệt báo cáo) để GVHD đánh dấu `IN_PROGRESS` ↔ `ELIGIBLE_FOR_DEFENSE`, nhưng giao diện Frontend cho thao tác này và quy trình Giáo vụ chốt danh sách đủ điều kiện bảo vệ được hoàn thiện ở **Sprint 5 (US-6.1)**. Đồ án ở trạng thái `DEFENDED` hoặc `CANCELLED` chỉ cho phép xem, mọi thao tác ghi bị chặn (Q10/R14).
   3. **Mốc tiến độ:** Gồm tiêu đề (≥ 3 ký tự, bắt buộc), mô tả, loại (`WEEKLY`, `MONTHLY`, `CUSTOM`), hạn (`due_date`, bắt buộc), `sort_order`. Hỗ trợ **tạo hàng loạt 1–20 mốc** (`POST /api/projects/{id}/milestones/bulk`) theo tuần hoặc tháng bắt đầu từ một ngày cho trước.
   4. **Quy tắc xóa mốc (R5):** Nếu mốc đã có báo cáo nộp thì chặn (`409`); nếu mốc chỉ có task thì hỏi xác nhận và xóa kèm các task thuộc mốc đó.
@@ -303,7 +304,7 @@
 - **Vai trò:** Sinh viên (`STUDENT`), Giảng viên (`LECTURER`), Giáo vụ Khoa (`ACADEMIC_STAFF`), Chủ nhiệm bộ môn (`HEAD_OF_DEPT`)
 - **User Story:** Là Sinh viên, tôi muốn xem, lọc các mốc tiến độ và danh sách task được giao, rồi tự cập nhật trạng thái thực hiện để Giảng viên hướng dẫn nắm bắt kịp thời tiến độ của nhóm.
 - **Tiêu chí chấp nhận (AC):**
-  1. Thành viên nhóm đồ án, GVHD, CNBM khoa và Giáo vụ xem được mốc tiến độ và danh sách task (`PROJECT_MILESTONE: R`); hỗ trợ lọc task theo mốc (`milestone_id`), người nhận (`assignee_id`), trạng thái (`status`) và *chỉ hiện task quá hạn* (`overdue_only=true`).
+  1. Thành viên nhóm đồ án, GVHD, CNBM bộ môn và Giáo vụ xem được mốc tiến độ và danh sách task (`PROJECT_MILESTONE: R`); hỗ trợ lọc task theo mốc (`milestone_id`), người nhận (`assignee_id`), trạng thái (`status`) và *chỉ hiện task quá hạn* (`overdue_only=true`).
   2. Sinh viên chỉ được đổi trạng thái (`PATCH /api/tasks/{id}/status`) cho task giao cho **chính mình** hoặc **cả nhóm** theo luồng `TODO → IN_PROGRESS → DONE` (và lùi `IN_PROGRESS → TODO`); không được sửa tiêu đề, mô tả, hạn, ưu tiên, người nhận (`403`).
   3. Khi chuyển sang `DONE`, hệ thống ghi `completed_at`. **Chỉ GVHD mới có quyền mở lại task đã `DONE`** (xóa `completed_at`); sinh viên cố mở lại task đã `DONE` bị chặn `403` (Q2/R6).
   4. Hệ thống tự động suy diễn khi đọc (không lưu DB) và gắn nhãn **"Quá hạn" (`is_overdue = true`)** cho mọi task thỏa `status <> 'DONE' AND deadline < NOW()` (Q4).
@@ -328,7 +329,7 @@
 - **Vai trò:** Giảng viên (`LECTURER`), Giáo vụ Khoa (`ACADEMIC_STAFF` — chỉ xem), Chủ nhiệm bộ môn (`HEAD_OF_DEPT` — chỉ xem)
 - **User Story:** Là Giảng viên hướng dẫn, tôi muốn xem lịch sử các phiên bản báo cáo theo mốc, tải tệp/mở liên kết đính kèm và duyệt hoặc yêu cầu sinh viên chỉnh sửa kèm nhận xét để đảm bảo chất lượng đồ án qua từng giai đoạn.
 - **Tiêu chí chấp nhận (AC):**
-  1. Thành viên nhóm, GVHD, CNBM khoa và Giáo vụ xem được lịch sử phiên bản báo cáo theo từng mốc và riêng mục *Báo cáo cuối kỳ* (`GET /api/projects/{id}/reports`, `GET /api/reports/{id}`), phiên bản mới nhất hiển thị trên cùng kèm trạng thái, nhãn nộp muộn và nhận xét.
+  1. Thành viên nhóm, GVHD, CNBM bộ môn và Giáo vụ xem được lịch sử phiên bản báo cáo theo từng mốc và riêng mục *Báo cáo cuối kỳ* (`GET /api/projects/{id}/reports`, `GET /api/reports/{id}`), phiên bản mới nhất hiển thị trên cùng kèm trạng thái, nhãn nộp muộn và nhận xét.
   2. Tải tệp đính kèm (`GET /api/attachments/{id}` hoặc `.../download`) kiểm tra quyền xem nhóm đồ án (`403` với người không có quyền) và chống path traversal.
   3. Chỉ GVHD của nhóm được duyệt bản báo cáo đang ở trạng thái `SUBMITTED` (`POST /api/reports/{id}/review`) với 2 quyết định: `APPROVED` (Duyệt) hoặc `REVISION_REQUESTED` (**bắt buộc nhập nhận xét `feedback`**), lưu `reviewed_by`, `reviewed_at` (`CHECK chk_reports_reviewed`).
   4. Sau khi duyệt/yêu cầu sửa, hệ thống gửi thông báo `REPORT_REVIEWED` kèm nhận xét đến toàn bộ sinh viên trong nhóm.
@@ -361,70 +362,65 @@
 
 ---
 
-### EP6: Tổ chức Hội đồng Bảo vệ & Chấm điểm Tổng kết — *Sprint 5 (Kế hoạch — Đã thiết kế DB & Sơ đồ)*
+### EP6: Tổ chức Hội đồng Bảo vệ & Chấm điểm Tổng kết — *Sprint 5 (Đã hoàn thành)*
 
-#### US-6.1: Chốt danh sách đủ điều kiện & lập Hội đồng bảo vệ
-- **Vai trò:** Giáo vụ Khoa (`ACADEMIC_STAFF`)
-- **User Story:** Là Giáo vụ Khoa, tôi muốn chốt danh sách đồ án đủ điều kiện bảo vệ, tạo hội đồng (phòng, ngày giờ), phân công thành viên hội đồng và xếp lượt bảo vệ kèm giảng viên phản biện để chuẩn bị đầy đủ cho kỳ bảo vệ.
-- **Tiêu chí chấp nhận (AC):**
-  1. Giáo vụ rà soát và chốt danh sách các đồ án đủ điều kiện bảo vệ (`thesis_projects.status = ELIGIBLE_FOR_DEFENSE`), đồng thời hoàn thiện giao diện thao tác chuyển trạng thái kết nối với tầng API đã chuẩn bị sẵn từ Sprint 4 (`US-5.1`).
-  2. Tạo hội đồng bảo vệ (`defense_councils`) ở trạng thái `DRAFT` gồm: mã hội đồng (duy nhất trong đợt), tên, phòng (`room_id`), khung giờ (`end_at > start_at`); kiểm tra không trùng phòng với hội đồng khác cùng khung giờ.
-  3. Phân công thành viên (`council_members`): Chủ tịch (`CHAIR`), Thư ký (`SECRETARY`), Ủy viên (`MEMBER`):
-     - Mỗi hội đồng chỉ có **tối đa 1 Chủ tịch và 1 Thư ký** (`UNIQUE uq_council_one_chair_one_secretary`).
-     - Chặn phân công giảng viên bị **trùng khung giờ ở 2 hội đồng khác nhau** (trigger `trg_council_members_bi/bu`, `trg_defense_councils_bu`).
-  4. Xếp lượt bảo vệ (`defense_sessions`) cho từng đồ án (thứ tự `order_no`, khung giờ nằm trong khung giờ hội đồng, `reviewer_id` là GV phản biện):
-     - Mỗi đồ án chỉ có đúng 1 lượt bảo vệ (`UNIQUE project_id`).
-     - **GV phản biện không được trùng GV hướng dẫn** (`advisor_id <> reviewer_id`), không trùng giờ với lượt phản biện khác và không tham gia hội đồng khác cùng giờ (trigger `trg_defense_sessions_bi/bu`).
-  5. Gửi hội đồng trạng thái `DRAFT` cho Chủ nhiệm bộ môn phê duyệt.
-- **Tham chiếu:** `defense_councils`, `council_members`, `defense_sessions`, `rooms`, `F1`–`F3`, `AD8`, `US4.1`, *User Flow 2*.
+> **Quyết định nghiệp vụ Sprint 5:** Cơ cấu có **2 khoa (KHMT, KTMT)**; khoa gắn với **chủ đề đề tài** (`topic_themes.faculty_id`), không gắn với giảng viên / bộ môn. Hội đồng gom theo chủ đề nên **mỗi hội đồng chỉ gồm đồ án của một khoa**. Vai trò "Chủ nhiệm bộ môn / Quản lý Khoa" của đặc tả Sprint 1 được tách thành **Chủ nhiệm bộ môn** (Sprint 2–4) và **Chủ nhiệm khoa** (`HEAD_OF_FACULTY`, giảng viên kiêm, mỗi khoa một người, `faculties.head_id`). Chi tiết quy tắc R1–R19, Q1–Q20: [`sprint5_backlog.md`](sprint5_backlog.md).
 
-#### US-6.2: Phê duyệt & chốt Hội đồng bảo vệ
-- **Vai trò:** Chủ nhiệm bộ môn (`HEAD_OF_DEPT`)
-- **User Story:** Là Chủ nhiệm bộ môn, tôi muốn rà soát và phê duyệt chốt danh sách hội đồng bảo vệ để công bố lịch bảo vệ chính thức cho giảng viên và sinh viên.
+#### US-6.1: Lập Hội đồng bảo vệ
+- **Vai trò:** Giáo vụ Khoa (`ACADEMIC_STAFF`, một người chung cho 2 khoa)
+- **User Story:** Là Giáo vụ Khoa, tôi muốn tạo hội đồng (phòng, ngày giờ), chọn thành viên và xếp các đồ án đủ điều kiện kèm giảng viên phản biện để chuẩn bị đầy đủ cho kỳ bảo vệ.
 - **Tiêu chí chấp nhận (AC):**
-  1. CNBM xem chi tiết hội đồng `DRAFT` (phòng, thời gian, thành viên, các đồ án và phản biện).
-  2. Nếu chưa đạt, trả lại Giáo vụ chỉnh sửa (giữ trạng thái `DRAFT`).
-  3. Khi bấm **Chốt hội đồng**: chuyển `status = APPROVED`, lưu `approved_by`, `approved_at` (`CHECK chk_councils_approved`).
-  4. Tự động gửi thông báo `DEFENSE_SCHEDULED` tới toàn bộ **Sinh viên** và **Giảng viên** (hướng dẫn, phản biện, thành viên hội đồng) liên quan.
-- **Tham chiếu:** `defense_councils`, `notifications`, `F4`, `AD8`, `US4.1`.
+  1. Chỉ xếp đồ án **"Đủ điều kiện bảo vệ"** (`ELIGIBLE_FOR_DEFENSE`, GVHD xác nhận ở Sprint 4), chưa có lịch; tối đa 10 đồ án mỗi hội đồng.
+  2. **Mỗi hội đồng chỉ gồm đồ án của một khoa** (khoa của chủ đề đề tài); lẫn 2 khoa → `400` (R4b). Form chọn đồ án lọc theo chủ đề (nhãn KHMT / KTMT), "Chọn tất cả" tự điền mã và tên hội đồng.
+  3. Hội đồng ở trạng thái `DRAFT`: mã duy nhất trong đợt, 1 phòng, 1 ngày, nằm trong mốc bảo vệ; 3–5 thành viên gồm đúng 1 Chủ tịch, 1 Thư ký, ≥ 1 Ủy viên. Thành viên không giới hạn khoa.
+  4. GV phản biện khác GVHD; GVHD không ngồi hội đồng có đồ án mình hướng dẫn; không trùng phòng, không trùng giờ giảng viên (thành viên / phản biện) với hội đồng khác. Lượt mặc định 40 phút, tự bỏ qua nghỉ trưa 12:00–13:30.
+  5. Nút **Gợi ý** chọn thành viên & phản biện rảnh, ít việc, ưu tiên cùng bộ môn.
+  6. Giáo vụ sửa được khi còn `DRAFT`; **hủy** được khi chưa có phiếu điểm. Lưu xong → thông báo `COUNCIL_PENDING` cho **Chủ nhiệm khoa của khoa hội đồng**.
+- **Tham chiếu:** `defense_councils`, `council_members`, `defense_sessions`, `rooms`, `topic_themes`, `faculties`, `backend/app/api/routes/defense.py`, `frontend/councils.html`, `F1`–`F3`, `AD8`, *User Flow 2*.
+
+#### US-6.2: Chốt lịch Hội đồng bảo vệ
+- **Vai trò:** Chủ nhiệm khoa (`HEAD_OF_FACULTY`)
+- **User Story:** Là Chủ nhiệm khoa, tôi muốn rà soát và chốt lịch các hội đồng của khoa mình để công bố lịch bảo vệ chính thức cho giảng viên và sinh viên.
+- **Tiêu chí chấp nhận (AC):**
+  1. Chỉ Chủ nhiệm khoa **của khoa hội đồng** thấy nút và gọi được **Chốt lịch** / **Mở lại**; Chủ nhiệm khoa khác, CNBM, Giáo vụ → `403`. CNBM chỉ xem hội đồng.
+  2. Chốt lịch: kiểm tra lại toàn bộ quy tắc lập hội đồng, chuyển `APPROVED`, lưu `approved_by`, `approved_at`; gửi `DEFENSE_SCHEDULED` tới sinh viên, GVHD, GV phản biện, thành viên.
+  3. Đã chốt thì khóa sửa; Chủ nhiệm khoa **mở lại** về `DRAFT` (khi chưa có phiếu điểm) để Giáo vụ sửa, rồi chốt lại.
+  4. Trang Tổng quan của Chủ nhiệm khoa có khối "Hội đồng chờ bạn chốt lịch" (chỉ hội đồng khoa mình).
+- **Tham chiếu:** `defense_councils`, `faculties.head_id`, `notifications`, `F4`, `AD8`.
 
 #### US-6.3: Xem thông tin và lịch bảo vệ
-- **Vai trò:** Sinh viên (`STUDENT`), Giảng viên (`LECTURER`), Chủ nhiệm bộ môn (`HEAD_OF_DEPT`), Giáo vụ Khoa (`ACADEMIC_STAFF`)
-- **User Story:** Là Sinh viên (hoặc Giảng viên), tôi muốn xem thông tin chi tiết về hội đồng bảo vệ của mình gồm thời gian, địa điểm, danh sách giảng viên và sơ đồ phòng để chuẩn bị tài liệu và có mặt đúng giờ.
+- **Vai trò:** Sinh viên (`STUDENT`), Giảng viên (`LECTURER`) — Giáo vụ, Chủ nhiệm khoa, CNBM xem ở trang Hội đồng bảo vệ
+- **User Story:** Là Sinh viên (hoặc Giảng viên), tôi muốn xem lịch bảo vệ của mình gồm thời gian, phòng, đề tài, GVHD, GV phản biện và thành viên hội đồng để chuẩn bị và có mặt đúng giờ.
 - **Tiêu chí chấp nhận (AC):**
-  1. Hiển thị lịch bảo vệ của các hội đồng đã chốt (`APPROVED`): mã/tên hội đồng, thứ tự lượt bảo vệ, khung giờ, phòng họp.
-  2. Hiển thị danh sách đầy đủ giảng viên tham gia kèm vai trò từng người (Chủ tịch, Thư ký, Ủy viên, GV Phản biện, GV Hướng dẫn).
-  3. Với sinh viên: hiển thị **đồng hồ đếm ngược** đến giờ bảo vệ và **sơ đồ phòng họp** (`rooms.layout_image_url`).
-- **Tham chiếu:** `defense_sessions`, `defense_councils`, `council_members`, `rooms`, `F5`, `AD8`, `US4.2`, *User Flow 2*.
+  1. Sinh viên chỉ thấy lượt của mình **khi hội đồng đã chốt** (R12).
+  2. Giảng viên thấy hội đồng mình ngồi, lượt mình phản biện, đồ án mình hướng dẫn, kèm vai trò của mình (R13).
+  3. *Đồng hồ đếm ngược và sơ đồ phòng của đặc tả ban đầu: chuyển sang "Ngoài phạm vi" Sprint 5.*
+- **Tham chiếu:** `GET /api/defense/me`, `frontend/defense.html`, `F5`, `AD8`.
 
-#### US-6.4: Cấu hình barem & tiêu chí chấm điểm
+#### US-6.4: Cấu hình barem & tiêu chí chấm điểm *(Ngoài phạm vi Sprint 5)*
 - **Vai trò:** Giáo vụ Khoa (`ACADEMIC_STAFF`)
-- **User Story:** Là Giáo vụ Khoa, tôi muốn thiết lập barem chấm điểm, trọng số từng vai trò và các tiêu chí điểm tối đa cho từng đợt đồ án để thống nhất quy chuẩn đánh giá.
-- **Tiêu chí chấp nhận (AC):**
-  1. Cấu hình `grade_rubrics` theo từng đợt đồ án và 3 vai trò chấm: `ADVISOR` (Hướng dẫn), `REVIEWER` (Phản biện), `COUNCIL` (Hội đồng) kèm trọng số `weight > 0` (`UNIQUE (period_id, grader_role)`).
-  2. Thiết lập danh sách tiêu chí (`rubric_criteria`) gồm tên tiêu chí, mô tả, điểm tối đa (`max_score > 0`) và thứ tự hiển thị (`sort_order`).
-  3. Hỗ trợ bật/tắt kích hoạt barem (`is_active`); chỉ barem đang kích hoạt thuộc cùng đợt đồ án mới được sử dụng khi chấm điểm (trigger `trg_grades_bi/bu`).
-- **Tham chiếu:** `grade_rubrics`, `rubric_criteria`, `G1`, `AD9`, `US4.3`.
+- **Quyết định:** Sprint 5 chấm theo cách của Bách Khoa: mỗi đầu điểm là **một điểm 0–10** kèm nhận xét, điểm đồ án = trung bình cộng 3 đầu điểm. Barem 3 vai trò (`grade_rubrics`) có sẵn trong dữ liệu mẫu theo đợt; **giao diện cấu hình barem nhiều tiêu chí** (`rubric_criteria`) chuyển sang backlog sau.
+- **Tham chiếu:** `grade_rubrics`, `rubric_criteria`, `G1`, mục "Ngoài phạm vi" của `sprint5_backlog.md`.
 
-#### US-6.5: Chấm điểm, điều chỉnh và duyệt điểm bảo vệ
-- **Vai trò:** Giảng viên (`LECTURER`), Giáo vụ Khoa (`ACADEMIC_STAFF`), Chủ nhiệm bộ môn (`HEAD_OF_DEPT`)
-- **User Story:** Là Giảng viên, tôi muốn nhập điểm theo từng tiêu chí trong barem và viết nhận xét riêng theo vai trò (Hướng dẫn / Phản biện / Hội đồng) để đánh giá khách quan kết quả của sinh viên; Giáo vụ và CNBM phối hợp rà soát, duyệt điểm bảo vệ chính thức.
+#### US-6.5: Chấm điểm, chốt điểm và mở khóa điểm
+- **Vai trò:** Giảng viên (`LECTURER`: GVHD, GV phản biện, thành viên, Chủ tịch hội đồng), Chủ nhiệm khoa (`HEAD_OF_FACULTY`)
+- **User Story:** Là Giảng viên, tôi muốn chấm điểm và nhận xét theo vai trò của mình (Hướng dẫn / Phản biện / Bảo vệ); Chủ tịch hội đồng chốt điểm cả hội đồng; Chủ nhiệm khoa mở khóa khi cần sửa.
 - **Tiêu chí chấp nhận (AC):**
-  1. Hệ thống tự nạp đúng barem theo đợt và vai trò chấm (khóa ngoại ghép `(rubric_id, grader_role)`).
-  2. Mỗi phiếu điểm (`grades`) là duy nhất theo `(project_id, student_id, grader_role, grader_id)`.
-  3. Điểm từng tiêu chí (`grade_details`) phải thỏa `0 <= score <= max_score` và thuộc đúng barem của phiếu điểm (trigger `trg_grade_details_bi/bu`); tổng điểm `total_score` nằm trong `[0, 10]` (`CHECK chk_grades_score`).
-  4. Giảng viên có thể lưu nháp (`DRAFT`), sau đó nhập nhận xét chung và nộp phiếu điểm (`SUBMITTED`, ghi `submitted_at`).
-  5. Riêng **Điểm bảo vệ Hội đồng (`DEFENSE_GRADE`)**: Giáo vụ Khoa có quyền điều chỉnh nếu có sai sót hành chính (`R, U`), và Chủ nhiệm bộ môn thực hiện duyệt chốt điểm (`status = APPROVED`, lưu `approved_by`, `approved_at`).
-- **Tham chiếu:** `grades`, `grade_details`, `G2`–`G4`, `AD9`, `US4.3`, RBAC Matrix (`PROCESS_GRADE`, `DEFENSE_GRADE`).
+  1. Mỗi phiếu: 1 điểm 0–10 (tối đa 2 chữ số thập phân) + nhận xét cho từng sinh viên; lưu nháp hoặc gửi, sửa được tới khi chốt. Chỉ chấm khi hội đồng đã chốt lịch.
+  2. Điểm hướng dẫn: GVHD; điểm phản biện: GV phản biện; điểm bảo vệ: mỗi thành viên (GV phản biện ngồi hội đồng không chấm điểm bảo vệ đồ án mình phản biện).
+  3. **Chủ tịch hội đồng** chốt điểm khi mọi sinh viên đủ 3 đầu điểm → phiếu khóa, đồ án "Đã bảo vệ", hội đồng "Đã chốt điểm".
+  4. **Chủ nhiệm khoa của khoa hội đồng** mở khóa điểm để sửa (Chủ tịch nhận thông báo); CNBM, Chủ nhiệm khoa khác → `403`.
+  5. *Giáo vụ điều chỉnh điểm của đặc tả ban đầu: không làm (giữ nguyên tắc người lập hội đồng không sửa điểm).*
+- **Tham chiếu:** `grades`, `GET/PUT /api/grading`, `POST /api/councils/{id}/finalize`, `POST /api/councils/{id}/unlock`, `frontend/grading.html`, `G2`–`G4`, `AD9`.
 
 #### US-6.6: Xem điểm thành phần & điểm tổng kết đồ án
-- **Vai trò:** Sinh viên (`STUDENT`), Giảng viên (`LECTURER`), Giáo vụ Khoa (`ACADEMIC_STAFF`), Chủ nhiệm bộ môn (`HEAD_OF_DEPT`)
-- **User Story:** Là Sinh viên (hoặc Giảng viên/Quản lý), tôi muốn xem điểm chi tiết từng tiêu chí, nhận xét theo từng vai trò và điểm tổng kết môn theo trọng số để nắm rõ kết quả đánh giá đồ án.
+- **Vai trò:** Sinh viên (`STUDENT`), Giảng viên (`LECTURER`) — Giáo vụ, Chủ nhiệm khoa, CNBM xem bảng điểm hội đồng
+- **User Story:** Là Sinh viên, tôi muốn xem điểm hướng dẫn, phản biện, bảo vệ và điểm đồ án sau khi hội đồng chốt điểm.
 - **Tiêu chí chấp nhận (AC):**
-  1. Sinh viên xem được điểm và nhận xét của **chính mình**; Giảng viên, Giáo vụ, CNBM xem theo phạm vi đồ án/khoa/đợt.
-  2. Hệ thống tự động tính điểm tổng kết qua view `v_student_final_scores`: lấy trung bình điểm các người chấm trong từng vai trò (`ADVISOR`, `REVIEWER`, `COUNCIL`) từ các phiếu `SUBMITTED`/`APPROVED`, sau đó tính trung bình có trọng số theo `grade_rubrics.weight` (làm tròn 2 chữ số thập phân).
-  3. Khi `roles_graded < 3` (chưa đủ 3 vai trò chấm), giao diện ghi rõ là **Điểm tạm**; khi đủ 3 vai trò hiển thị **Điểm tổng kết chính thức**.
-- **Tham chiếu:** `grades`, `grade_details`, `v_student_final_scores`, `G5`, `AD9`, `US4.3`.
+  1. Sinh viên chỉ thấy điểm **sau khi Chủ tịch chốt điểm**; mở khóa thì tạm ẩn lại.
+  2. Điểm bảo vệ = trung bình điểm các thành viên được chấm (R17); **điểm đồ án = (Hướng dẫn + Phản biện + Bảo vệ) / 3**, làm tròn 1 chữ số (R18).
+  3. Bảng điểm hội đồng cho Giáo vụ, Chủ nhiệm khoa, CNBM, Chủ tịch: số phiếu đã gửi / cần có của từng sinh viên.
+- **Tham chiếu:** `GET /api/councils/{id}/scores`, `GET /api/defense/me`, `G5`, `AD9`.
 
 ---
 
@@ -433,6 +429,6 @@
 Trong quá trình tổng hợp từ toàn bộ dự án, tài liệu này lấy **mã nguồn thực tế + schema MySQL (`01-schema.sql`, `02-seed-reference.sql`) + các quyết định đã chốt ở Sprint 3 & Sprint 4** làm chuẩn nguồn chân lý:
 1. **Nguyện vọng đăng ký (US-3.3 – US-3.5):** Áp dụng mô hình **1–3 nguyện vọng theo thứ tự ưu tiên** và quy tắc **NV trên được xét trước** trong mốc đăng ký (thay cho bản nháp cũ 1 đề tài trong `Dac_ta_Yeu_cau_Sprint1_v2.xlsx`).
 2. **Vòng đời đề tài (US-3.1 – US-3.2):** Sử dụng đúng trạng thái trong DB là `PENDING_APPROVAL → APPROVED / REVISION_REQUESTED / REJECTED / CLOSED` (không dùng `DRAFT` / `REVISION_REQUIRED`).
-3. **Phân công sinh viên chưa có đề tài (US-3.6):** CNBM phân công sinh viên toàn trường chưa có đề tài vào đề tài còn chỗ của khoa mình **sau khi hết mốc đăng ký**; Giáo vụ chỉ xem để theo dõi.
+3. **Phân công sinh viên chưa có đề tài (US-3.6):** CNBM phân công sinh viên toàn trường chưa có đề tài vào đề tài còn chỗ của bộ môn mình **sau khi hết mốc đăng ký**; Giáo vụ chỉ xem để theo dõi.
 4. **Cập nhật RBAC ở Sprint 4 (US-5.2, US-5.4, US-5.6):** Đã cập nhật đồng bộ bảng `role_permissions` trong `database/db/init/02-seed-reference.sql` — bổ sung quyền `U, A` cho Giảng viên trên `PROGRESS_REPORT`, quyền `U` cho Sinh viên trên `PROJECT_MILESTONE` (đổi trạng thái task) và `MEETING_SLOT` (hủy lịch trước 24 giờ).
-5. **Quyết định thực thi Sprint 4 (Q1–Q15 trong `docs/sprint4_backlog.md`):** Giảng viên nhập tay link họp online (Q12, không tích hợp OAuth Google Meet/Teams trong phạm vi môn học); mỗi nhóm giữ tối đa 1 lịch họp sắp diễn ra (Q14); SV hủy lịch họp khi còn `≥ 24 giờ` (Q3); báo cáo cuối kỳ `FINAL` chỉ nộp trong mốc `REPORT_SUBMISSION` (Q15); thông báo vận hành trong hệ thống qua bảng `notifications` + chuông thông báo (chưa gửi SMTP email).
+. **Vai trò hội đồng (Sprint 5):** Đặc tả Sprint 1 gộp một vai trò "Chủ nhiệm bộ môn / Quản lý Khoa"; Sprint 5 tách thành **Chủ nhiệm bộ môn** (`HEAD_OF_DEPT`, phạm vi bộ môn — Sprint 2–4) và **Chủ nhiệm khoa** (`HEAD_OF_FACULTY`, giảng viên kiêm, phạm vi khoa của chủ đề — Sprint 5). Cùng đợt rà soát đã sửa 2 lỗi phân quyền: GV / CNBM xem được đề tài chưa duyệt của mọi bộ môn (US-2.3, Sprint 2) và CNBM xem được lịch họp GV bộ môn khác (US-5.6, Sprint 4).

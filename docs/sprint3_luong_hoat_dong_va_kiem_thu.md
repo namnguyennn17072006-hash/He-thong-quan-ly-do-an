@@ -6,6 +6,9 @@ Báo cáo công việc đã làm: [sprint3_bao_cao_cong_viec.md](sprint3_bao_cao
 
 **Mục lục:** 1. Vai trò & trang · 2. Mốc thời gian · 3. Luồng chi tiết · 4. Quy tắc nghiệp vụ · 5. Kiểm thử tay · 6. Unit test tự động
 
+
+> **Cập nhật ở Sprint 5 (13/12/2026):** đơn vị CNBM quản lý là **bộ môn** (trước đây ghi nhầm là "khoa"); demo có 3 bộ môn: An ninh mạng (CNBM `duc.tv`), Hệ thống nhúng (CNBM `ngoc.tn`), Khoa học dữ liệu (CNBM `dung.ct`, thêm ở Sprint 5). Đề tài có thêm trường **Chủ đề** (bắt buộc khi đề xuất), Danh sách đề tài lọc được theo chủ đề. Dữ liệu mẫu Sprint 5 thêm 20 sinh viên đã có đồ án nên tổng sinh viên là 40 (số chưa có đề tài vẫn 16). Logic Sprint 3 không đổi; 51 kiểm tra giao diện Sprint 3 chạy lại đều đạt.
+
 ---
 
 ## 1. Vai trò & trang
@@ -13,14 +16,14 @@ Báo cáo công việc đã làm: [sprint3_bao_cao_cong_viec.md](sprint3_bao_cao
 | Vai trò | Trang | Việc chính |
 |---|---|---|
 | Giảng viên | **Đề tài của tôi**, **Duyệt đăng ký** | Đề xuất đề tài; nhận / từ chối nguyện vọng |
-| Chủ nhiệm bộ môn (CNBM) | **Duyệt đề tài**, **Phân công đề tài** | Duyệt đề tài của khoa mình; xếp sinh viên (toàn trường) chưa có đề tài vào đề tài còn chỗ **của khoa mình** |
-| Sinh viên | **Danh sách đề tài**, **Đăng ký nguyện vọng** | Chọn 1–3 đề tài (của bất kỳ khoa nào), xem lại, ghi chú, gửi; theo dõi kết quả |
+| Chủ nhiệm bộ môn (CNBM) | **Duyệt đề tài**, **Phân công đề tài** | Duyệt đề tài của bộ môn mình; xếp sinh viên (toàn trường) chưa có đề tài vào đề tài còn chỗ **của bộ môn mình** |
+| Sinh viên | **Danh sách đề tài**, **Đăng ký nguyện vọng** | Chọn 1–3 đề tài (của bất kỳ bộ môn nào), xem lại, ghi chú, gửi; theo dõi kết quả |
 | Giáo vụ | **Học kỳ & đợt đồ án** (Sprint 2), **Phân công đề tài** (chỉ xem) | Đặt mốc đề xuất / đăng ký; theo dõi sinh viên chưa có đề tài để nhắc các CNBM |
 | Mọi vai trò | **Tổng quan** | Tóm tắt việc cần làm, thông báo |
 
-**Khoa và CNBM.** Trường có 2 khoa (Khoa học Máy tính, Kỹ thuật Máy tính); mỗi khoa có ít nhất một CNBM. Mỗi **đề tài** thuộc khoa của giảng viên ra đề → CNBM duyệt và quản lý **chỗ trong đề tài của khoa mình**.
+**Bộ môn và CNBM.** Mỗi giảng viên thuộc một bộ môn; mỗi bộ môn có một CNBM. Demo có 3 bộ môn: An ninh mạng, Hệ thống nhúng, Khoa học dữ liệu. Mỗi **đề tài** thuộc bộ môn của giảng viên ra đề → CNBM duyệt và quản lý **chỗ trong đề tài của bộ môn mình**.
 
-**Sinh viên không gắn cố định với một khoa.** Ngành IT có nhiều chương trình: IT1 (gần KHMT), IT2 (gần KTMT), nhưng IT-E6, IT-E7, IT-E10, IT-EP (Việt–Pháp)… không rõ thuộc khoa nào. Vì vậy hệ thống **không dùng khoa của sinh viên để quyết định ai phân công**: sinh viên được chọn đề tài của bất kỳ khoa nào, và khi phân công thì mọi CNBM đều thấy mọi sinh viên chưa có đề tài (mục 3.4). Trường "khoa" trong hồ sơ sinh viên chỉ để tham khảo.
+**Sinh viên không gắn cố định với một bộ môn.** Ngành IT có nhiều chương trình: IT1 (gần KHMT), IT2 (gần KTMT), nhưng IT-E6, IT-E7, IT-E10, IT-EP (Việt–Pháp)… không rõ thuộc bộ môn nào. Vì vậy hệ thống **không dùng bộ môn của sinh viên để quyết định ai phân công**: sinh viên được chọn đề tài của bất kỳ bộ môn nào, và khi phân công thì mọi CNBM đều thấy mọi sinh viên chưa có đề tài (mục 3.4). Trường "bộ môn" trong hồ sơ sinh viên chỉ để tham khảo.
 
 Người vừa là giảng viên vừa là CNBM chọn vai trò ở nút **Vai trò** trên thanh trên.
 
@@ -48,7 +51,7 @@ Giảng viên gửi ──> Chờ duyệt ──┬──> Đã duyệt ──�
                     └────────────────────────────────────────────────────────────────┘
 ```
 
-1. Giảng viên (**Đề tài của tôi** → **Đề xuất đề tài**): tên (≥ 5 ký tự), mô tả (≥ 20 ký tự), yêu cầu kỹ năng, số sinh viên tối đa 1–5 → *Chờ duyệt*; CNBM của khoa nhận thông báo. Một giảng viên có nhiều đề tài.
+1. Giảng viên (**Đề tài của tôi** → **Đề xuất đề tài**): tên (≥ 5 ký tự), mô tả (≥ 20 ký tự), **chủ đề** (bắt buộc — thêm ở Sprint 5, để giáo vụ gom đồ án cùng hướng vào một hội đồng), yêu cầu kỹ năng, số sinh viên tối đa 1–5 → *Chờ duyệt*; CNBM của bộ môn nhận thông báo. Một giảng viên có nhiều đề tài.
 2. CNBM (**Duyệt đề tài**): **Duyệt** → hiện ngay cho sinh viên; **Yêu cầu sửa** / **Từ chối** → **bắt buộc lý do**. Mỗi lần duyệt lưu lịch sử; giảng viên nhận thông báo kèm ghi chú.
 3. Đề tài *Cần chỉnh sửa*: giảng viên **Sửa và gửi lại** → về *Chờ duyệt*, CNBM thấy nhãn "Gửi lại sau chỉnh sửa".
 4. Nút trong form sửa: *Gửi đề tài* (mới) · *Lưu thay đổi* (đang chờ duyệt — vẫn chờ, không báo lại CNBM) · *Lưu và gửi lại* (sau yêu cầu sửa — báo CNBM).
@@ -103,18 +106,18 @@ Ví dụ: An gửi NV1 thầy A, NV2 cô B. Cô B thấy An nhưng chưa nhận 
 
 ### 3.4 Phân công sinh viên chưa có đề tài (PB-09)
 
-**Nguyên tắc: CNBM lấp chỗ trống trong đề tài của khoa mình** (không phân công theo khoa của sinh viên — xem mục 1).
+**Nguyên tắc: CNBM lấp chỗ trống trong đề tài của bộ môn mình** (không phân công theo bộ môn của sinh viên — xem mục 1).
 
 | Ai | Thấy gì | Làm được gì |
 |---|---|---|
-| CNBM | **Mọi sinh viên toàn trường** chưa thuộc nhóm đồ án nào trong đợt (kèm chương trình / lớp, tình trạng nguyện vọng) + **đề tài đã duyệt, còn chỗ của khoa mình** | Sau mốc đăng ký: xếp sinh viên vào một đề tài còn chỗ **của khoa mình** |
-| Giáo vụ | Cùng danh sách sinh viên + đề tài còn chỗ toàn trường | **Chỉ xem**, để nhắc CNBM các khoa |
+| CNBM | **Mọi sinh viên toàn trường** chưa thuộc nhóm đồ án nào trong đợt (kèm chương trình / lớp, tình trạng nguyện vọng) + **đề tài đã duyệt, còn chỗ của bộ môn mình** | Sau mốc đăng ký: xếp sinh viên vào một đề tài còn chỗ **của bộ môn mình** |
+| Giáo vụ | Cùng danh sách sinh viên + đề tài còn chỗ toàn trường | **Chỉ xem**, để nhắc CNBM các bộ môn |
 
 Tình trạng nguyện vọng của sinh viên: *Chưa gửi nguyện vọng* / *Còn nguyện vọng đang chờ* / *Bị từ chối / huỷ hết*. Lọc được theo **chương trình** (IT1, IT2, IT-E6, IT-E10, IT-EP…) và theo tình trạng.
 
 **Các bước**
 1. **Trong mốc đăng ký:** chỉ xem, nút **Phân công** khoá (không tranh chỗ với sinh viên đang đăng ký).
-2. **Sau mốc đăng ký:** CNBM bấm **Phân công** ở một sinh viên → chọn đề tài **đã duyệt, còn chỗ, của khoa mình** → ghi chú (tuỳ chọn) → **Phân công**.
+2. **Sau mốc đăng ký:** CNBM bấm **Phân công** ở một sinh viên → chọn đề tài **đã duyệt, còn chỗ, của bộ môn mình** → ghi chú (tuỳ chọn) → **Phân công**.
 3. Không cần giảng viên đồng ý. Hệ thống xếp sinh viên vào nhóm như khi giảng viên nhận: NV đang chờ của sinh viên **tự huỷ**; đề tài vừa đủ → NV còn chờ vào đề tài **tự bị từ chối**. Nguyện vọng được ghi "Chủ nhiệm bộ môn phân công".
 4. Sinh viên và giảng viên hướng dẫn nhận thông báo; sinh viên biến khỏi danh sách của **mọi** CNBM và giáo vụ.
 
@@ -125,13 +128,13 @@ Tình trạng nguyện vọng của sinh viên: *Chưa gửi nguyện vọng* / 
 - Danh sách cũng **tự tải lại khi quay lại tab** trình duyệt, để ít khi làm việc trên danh sách cũ.
 - Không có cơ chế "giữ chỗ" sinh viên: trường hợp trùng hiếm, khi xảy ra thì các thầy cô trao đổi trực tiếp.
 
-**Thống kê của CNBM** (trang Duyệt đề tài, Tổng quan): *chỗ trong đề tài của khoa đã có sinh viên (x / y)* và *số sinh viên toàn trường chưa có đề tài* — không đếm "sinh viên của khoa".
+**Thống kê của CNBM** (trang Duyệt đề tài, Tổng quan): *chỗ trong đề tài của bộ môn đã có sinh viên (x / y)* và *số sinh viên toàn trường chưa có đề tài* — không đếm "sinh viên của bộ môn".
 
 ### 3.5 Thông báo
 
 | Sự kiện | Người nhận |
 |---|---|
-| Giảng viên gửi đề tài / gửi lại sau chỉnh sửa | CNBM của khoa |
+| Giảng viên gửi đề tài / gửi lại sau chỉnh sửa | CNBM của bộ môn |
 | CNBM duyệt / yêu cầu sửa / từ chối | Giảng viên |
 | Giảng viên nhận / từ chối; đề tài đủ người | Sinh viên |
 | CNBM phân công | Sinh viên + giảng viên hướng dẫn |
@@ -142,7 +145,7 @@ Tình trạng nguyện vọng của sinh viên: *Chưa gửi nguyện vọng* / 
 |---|---|
 | R1 | Chỉ giảng viên tạo đề tài; chỉ chủ đề tài sửa / xoá; chỉ sửa đề tài *Chờ duyệt* / *Cần chỉnh sửa*; chỉ xoá đề tài chưa duyệt, chưa ai đăng ký |
 | R2 | Tên ≥ 5 ký tự, mô tả ≥ 20 ký tự, số sinh viên 1–5 |
-| R3 | CNBM chỉ duyệt đề tài của khoa mình, chỉ đề tài đang *Chờ duyệt*; từ chối / yêu cầu sửa bắt buộc lý do |
+| R3 | CNBM chỉ duyệt đề tài của bộ môn mình, chỉ đề tài đang *Chờ duyệt*; từ chối / yêu cầu sửa bắt buộc lý do |
 | R4 | Sinh viên chỉ thấy đề tài *Đã duyệt* của học kỳ hiện tại |
 | R5 | 1–3 nguyện vọng, không trùng đề tài; ghi chú ≤ 250 ký tự; chỉ gửi / huỷ trong mốc đăng ký |
 | R6 | Không gửi NV vào đề tài đã đủ, chưa duyệt, hoặc đã từ chối mình |
@@ -151,7 +154,7 @@ Tình trạng nguyện vọng của sinh viên: *Chưa gửi nguyện vọng* / 
 | R9 | Được nhận → NV khác tự huỷ; đề tài vừa đủ → NV còn chờ tự bị từ chối |
 | R10 | Một sinh viên chỉ thuộc một nhóm đồ án trong một đợt |
 | R11 | Giảng viên từ chối nguyện vọng bắt buộc lý do |
-| R12 | CNBM phân công: chỉ sau mốc đăng ký; sinh viên **toàn trường** chưa có đề tài; đề tài phải **của khoa CNBM**, đã duyệt, còn chỗ. Giáo vụ chỉ xem |
+| R12 | CNBM phân công: chỉ sau mốc đăng ký; sinh viên **toàn trường** chưa có đề tài; đề tài phải **của bộ môn CNBM**, đã duyệt, còn chỗ. Giáo vụ chỉ xem |
 | R13 | Hai CNBM chọn trùng một sinh viên: người phân công trước được, người sau bị từ chối kèm thông tin ai đã phân công |
 
 ---
@@ -178,8 +181,8 @@ Tình trạng nguyện vọng của sinh viên: *Chưa gửi nguyện vọng* / 
 | `thanh.nt@demo.edu.vn` | Giảng viên KHMT | KB4, C2, C5, C6 |
 | `oanh.nt@demo.edu.vn` | Giảng viên KHMT, có đề tài cần sửa | KB3, KB4 |
 | `vui.lb@demo.edu.vn`, `lan.nth@demo.edu.vn` | Giảng viên KTMT | KB1, KB5 |
-| `duc.tv@demo.edu.vn` | GV + CNBM Khoa KHMT | KB3, C3, KB5 |
-| `ngoc.tn@demo.edu.vn` | GV + CNBM Khoa KTMT | KB2, KB5 |
+| `duc.tv@demo.edu.vn` | GV + CNBM Bộ môn An ninh mạng | KB3, C3, KB5 |
+| `ngoc.tn@demo.edu.vn` | GV + CNBM Bộ môn Hệ thống nhúng | KB2, KB5 |
 | `ha.nguyen@demo.edu.vn` | Giáo vụ (xem danh sách chưa có đề tài, dời mốc) | KB5 |
 
 ### 5.3 Kịch bản chính
@@ -238,18 +241,18 @@ Số liệu dưới đây tính trên dữ liệu gốc (KB1–KB4 không đổi
 
 | Bước | Đăng nhập | Làm | Kết quả đúng |
 |---|---|---|---|
-| 1 | **`ngoc.tn`** (CNBM KTMT) | Menu **Phân công đề tài** | "… / 20 sinh viên (toàn trường) chưa có đề tài" — có cả sinh viên IT1, IT-E10, IT-EP…; cột **Chương trình / lớp**; hộp "Chưa phân công được… sau khi hết mốc đăng ký"; nút **Phân công** mờ |
+| 1 | **`ngoc.tn`** (CNBM Bộ môn Hệ thống nhúng) | Menu **Phân công đề tài** | "… / 40 sinh viên (toàn trường) chưa có đề tài" — có cả sinh viên IT1, IT-E10, IT-EP…; cột **Chương trình / lớp**; hộp "Chưa phân công được… sau khi hết mốc đăng ký"; nút **Phân công** mờ |
 | 2 | | **Bộ lọc → Chương trình → IT-EP** | Chỉ còn sinh viên lớp IT-EP (Đặng Phương Thảo, Hồ Ngọc Hân) |
 | 3 | **`ha.nguyen`** (giáo vụ) | Menu **Phân công đề tài** | Cùng danh sách sinh viên, **không có nút Phân công**, ghi "Chỉ Chủ nhiệm bộ môn phân công…" |
 | 4 | **`ha.nguyen`** | **Học kỳ & đợt đồ án** → **Sửa đợt** HK 2026.1 → mốc *Sinh viên đăng ký đề tài*: Bắt đầu `06/12/2026 00:00`, Kết thúc `06/12/2026 00:30` (thời điểm **đã qua**) → **Lưu thay đổi** | Lưu thành công (mốc đăng ký đã kết thúc) |
 | 5 | **`duc.tv`** (CNBM KHMT) | Mở **Phân công đề tài** ở **một tab riêng**, để đó (chưa bấm gì) | Hộp xanh "Đã hết mốc đăng ký"; danh sách có Đặng Phương Thảo |
 | 6 | **`ngoc.tn`** (tab / trình duyệt khác) | Tải lại **Phân công đề tài** → **Phân công** ở dòng Vương Đình Phúc | Hộp thoại cảnh báo "còn 1 nguyện vọng đang chờ; các nguyện vọng này sẽ tự huỷ" → bấm **Huỷ** |
-| 7 | | **Phân công** ở dòng Thảo → bấm **Phân công** khi chưa chọn đề tài | Báo "Chọn đề tài". Danh sách đề tài **chỉ có đề tài khoa KTMT** |
+| 7 | | **Phân công** ở dòng Thảo → bấm **Phân công** khi chưa chọn đề tài | Báo "Chọn đề tài". Danh sách đề tài **chỉ có đề tài của Bộ môn Hệ thống nhúng** |
 | 8 | | Chọn *Giấu tin trong video và ứng dụng — Nguyễn Thị Hoàng Lan* → **Phân công** | "Đã phân công Đặng Phương Thảo…"; Thảo biến khỏi danh sách |
 | 9 | **`duc.tv`** (tab ở bước 5, **không tải lại**) | **Phân công** ở dòng Thảo → chọn một đề tài KHMT → **Phân công** | Bị chặn: *"Sinh viên đã được phân công vào đề tài "Giấu tin trong video và ứng dụng" bởi Trần Nguyên Ngọc lúc …"*; danh sách tự tải lại, không còn Thảo |
 | 10 | **`thao.dp225036`** (đổi mật khẩu lần đầu) | **Đăng ký nguyện vọng** | "Bạn đã được nhận vào đề tài *Giấu tin trong video…*", GVHD Nguyễn Thị Hoàng Lan; dòng nguyện vọng ghi "Chủ nhiệm bộ môn phân công" |
 | 11 | **`lan.nth`** | **Tổng quan** → Thông báo | "Có sinh viên được phân công vào đề tài của bạn" |
-| 12 | **`duc.tv`** (CNBM) | **Duyệt đề tài** / **Tổng quan** | Thống kê "x / y chỗ trong đề tài của khoa đã có sinh viên" và link "… sinh viên (toàn trường) chưa có đề tài" |
+| 12 | **`duc.tv`** (CNBM) | **Duyệt đề tài** / **Tổng quan** | Thống kê "x / y chỗ trong đề tài của bộ môn đã có sinh viên" và link "… sinh viên (toàn trường) chưa có đề tài" |
 
 Xong KB5: reset dữ liệu (mục 5.1 bước 2).
 
@@ -287,11 +290,11 @@ Hoặc chạy trực tiếp trong `backend/` (đã cài `requirements.txt`): `py
 
 | Test | Kiểm tra |
 |---|---|
-| `test_topic_proposal_review_and_resubmit` | Chỉ giảng viên tạo đề tài; dữ liệu sai trả 422 (tên ngắn, số SV ngoài 1–5); CNBM của khoa được thông báo; CNBM khoa khác / giảng viên thường không duyệt được (403); từ chối / yêu cầu sửa thiếu lý do (422); yêu cầu sửa → giảng viên thấy ghi chú; duyệt lại đề tài không còn chờ (409); hết mốc đề xuất: không tạo mới / sửa đề tài chờ duyệt (400) nhưng sửa được đề tài cần chỉnh sửa; giảng viên khác không sửa được (403); duyệt → hiện cho sinh viên, đề tài chưa duyệt không hiện; không xoá đề tài đã duyệt, xoá được đề tài chờ duyệt; CNBM chỉ thấy đề tài khoa mình + thống kê chỗ trong đề tài của khoa và sinh viên toàn trường chưa có đề tài |
+| `test_topic_proposal_review_and_resubmit` | Chỉ giảng viên tạo đề tài; dữ liệu sai trả 422 (tên ngắn, số SV ngoài 1–5); CNBM của bộ môn được thông báo; CNBM bộ môn khác / giảng viên thường không duyệt được (403); từ chối / yêu cầu sửa thiếu lý do (422); yêu cầu sửa → giảng viên thấy ghi chú; duyệt lại đề tài không còn chờ (409); hết mốc đề xuất: không tạo mới / sửa đề tài chờ duyệt (400) nhưng sửa được đề tài cần chỉnh sửa; giảng viên khác không sửa được (403); duyệt → hiện cho sinh viên, đề tài chưa duyệt không hiện; không xoá đề tài đã duyệt, xoá được đề tài chờ duyệt; CNBM chỉ thấy đề tài bộ môn mình + thống kê chỗ trong đề tài của bộ môn và sinh viên toàn trường chưa có đề tài |
 | `test_student_preferences_rules` | Ngoài mốc đăng ký không gửi được (400, `can_edit = false`); quá 3 NV, trùng đề tài, danh sách rỗng, ghi chú > 250 ký tự (422); đề tài chưa duyệt (400); giảng viên không dùng được API sinh viên (403); gửi 3 NV đúng thứ tự + ghi chú; gửi lại đổi thứ tự / bỏ bớt; danh sách đề tài trả `my_registration`; huỷ NV (huỷ lại 400, huỷ của người khác 404); chọn lại đề tài đã huỷ được |
 | `test_lecturer_decisions_auto_cancel_and_full` | Thứ tự danh sách của giảng viên (NV1 trước, ai gửi trước xếp trước); giảng viên khác không xét được (404); từ chối thiếu lý do (422); nhận vào đề tài 1 chỗ → NV khác của sinh viên tự huỷ, NV khác vào đề tài tự bị từ chối "đã đủ", tạo đồ án đúng GVHD, thông báo; nhận lại (409); sinh viên đã được nhận không gửi thêm được; không chọn lại đề tài đã đủ / đã từ chối mình |
 | `test_higher_preference_reviewed_first` | **NV trên xét trước**: `waiting_for_rank` đúng; nhận NV2 khi NV1 còn chờ → 409; giảng viên NV1 từ chối → NV2 mở khoá, xếp lên đầu, nhận được; sinh viên huỷ NV1 → NV2 mở khoá; hết mốc đăng ký → mở khoá, nhận NV2 được, NV1 tự huỷ |
-| `test_head_assigns_students_without_topic` | **Phân công**: giảng viên thường không vào được (403); CNBM thấy **sinh viên toàn trường** chưa có đề tài + tình trạng NV (`NONE` / `PENDING` / `NO_RESULT`) và chỉ đề tài còn chỗ **của khoa mình**; còn mốc đăng ký → 400; **giáo vụ** thấy cùng danh sách + đề tài toàn trường, không phân công được (403); đề tài khoa khác (403), chưa duyệt (400); phân công vào đề tài 1 chỗ → NV chờ của sinh viên khác tự bị từ chối, sinh viên có đề tài, ghi chú "Chủ nhiệm bộ môn phân công", thông báo sinh viên + giảng viên; **CNBM khoa khác chọn trùng → 409 nói rõ đề tài + người đã phân công**; vào đề tài đã đủ (409); CNBM khoa CE xếp được sinh viên hồ sơ "khoa CS" vào đề tài CE; GVHD là giảng viên của đề tài; thống kê `seats_total` / `seats_taken` / `students_unassigned` |
+| `test_head_assigns_students_without_topic` | **Phân công**: giảng viên thường không vào được (403); CNBM thấy **sinh viên toàn trường** chưa có đề tài + tình trạng NV (`NONE` / `PENDING` / `NO_RESULT`) và chỉ đề tài còn chỗ **của bộ môn mình**; còn mốc đăng ký → 400; **giáo vụ** thấy cùng danh sách + đề tài toàn trường, không phân công được (403); đề tài bộ môn khác (403), chưa duyệt (400); phân công vào đề tài 1 chỗ → NV chờ của sinh viên khác tự bị từ chối, sinh viên có đề tài, ghi chú "Chủ nhiệm bộ môn phân công", thông báo sinh viên + giảng viên; **CNBM bộ môn khác chọn trùng → 409 nói rõ đề tài + người đã phân công**; vào đề tài đã đủ (409); CNBM bộ môn CE xếp được sinh viên hồ sơ "bộ môn CS" vào đề tài CE; GVHD là giảng viên của đề tài; thống kê `seats_total` / `seats_taken` / `students_unassigned` |
 | `test_requires_current_period` | Học kỳ hiện tại chưa có đợt đồ án → 404 với thông báo rõ ràng |
 
 ### `backend/tests/test_api.py` (Sprint 2 — chạy lại để đảm bảo không hỏng)

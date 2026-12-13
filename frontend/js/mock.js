@@ -322,7 +322,7 @@
     }
 
     /* ---------- Hỗ trợ phần tiến độ (Sprint 4) ---------- */
-    const PREVIEW_IDS = { STUDENT: 8, LECTURER: 3, HEAD_OF_DEPT: 2, ACADEMIC_STAFF: 7, ADMIN: 1 };
+    const PREVIEW_IDS = { STUDENT: 8, LECTURER: 3, HEAD_OF_DEPT: 2, HEAD_OF_FACULTY: 46, ACADEMIC_STAFF: 7, ADMIN: 1 };
     const ACTIVE_PROJECT = ["IN_PROGRESS", "ELIGIBLE_FOR_DEFENSE"];
     /* Giống MEETING_CANCEL_MIN_HOURS của backend (Q3) */
     const CANCEL_MIN_HOURS = 24;

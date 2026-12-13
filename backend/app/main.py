@@ -5,6 +5,7 @@ from fastapi.staticfiles import StaticFiles
 
 from app.api.routes.announcements import router as announcements_router
 from app.api.routes.auth import router as auth_router
+from app.api.routes.defense import councils_router, defense_router, grading_router
 from app.api.routes.meetings import meetings_router, rooms_router
 from app.api.routes.progress import progress_router
 from app.api.routes.projects import (
@@ -41,6 +42,9 @@ api_router.include_router(attachments_router)     # Sprint 4: tải/xóa tệp �
 api_router.include_router(rooms_router)           # Sprint 4: danh sách phòng họp (US3.3)
 api_router.include_router(meetings_router)        # Sprint 4: khung lịch họp 1-1 & đặt lịch (US3.3)
 api_router.include_router(progress_router)        # Sprint 4: khối trọng tâm tiến độ trang Tổng quan (S4.4-2)
+api_router.include_router(councils_router)        # Sprint 5: hội đồng bảo vệ, chốt lịch, bảng điểm, chốt điểm (S5.1, S5.3)
+api_router.include_router(defense_router)         # Sprint 5: lịch bảo vệ của sinh viên / giảng viên (S5.2)
+api_router.include_router(grading_router)         # Sprint 5: phiếu điểm hướng dẫn / phản biện / bảo vệ (S5.3)
 app.include_router(api_router)
 
 # Keep /api/v1 aliases hidden from docs for backwards compatibility.

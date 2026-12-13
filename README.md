@@ -111,8 +111,10 @@ Quy ước email: giảng viên `<tên>.<chữ cái đầu họ + tên đệm>@d
 |---|---|---|
 | `admin@demo.edu.vn` | `ADMIN` | Quản trị hệ thống |
 | `ha.nguyen@demo.edu.vn` | `ACADEMIC_STAFF` | Giáo vụ khoa |
-| `duc.tv@demo.edu.vn` | `LECTURER`, `HEAD_OF_DEPT` | Trần Vĩnh Đức — Chủ nhiệm bộ môn Khoa Khoa học Máy tính |
-| `ngoc.tn@demo.edu.vn` | `LECTURER`, `HEAD_OF_DEPT` | Trần Nguyên Ngọc — Chủ nhiệm bộ môn Khoa Kỹ thuật Máy tính |
+| `duc.tv@demo.edu.vn` | `LECTURER`, `HEAD_OF_DEPT` | Trần Vĩnh Đức — Chủ nhiệm Bộ môn An ninh mạng |
+| `ngoc.tn@demo.edu.vn` | `LECTURER`, `HEAD_OF_DEPT` | Trần Nguyên Ngọc — Chủ nhiệm Bộ môn Hệ thống nhúng |
+| `phuong.nh@demo.edu.vn` | `LECTURER`, `HEAD_OF_FACULTY` | Nguyễn Hồng Phương — giảng viên kiêm **Chủ nhiệm khoa KHMT** (vai trò gán cho demo): chốt / mở lại / mở khóa điểm hội đồng chủ đề KHMT |
+| `vinh.lt@demo.edu.vn` | `LECTURER`, `HEAD_OF_FACULTY` | Lã Thế Vinh — giảng viên kiêm **Chủ nhiệm khoa KTMT** (vai trò gán cho demo): hội đồng chủ đề KTMT (ATKGS01, AIOT01) |
 | `thanh.nt@demo.edu.vn` | `LECTURER` | Nguyễn Tiến Thành (KHMT) — có nguyện vọng chờ duyệt |
 | `oanh.nt@demo.edu.vn` | `LECTURER` | Nguyễn Thị Oanh (KHMT) — có đề tài bị yêu cầu chỉnh sửa và bị từ chối |
 | `trung.tt@demo.edu.vn` | `LECTURER` | Trịnh Thành Trung (KHMT) — có đề tài chờ duyệt |

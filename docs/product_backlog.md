@@ -13,7 +13,7 @@
 | **EP3** | Đề xuất, Duyệt, Đăng ký Nguyện vọng 1–3 & Phân công Đề tài | VIS-03, VIS-04 | Sprint 3 | Hoàn thành |
 | **EP4** | Trang Tổng quan (Dashboard) & Thông báo Hệ thống | VIS-05 | Sprint 2–4 | Hoàn thành |
 | **EP5** | Quản lý Tiến độ Đồ án, Báo cáo & Lịch họp Hướng dẫn | VIS-06, VIS-07 | Sprint 4 | Hoàn thành |
-| **EP6** | Tổ chức Hội đồng Bảo vệ & Chấm điểm Tổng kết | VIS-08 | Sprint 5 | Kế hoạch *(đã có DB)* |
+| **EP6** | Tổ chức Hội đồng Bảo vệ & Chấm điểm Tổng kết | VIS-08 | Sprint 5 | Hoàn thành |
 
 ### Ma trận Vai trò & Quyền hạn (RBAC Summary)
 
@@ -21,8 +21,9 @@
 |---|---|---|
 | `STUDENT` | Sinh viên | Xem đề tài đã duyệt, đăng ký 1–3 nguyện vọng, theo dõi kết quả, cập nhật trạng thái task, nộp/nộp lại báo cáo tiến độ & cuối kỳ, đặt/hủy lịch họp 1-1, xem lịch bảo vệ, xem điểm và tra cứu học kỳ cũ (ẩn điểm). |
 | `LECTURER` | Giảng viên | Đề xuất/sửa/xóa đề tài, xét duyệt nguyện vọng sinh viên, lập mốc tiến độ & giao task, duyệt/yêu cầu sửa báo cáo, mở khung giờ họp 30 phút, tham gia hướng dẫn/phản biện/hội đồng và chấm điểm. |
-| `HEAD_OF_DEPT` | Chủ nhiệm bộ môn | Duyệt/yêu cầu sửa/từ chối đề tài thuộc khoa phụ trách, phân công sinh viên toàn trường chưa có đề tài vào chỗ trống của khoa sau mốc đăng ký, xem tiến độ/báo cáo của khoa, phê duyệt hội đồng và duyệt điểm bảo vệ. |
-| `ACADEMIC_STAFF` | Giáo vụ Khoa | Quản lý học kỳ, đợt đồ án và 4 mốc thời gian; theo dõi sinh viên chưa có đề tài và tiến độ toàn đợt (chỉ xem); chốt danh sách đủ điều kiện, tổ chức hội đồng bảo vệ, cấu hình barem và điều chỉnh điểm bảo vệ. |
+| `HEAD_OF_DEPT` | Chủ nhiệm bộ môn | Làm việc trong **bộ môn mình** (bộ môn của giảng viên ra đề): duyệt/yêu cầu sửa/từ chối đề tài, phân công sinh viên toàn trường chưa có đề tài vào chỗ trống của bộ môn sau mốc đăng ký, xem tiến độ/báo cáo của bộ môn. Hội đồng bảo vệ: chỉ xem. |
+| `HEAD_OF_FACULTY` | Chủ nhiệm khoa *(Sprint 5)* | Giảng viên kiêm, mỗi khoa (KHMT, KTMT) một người. **Khoa gắn với chủ đề đề tài**; chốt lịch / mở lại hội đồng bảo vệ và mở khóa điểm đã chốt của khoa mình. |
+| `ACADEMIC_STAFF` | Giáo vụ Khoa | Một người chung cho 2 khoa. Quản lý học kỳ, đợt đồ án và 4 mốc thời gian; theo dõi sinh viên chưa có đề tài và tiến độ toàn đợt (chỉ xem); lập / sửa / hủy hội đồng bảo vệ, xếp đồ án đủ điều kiện và chọn GV phản biện. |
 | `ADMIN` | Quản trị hệ thống | Quản lý tài khoản (thêm, sửa, mở khóa, vô hiệu hóa/kích hoạt), gán đa vai trò RBAC, nhập hàng loạt từ Excel/CSV và cấu hình học kỳ khi cần. |
 
 ---
@@ -40,7 +41,7 @@
 | **PB-12** | EP2 | US-2.3 | Kho lưu trữ tra cứu học kỳ cũ ở chế độ chỉ đọc (timeline, đề tài, đồ án; ẩn `final_score` với tài khoản chỉ là Sinh viên) | Mọi vai trò | Trung bình | 3 | Sprint 2 | **Done** |
 | **PB-04** | EP3 | US-3.1 *(US2.1)* | Đề xuất đề tài mới của giảng viên trong mốc đề xuất (1–5 SV, trạng thái `PENDING_APPROVAL`, thông báo CNBM) | `LECTURER` | Cao | 5 | Sprint 3 | **Done** |
 | **PB-05** | EP3 | US-3.1 *(US2.1)* | Cập nhật, gửi lại đề tài `REVISION_REQUESTED` (tới hết mốc đăng ký) và xóa đề tài chưa duyệt, chưa có SV đăng ký | `LECTURER` | Trung bình | 3 | Sprint 3 | **Done** |
-| **PB-06** | EP3 | US-3.2 *(US2.2)* | CNBM kiểm duyệt đề tài thuộc khoa mình (`APPROVED` / `REVISION_REQUESTED` / `REJECTED`, hai quyết định sau bắt buộc lý do) kèm lịch sử duyệt | `HEAD_OF_DEPT` | Cao | 5 | Sprint 3 | **Done** |
+| **PB-06** | EP3 | US-3.2 *(US2.2)* | CNBM kiểm duyệt đề tài thuộc bộ môn mình (`APPROVED` / `REVISION_REQUESTED` / `REJECTED`, hai quyết định sau bắt buộc lý do) kèm lịch sử duyệt | `HEAD_OF_DEPT` | Cao | 5 | Sprint 3 | **Done** |
 | **PB-07** | EP3 | US-3.3 *(US2.3)* | Xem danh mục đề tài đã duyệt nhóm theo giảng viên, tìm kiếm không dấu xếp hạng + tô sáng từ khớp, lọc và giỏ nháp nguyện vọng | Mọi vai trò / `STUDENT` | Cao | 5 | Sprint 3 | **Done** |
 | **PB-08** | EP3 | US-3.4 *(US2.3)* | Sinh viên xem lại, ghi chú ≤ 250 ký tự, gửi & hủy 1–3 nguyện vọng theo thứ tự ưu tiên trong mốc đăng ký | `STUDENT` | Cao | 8 | Sprint 3 | **Done** |
 | **PB-09** | EP3 | US-3.5, US-3.6 *(US2.3)* | Giảng viên xét duyệt nguyện vọng theo quy tắc *NV trên xét trước* (ACID `FOR UPDATE`, tự hủy NV khác & tự từ chối khi đủ chỗ) + CNBM phân công SV toàn trường chưa có đề tài sau mốc đăng ký | `LECTURER`, `HEAD_OF_DEPT`, `ACADEMIC_STAFF` | Cao | 8 | Sprint 3 | **Done** |
@@ -50,13 +51,13 @@
 | **PB-15** | EP5 | US-5.3, US-5.4 *(US3.2)* | Nộp & nộp lại báo cáo tiến độ/cuối kỳ nhiều phiên bản (file PDF/DOCX ≤ 20 MB kiểm tra nội dung thực, hoặc link `http(s)://`); GVHD xem lịch sử, tải file, duyệt / yêu cầu sửa kèm nhận xét | `STUDENT`, `LECTURER` (+ xem: CNBM, Giáo vụ) | Cao | 13 | Sprint 4 | **Done** |
 | **PB-16** | EP5 | US-5.5, US-5.6 *(US3.3)* | GVHD mở khung giờ họp tự chia slot 30 phút (Online nhập link tay / Offline chọn phòng); SV xem lịch tuần (ẩn nhóm khác), đặt tối đa 1 lịch sắp tới (`FOR UPDATE`) và hủy trước ≥ 24 giờ | `LECTURER`, `STUDENT` | Trung bình | 13 | Sprint 4 | **Done** |
 | **PB-17** | EP4 | US-4.1, US-4.2 | Chuông thông báo trên topbar (đếm chưa đọc, đánh dấu 1/tất cả đã đọc, click mở thẳng trang liên quan) & khối trọng tâm tiến độ (`GET /api/progress/summary`) | Mọi vai trò | Trung bình | 5 | Sprint 4 | **Done** |
-| **PB-18** | EP6 | US-6.1, US-6.2 *(US4.1)* | Giáo vụ chốt đồ án đủ điều kiện, lập hội đồng bảo vệ, xếp phòng/lượt & phân công phản biện (chống trùng giờ GV/phòng & phản biện ≠ GVHD); CNBM phê duyệt chốt hội đồng | `ACADEMIC_STAFF`, `HEAD_OF_DEPT` | Cao | 13 | Sprint 5 | **To Do** *(đã có DB)* |
-| **PB-19** | EP6 | US-6.3 *(US4.2)* | Trang xem thông tin và lịch bảo vệ chính thức (danh sách thành viên hội đồng & vai trò, đồng hồ đếm ngược, sơ đồ phòng họp) | `STUDENT`, `LECTURER`, `HEAD_OF_DEPT`, `ACADEMIC_STAFF` | Cao | 5 | Sprint 5 | **To Do** *(đã có DB)* |
-| **PB-20** | EP6 | US-6.4, US-6.5, US-6.6 *(US4.3)* | Cấu hình barem & tiêu chí theo đợt; GV chấm điểm 3 vai trò (`ADVISOR`/`REVIEWER`/`COUNCIL`); Giáo vụ điều chỉnh & CNBM duyệt điểm bảo vệ; xem điểm thành phần & điểm tổng kết có trọng số | `ACADEMIC_STAFF`, `LECTURER`, `HEAD_OF_DEPT`, `STUDENT` | Cao | 13 | Sprint 5 | **To Do** *(đã có DB)* |
+| **PB-18** | EP6 | US-6.1, US-6.2 *(US4.1)* | Giáo vụ lập hội đồng bảo vệ theo chủ đề (mỗi hội đồng một khoa), xếp phòng/lượt & phân công phản biện (chống trùng giờ GV/phòng & phản biện ≠ GVHD, nút Gợi ý); **Chủ nhiệm khoa** của khoa hội đồng chốt lịch / mở lại | `ACADEMIC_STAFF`, `HEAD_OF_FACULTY` | Cao | 13 | Sprint 5 | **Done** |
+| **PB-19** | EP6 | US-6.3 *(US4.2)* | Trang xem lịch bảo vệ chính thức sau khi chốt (đề tài, GVHD, GV phản biện, thành viên hội đồng & vai trò, phòng, giờ) | `STUDENT`, `LECTURER` (+ xem: Giáo vụ, Chủ nhiệm khoa, CNBM) | Cao | 5 | Sprint 5 | **Done** |
+| **PB-20** | EP6 | US-6.4, US-6.5, US-6.6 *(US4.3)* | GV chấm điểm 3 vai trò (`ADVISOR`/`REVIEWER`/`COUNCIL`), điểm đồ án = trung bình 3 đầu điểm; Chủ tịch hội đồng chốt điểm; **Chủ nhiệm khoa** mở khóa điểm đã chốt; SV xem điểm sau khi chốt | `LECTURER`, `HEAD_OF_FACULTY`, `STUDENT` | Cao | 13 | Sprint 5 | **Done** |
 
 **Tổng quy mô Product Backlog:** **20 PBI — 137 Story Points**
-- **Đã hoàn thành (Sprint 2–4):** **17 / 20 PBI — 106 / 137 Story Points (77,4% điểm, 85,0% số PBI)**
-- **Kế hoạch tiếp theo (Sprint 5):** **3 / 20 PBI — 31 / 137 Story Points** *(đã hoàn tất toàn bộ lược đồ MySQL, trigger kiểm tra xung đột, view tính điểm và sơ đồ Use Case/Activity)*
+- **Đã hoàn thành (Sprint 2–5):** **20 / 20 PBI — 137 / 137 Story Points**
+- Sprint 5 (PB-18 – PB-20, 31 điểm) chi tiết ở [`sprint5_backlog.md`](sprint5_backlog.md). Phần đặc tả ban đầu chưa làm (barem nhiều tiêu chí, giáo vụ điều chỉnh điểm, đồng hồ đếm ngược, sơ đồ phòng) chuyển sang mục "Ngoài phạm vi" của Sprint 5.
 
 ---
 
@@ -67,9 +68,9 @@ Chi tiết đầy đủ tiêu chí chấp nhận (Acceptance Criteria) của t�
 1. **PB-01 & PB-02 (Auth & RBAC):** Sử dụng `bcrypt` (tối đa 72 byte) và JWT Access Token (hết hạn 30 phút); nhập sai mật khẩu 3 lần khóa 15 phút (`423`); đổi mật khẩu sai mật khẩu cũ trả `400` để tránh đăng xuất nhầm phiên; Admin không thể tự vô hiệu hóa hoặc tự gỡ quyền `ADMIN` của chính mình; không cho phép import vai trò `ADMIN` qua file Excel/CSV.
 2. **PB-03 (Học kỳ & Mốc):** Duy nhất 01 học kỳ hiện tại (`uq_semesters_one_current`); 4 mốc thời gian không chồng chéo (`TOPIC_PROPOSAL ≤ TOPIC_REGISTRATION ≤ REPORT_SUBMISSION ≤ DEFENSE`) và nằm hoàn toàn trong khoảng ngày học kỳ.
 3. **PB-04, PB-05, PB-06 (Đề tài):** Thống nhất vòng đời theo database là `PENDING_APPROVAL → APPROVED / REVISION_REQUESTED / REJECTED / CLOSED` (bỏ trạng thái `DRAFT` / `REVISION_REQUIRED` của bản nháp cũ để tránh đề tài kẹt). Tạo mới chỉ trong mốc đề xuất; sửa đề tài `REVISION_REQUESTED` được tới hết mốc đăng ký.
-4. **PB-07, PB-08, PB-09 (Đăng ký & Phân công):** Nâng cấp từ đăng ký 1 đề tài lên **1–3 nguyện vọng có thứ tự ưu tiên** kèm giỏ nháp cục bộ (`localStorage`), áp dụng quy tắc **NV trên được xét trước** trong mốc đăng ký (hết mốc tự mở khóa); chống vượt sĩ số bằng `SELECT ... FOR UPDATE` và `UNIQUE (student_id, period_id)`; sau mốc đăng ký, CNBM phân công sinh viên toàn trường chưa có đề tài vào chỗ trống khoa mình (Giáo vụ chỉ xem để đôn đốc).
+4. **PB-07, PB-08, PB-09 (Đăng ký & Phân công):** Nâng cấp từ đăng ký 1 đề tài lên **1–3 nguyện vọng có thứ tự ưu tiên** kèm giỏ nháp cục bộ (`localStorage`), áp dụng quy tắc **NV trên được xét trước** trong mốc đăng ký (hết mốc tự mở khóa); chống vượt sĩ số bằng `SELECT ... FOR UPDATE` và `UNIQUE (student_id, period_id)`; sau mốc đăng ký, CNBM phân công sinh viên toàn trường chưa có đề tài vào chỗ trống của bộ môn mình (Giáo vụ chỉ xem để đôn đốc).
 5. **PB-13 – PB-17 (Tiến độ, Báo cáo, Lịch họp & Thông báo — Sprint 4):** Chốt 15 quyết định Q1–Q15 và 14 quy tắc R1–R14 trong [`sprint4_backlog.md`](sprint4_backlog.md): tạo mốc hàng loạt 1–20 mốc; quá hạn tính động khi đọc; báo cáo kiểm tra nội dung thực PDF/DOCX ≤ 20 MB, nộp lại tăng `version_no`, `FINAL` chỉ nộp trong mốc `REPORT_SUBMISSION`; GV nhập tay link họp Online (Q12), mỗi nhóm giữ tối đa 1 lịch sắp tới (Q14), SV hủy trước ≥ 24 giờ (Q3); chuông thông báo hỗ trợ đánh dấu đã đọc và điều hướng trực tiếp.
-6. **PB-18 – PB-20 (Hội đồng & Chấm điểm — Sprint 5):** Đã có sẵn 7 bảng (`defense_councils`, `council_members`, `defense_sessions`, `grade_rubrics`, `rubric_criteria`, `grades`, `grade_details`), 9 trigger kiểm tra xung đột/barem và view `v_student_final_scores` trong `database/db/init/01-schema.sql`.
+6. **PB-18 – PB-20 (Hội đồng & Chấm điểm — Sprint 5):** Đặc tả Sprint 1 gộp một vai trò "Chủ nhiệm bộ môn / Quản lý Khoa"; Sprint 5 **tách thành 2 vai trò**: Chủ nhiệm bộ môn (việc trong bộ môn, Sprint 2–4) và **Chủ nhiệm khoa** (`HEAD_OF_FACULTY`, giảng viên kiêm). Cơ cấu có **2 khoa KHMT, KTMT gắn với chủ đề đề tài** (không gắn với giảng viên / bộ môn); hội đồng gom theo chủ đề nên **mỗi hội đồng chỉ gồm đồ án của một khoa**, và chỉ Chủ nhiệm khoa của khoa đó chốt / mở lại / mở khóa điểm. Giáo vụ lập hội đồng; Chủ tịch hội đồng chốt điểm. Database thêm bảng `topic_themes` (chủ đề), `faculties` (khoa, `head_id`). Chi tiết quy tắc R1–R19 ở [`sprint5_backlog.md`](sprint5_backlog.md).
 
 ---
 

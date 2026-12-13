@@ -1,7 +1,7 @@
 /*
   PB-09 — Phân công đề tài cho sinh viên chưa có đề tài.
   Không phân công theo "khoa của sinh viên" (nhiều chương trình như IT-E6, IT-E10, Việt–Pháp không gắn rõ với
-  một khoa). CNBM thấy sinh viên TOÀN TRƯỜNG chưa có đề tài và xếp vào đề tài còn chỗ CỦA KHOA MÌNH, chỉ sau
+  một khoa). CNBM thấy sinh viên TOÀN TRƯỜNG chưa có đề tài và xếp vào đề tài còn chỗ CỦA BỘ MÔN MÌNH, chỉ sau
   khi hết mốc đăng ký. Giáo vụ xem cùng danh sách (chỉ đọc). Hai CNBM chọn trùng: ai ghi trước được.
 */
 (function () {
@@ -49,11 +49,11 @@
         const { period, students, topics } = data;
         const isHead = data.scope === "HEAD";
         document.getElementById("subtitle").textContent = isHead
-            ? `${period.name} · ${data.department_name}. Sinh viên toàn trường chưa có đề tài; bạn xếp họ vào đề tài còn chỗ của khoa mình. Giảng viên hướng dẫn nhận thông báo.`
-            : `${period.name}. Sinh viên toàn trường chưa có đề tài — để theo dõi và nhắc Chủ nhiệm bộ môn các khoa phân công.`;
+            ? `${period.name} · ${data.department_name}. Sinh viên toàn trường chưa có đề tài; bạn xếp họ vào đề tài còn chỗ của bộ môn mình. Giảng viên hướng dẫn nhận thông báo.`
+            : `${period.name}. Sinh viên toàn trường chưa có đề tài — để theo dõi và nhắc Chủ nhiệm các bộ môn phân công.`;
         let callout;
         if (data.can_assign) {
-            callout = `<div class="callout callout-success">${icon("check")}<div class="callout-body"><p><strong>Đã hết mốc đăng ký.</strong> Có thể phân công. Sinh viên được CNBM khoa khác phân công trước sẽ tự biến khỏi danh sách.</p></div></div>`;
+            callout = `<div class="callout callout-success">${icon("check")}<div class="callout-body"><p><strong>Đã hết mốc đăng ký.</strong> Có thể phân công. Sinh viên được CNBM bộ môn khác phân công trước sẽ tự biến khỏi danh sách.</p></div></div>`;
         } else {
             callout = `<div class="callout callout-info">${icon(isHead ? "clock" : "info")}<div class="callout-body"><p>${isHead ? "<strong>Chưa phân công được.</strong> " : ""}${esc(data.blocked_reason)}</p></div></div>`;
         }
@@ -61,7 +61,7 @@
         const seats = topics.reduce((n, t) => n + t.slots_left, 0);
         document.getElementById("props").innerHTML = `
             <span class="prop">${icon("users")}<span class="num">${students.length} / ${data.students_total}</span> sinh viên (toàn trường) chưa có đề tài</span>
-            <span class="prop"><span class="num">${seats}</span> chỗ trống ở <span class="num">${topics.length}</span> đề tài ${isHead ? "của khoa" : "toàn trường"}</span>`;
+            <span class="prop"><span class="num">${seats}</span> chỗ trống ở <span class="num">${topics.length}</span> đề tài ${isHead ? "của bộ môn" : "toàn trường"}</span>`;
         mountFilters();
         renderList();
     }
@@ -95,7 +95,7 @@
             return;
         }
         const canAssign = data.can_assign && data.topics.length;
-        const disabledTitle = !data.can_assign ? "Chỉ phân công sau khi hết mốc đăng ký" : "Khoa không còn đề tài nào còn chỗ";
+        const disabledTitle = !data.can_assign ? "Chỉ phân công sau khi hết mốc đăng ký" : "Bộ môn không còn đề tài nào còn chỗ";
         listBox.innerHTML = `<div class="table-wrap"><table class="table table-stack">
             <thead><tr><th scope="col">Sinh viên</th><th scope="col">MSSV</th><th scope="col">Chương trình / lớp</th><th scope="col">Nguyện vọng</th>
                 ${isHead ? '<th scope="col" class="col-actions"><span class="sr-only">Thao tác</span></th>' : ""}</tr></thead>
@@ -116,7 +116,7 @@
                 <p><strong>${esc(student.full_name)}</strong> · ${esc(student.student_code)}${student.class_name ? ` · ${esc(student.class_name)}` : ""}</p>
                 ${student.pending_count ? `<div class="callout callout-warning">${icon("alert")}<div class="callout-body"><p>Sinh viên còn ${student.pending_count} nguyện vọng đang chờ; các nguyện vọng này sẽ tự huỷ sau khi phân công.</p></div></div>` : ""}
                 <div class="field">
-                    <label class="label" for="assign-topic">Đề tài của khoa <span class="required" aria-hidden="true">*</span></label>
+                    <label class="label" for="assign-topic">Đề tài của bộ môn <span class="required" aria-hidden="true">*</span></label>
                     <select class="select" id="assign-topic" name="topic">
                         <option value="">Chọn đề tài còn chỗ…</option>
                         ${data.topics.map((t) => `<option value="${t.id}">${esc(`${t.title} — ${t.lecturer_name} (còn ${t.slots_left}/${t.max_students} chỗ)`)}</option>`).join("")}
@@ -157,7 +157,7 @@
                 GPM.toast(`Đã phân công ${student.full_name} vào "${topic.title}"`);
             } catch (err) {
                 GPM.busy(submitBtn, false);
-                // Vd: CNBM khoa khác vừa phân công sinh viên này -> báo rõ ai, đề tài nào; tải lại danh sách
+                // Vd: CNBM bộ môn khác vừa phân công sinh viên này -> báo rõ ai, đề tài nào; tải lại danh sách
                 GPM.formError(form, err.message);
                 if (err.status === 409) load({ quiet: true });
             }
