@@ -44,9 +44,13 @@ sequenceDiagram
   R->>DEP: Depends(require_roles("STUDENT"))
   DEP-->>R: user
   R->>DB: SELECT meeting_slots WHERE id = ? FOR UPDATE
-  alt Slot không còn AVAILABLE hoặc đã qua giờ bắt đầu
-    R-->>UI: 409 Slot vừa có nhóm khác đặt hoặc không còn khả dụng
-  else Slot còn AVAILABLE
+  alt Slot đang BOOKED
+    R-->>UI: 409 Slot vừa có nhóm khác đặt, chọn slot khác
+  else Slot đang CANCELLED
+    R-->>UI: 400 Khung lịch họp đã bị hủy
+  else Slot đã qua giờ bắt đầu
+    R-->>UI: 400 Không thể đặt khung lịch họp đã qua
+  else Slot còn AVAILABLE và hợp lệ
     R->>DB: _resolve_booking_project(student_id, lecturer_id) + đếm lịch BOOKED sắp tới của nhóm
     alt Nhóm đã có >= 1 lịch họp sắp diễn ra (Q14 / R12)
       R-->>UI: 409 Nhóm đã có lịch họp sắp diễn ra, vui lòng hoàn thành hoặc hủy lịch cũ trước

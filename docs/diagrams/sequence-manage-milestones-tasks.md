@@ -61,7 +61,9 @@ sequenceDiagram
   else SV cố mở lại task đã DONE (Q2 / R6)
     R-->>UI: 403 Chỉ giảng viên hướng dẫn mới có quyền mở lại công việc đã hoàn thành
   else Hợp lệ
-    R->>DB: UPDATE tasks SET status = ?, completed_at = (NOW() nếu DONE else NULL) + COMMIT
+    R->>DB: UPDATE tasks SET status = ?, completed_at = (NOW() nếu DONE else NULL)
+    R->>BUS: publish(DomainEvent("TASK_UPDATED", [advisor_id]))
+    BUS->>DB: INSERT INTO notifications + COMMIT
     R-->>UI: 200 OK TaskOut
     UI->>UI: loadDetail({keepScroll: true}) + GPM.toast(...)
   end

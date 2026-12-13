@@ -75,12 +75,12 @@ classDiagram
   class ReportAttachment {
     +id: bigint
     +report_id: bigint
-    +attachment_type: AttachmentType
+    +kind: AttachmentKind
     +file_name: string?
     +storage_path: string?
     +mime_type: string?
-    +file_size: bigint?
-    +external_url: string?
+    +file_size_bytes: bigint?
+    +url: string?
     +validateContent(data: bytes) void
   }
 
@@ -143,7 +143,7 @@ classDiagram
 | `Task.isOverdue(now)` | Tính động khi đọc `status != "DONE" and deadline < now` trong `_fetch_tasks()` (`routes/projects.py`, Q4) |
 | `Task.canReopenBy(roles)` | `update_task_status()` (`routes/projects.py`): SV cố đổi từ `DONE` sang trạng thái khác bị chặn `403` (Q2/R6) |
 | `ProgressReport.isLate(deadline)` | `_attach_report_children()` (`routes/projects.py`): so sánh `submitted_at` với `milestone_due_date` (PROGRESS) hoặc `final_window.end_at` (FINAL) |
-| `ProgressReport.canResubmit()` | `create_report()` (`routes/projects.py`): chỉ cho nộp lại tăng `version_no + 1` khi bản mới nhất `REVISION_REQUESTED` (Q11/R8) |
+| `ProgressReport.canResubmit()` | `submit_project_report()` (`routes/projects.py`): chỉ cho nộp lại tăng `version_no + 1` khi bản mới nhất `REVISION_REQUESTED` (Q11/R8) |
 | `ProgressReport.requiresFeedback(decision)` | `ReportReviewRequest.validate_review()` (`schemas/project.py`) + CHECK `chk_reports_reviewed` (`01-schema.sql`) |
 | `ReportAttachment.validateContent(data)` | `AttachmentValidationContext.validate()` (`core/strategies/attachment_validation.py` — `PdfValidationStrategy`, `DocxValidationStrategy`) |
 | `MeetingSlot.canStudentCancel(now, minHours)` | `_sv_cancel_booking()` (`routes/meetings.py`): so sánh `start_at - now >= timedelta(hours=settings.meeting_cancel_min_hours)` (Q3/R13) |
