@@ -715,6 +715,7 @@ CREATE TRIGGER trg_defense_sessions_bi BEFORE INSERT ON defense_sessions
 FOR EACH ROW
 BEGIN
   DECLARE v_advisor BIGINT UNSIGNED;
+  DECLARE v_faculty BIGINT UNSIGNED;
   SELECT advisor_id INTO v_advisor FROM thesis_projects WHERE id = NEW.project_id;
   IF v_advisor = NEW.reviewer_id THEN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'GV phản biện không được trùng GV hướng dẫn';
@@ -735,12 +736,26 @@ BEGIN
   ) THEN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'GV phản biện đang ở hội đồng khác cùng khung giờ';
   END IF;
+  -- R4b (Sprint 5): một hội đồng chỉ gồm đồ án của một khoa; khoa của đồ án = khoa của chủ đề đề tài
+  SELECT th.faculty_id INTO v_faculty FROM thesis_projects p JOIN topics t ON t.id = p.topic_id
+  LEFT JOIN topic_themes th ON th.id = t.theme_id WHERE p.id = NEW.project_id;
+  IF v_faculty IS NULL THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Đề tài chưa có chủ đề thuộc khoa nào nên chưa xếp vào hội đồng được';
+  END IF;
+  IF EXISTS (
+    SELECT 1 FROM defense_sessions s JOIN thesis_projects p ON p.id = s.project_id JOIN topics t ON t.id = p.topic_id
+    LEFT JOIN topic_themes th ON th.id = t.theme_id
+    WHERE s.council_id = NEW.council_id AND s.project_id <> NEW.project_id AND (th.faculty_id IS NULL OR th.faculty_id <> v_faculty)
+  ) THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Một hội đồng chỉ gồm đồ án của một khoa';
+  END IF;
 END$$
 
 CREATE TRIGGER trg_defense_sessions_bu BEFORE UPDATE ON defense_sessions
 FOR EACH ROW
 BEGIN
   DECLARE v_advisor BIGINT UNSIGNED;
+  DECLARE v_faculty BIGINT UNSIGNED;
   IF NEW.project_id <> OLD.project_id OR NEW.reviewer_id <> OLD.reviewer_id
      OR NEW.council_id <> OLD.council_id OR NEW.start_at <> OLD.start_at OR NEW.end_at <> OLD.end_at THEN
     SELECT advisor_id INTO v_advisor FROM thesis_projects WHERE id = NEW.project_id;
@@ -762,6 +777,21 @@ BEGIN
         AND c.start_at < NEW.end_at AND c.end_at > NEW.start_at
     ) THEN
       SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'GV phản biện đang ở hội đồng khác cùng khung giờ';
+    END IF;
+  END IF;
+  IF NEW.project_id <> OLD.project_id OR NEW.council_id <> OLD.council_id THEN
+    -- R4b (Sprint 5): một hội đồng chỉ gồm đồ án của một khoa; khoa của đồ án = khoa của chủ đề đề tài
+    SELECT th.faculty_id INTO v_faculty FROM thesis_projects p JOIN topics t ON t.id = p.topic_id
+    LEFT JOIN topic_themes th ON th.id = t.theme_id WHERE p.id = NEW.project_id;
+    IF v_faculty IS NULL THEN
+      SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Đề tài chưa có chủ đề thuộc khoa nào nên chưa xếp vào hội đồng được';
+    END IF;
+    IF EXISTS (
+      SELECT 1 FROM defense_sessions s JOIN thesis_projects p ON p.id = s.project_id JOIN topics t ON t.id = p.topic_id
+      LEFT JOIN topic_themes th ON th.id = t.theme_id
+      WHERE s.council_id = NEW.council_id AND s.id <> NEW.id AND (th.faculty_id IS NULL OR th.faculty_id <> v_faculty)
+    ) THEN
+      SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Một hội đồng chỉ gồm đồ án của một khoa';
     END IF;
   END IF;
 END$$

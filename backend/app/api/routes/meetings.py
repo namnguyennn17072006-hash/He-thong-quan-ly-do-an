@@ -642,12 +642,15 @@ def book_meeting_slot(
 
         project = _resolve_booking_project(db, user["id"], int(slot["lecturer_id"]), req.project_id)
 
-        # Q14 / R12: mỗi nhóm tối đa 1 lịch họp sắp diễn ra
+        # Q14 / R12: mỗi nhóm tối đa 1 lịch họp sắp diễn ra.
+        # Khóa dòng đồ án để hai bạn cùng nhóm đặt hai slot khác nhau cùng lúc phải lần lượt; câu kiểm tra
+        # dùng đọc có khóa (FOR UPDATE) để thấy lịch người kia vừa đặt. (Phát hiện nhờ integration_tests/test_mysql.py)
+        db.execute(text(f"SELECT id FROM thesis_projects WHERE id = :pid{_lock(db)}"), {"pid": project["id"]})
         has_upcoming = db.execute(
-            text("""
+            text(f"""
                 SELECT 1 FROM meeting_slots
                 WHERE project_id = :pid AND status = 'BOOKED' AND end_at > :now
-                LIMIT 1
+                LIMIT 1{_lock(db)}
             """),
             {"pid": project["id"], "now": now},
         ).scalar()
