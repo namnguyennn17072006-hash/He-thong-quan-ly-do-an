@@ -38,7 +38,7 @@ Mỗi test case ghi rõ căn cứ (quy tắc hoặc tiêu chí chấp nhận) m�
 | Mức | Công cụ / cách làm | Ai | Khi nào | Nằm ở đâu |
 |---|---|---|---|---|
 | **Unit test** (logic máy chủ) | `unittest`, database SQLite trong bộ nhớ, dữ liệu riêng từng test | Người code từng sprint | Trước mỗi lần mở PR | `backend/tests/` (23 test) |
-| **Integration test** (MySQL thật) | `unittest` gọi API qua HTTP + SQL trực tiếp trên stack Docker: trigger, ràng buộc, khóa dòng khi thao tác đồng thời, API của mọi vai trò | Thiện | Trước khi gộp vào `main` | `backend/integration_tests/` (17 test) |
+| **Integration test** (MySQL thật) | `unittest` gọi API qua HTTP + SQL trực tiếp trên stack Docker: trigger, ràng buộc, khóa dòng khi thao tác đồng thời, API của mọi vai trò | Thiện | Trước khi gộp vào `main` | `backend/integration_tests/` (17 test); danh sách + kết quả: [`integration-test.md`](integration-test.md) |
 | **Kiểm thử chức năng trên giao diện** | Bấm thật trên trình duyệt theo test case, chụp ảnh | Hùng (S2–S4), Anousone (S5) | Sau khi tính năng gộp vào nhánh | `docs/test/sprint-x/` |
 | **Kiểm thử API** | Swagger / `curl`, ghi mã HTTP và phản hồi | Anousone (S3) | Song song với giao diện | `docs/test/sprint-3/` |
 | **Kịch bản đầu cuối (E2E)** | Nối nhiều chức năng, nhiều vai trò trong một kịch bản | Hùng | Sau khi gộp hết vào `main` | `docs/test/kich-ban-e2e.md` |

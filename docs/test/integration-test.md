@@ -1,0 +1,91 @@
+# Integration test trên MySQL thật (Checklist mục 8 — Integration test case)
+
+Code: [`backend/integration_tests/test_mysql.py`](../../backend/integration_tests/test_mysql.py) · Kế hoạch chung: [`test-plan.md`](test-plan.md)
+Người viết: Thiện · Số test case: **17** (Sprint 2–5) · Kết quả: **17/17 Đạt**
+
+---
+
+## 1. Vì sao cần
+
+Unit test (`backend/tests/`, 23 test) chạy trên **SQLite trong bộ nhớ** cho nhanh, nhưng SQLite **không có** những thứ hệ thống thật đang dùng:
+
+- **Trigger** của MySQL (lớp chặn cuối trong `01-schema.sql`): đề tài đủ người, trùng lịch hội đồng, phản biện trùng GVHD, barem khác đợt…
+- **Khóa dòng** `SELECT … FOR UPDATE` và cách MySQL đọc dữ liệu trong giao dịch, quyết định đúng / sai khi **hai người thao tác cùng lúc**.
+- Cú pháp SQL riêng của MySQL (ví dụ từ khóa `dec` từng gây lỗi 500 ở Sprint 3 mà unit test không thấy).
+
+Bộ integration test gọi **API thật qua HTTP** và chạy **SQL trực tiếp** trên stack Docker (MySQL 8.4 + backend). Các test "cùng lúc" bắn nhiều yêu cầu song song (mỗi yêu cầu một luồng, xuất phát cùng thời điểm).
+
+## 2. Cách chạy
+
+```bash
+docker compose up -d --build        # cần stack đang chạy với dữ liệu mẫu
+docker compose exec backend python -m unittest discover -s integration_tests -v
+```
+
+Mỗi test **tự tạo dữ liệu riêng và tự dọn** (hoặc chạy trong giao dịch rồi `ROLLBACK`); mốc thời gian bị đổi tạm sẽ được trả lại. Chạy nhiều lần không làm hỏng dữ liệu demo.
+
+## 3. Danh sách test case
+
+| Mã | Sprint | Kiểm tra | Căn cứ | Cách kiểm | Kết quả mong đợi | Kết quả | Lỗi tìm được |
+|---|:-:|---|---|---|---|:-:|---|
+| IT-01 | S2 | Khóa tài khoản sau 3 lần sai mật khẩu | PB-01 | Đăng nhập sai 3 lần liên tiếp, rồi đăng nhập đúng | 401, 401, 423; đăng nhập đúng vẫn 423 | Đạt | — |
+| IT-02 | S2 | Sai mật khẩu **gửi cùng lúc** (dò song song) | PB-01 | Bắn 6 lần sai đồng thời | Số lần sai ≥ 3, tài khoản bị khóa | Đạt | **BUG-S2-02** |
+| IT-03 | S2 | Nhập danh sách có email trùng | PB-02 | 1 file: email mới, email đó lặp lại, email đã có | 1 dòng nhập, 2 dòng `DUPLICATE_EMAIL` | Đạt | — |
+| IT-04 | S2 | Hai lượt nhập **cùng lúc** chung một email mới | PB-02 | 2 lượt nhập đồng thời | Cả hai trả 200; chỉ 1 tài khoản được tạo, lượt kia báo trùng | Đạt | **BUG-S2-03** |
+| IT-05 | S3 | Trigger đăng ký đề tài | R5, R6 | Chèn nguyện vọng vào đề tài đã đủ / đang chờ duyệt | MySQL chặn: "Đề tài đã đủ…", "…chưa được duyệt" | Đạt | — |
+| IT-06 | S3 | Hai lượt **Nhận** cùng lúc vào đề tài 1 chỗ | R9 | GV bấm Nhận 2 sinh viên đồng thời | Một 200, một 400/409; đề tài chỉ có 1 sinh viên | Đạt | — |
+| IT-07 | S3 | Hai CNBM **cùng lúc** phân công một sinh viên | R12, R13 | Đóng mốc đăng ký; 2 CNBM phân công đồng thời vào đề tài bộ môn mình | Một 200, một 409; sinh viên thuộc đúng 1 đồ án | Đạt | — |
+| IT-08 | S4 | Hai nhóm **cùng đặt** một slot họp | S4.3 | 2 nhóm cùng GVHD đặt 1 slot đồng thời | Một 200, một 409 | Đạt | — |
+| IT-09 | S4 | Một nhóm đặt **hai slot khác nhau cùng lúc** | Q14 / R12 | 2 bạn cùng nhóm đặt 2 slot đồng thời | Một 200, một 409; nhóm chỉ có 1 lịch sắp diễn ra | Đạt | **BUG-S4-02** |
+| IT-10 | S4 | Nộp báo cáo **cùng lúc** + tệp thật | R7, R8 | 2 thành viên nộp cùng mốc đồng thời (kèm PDF); tải lại tệp | Một 201, một 409, chỉ 1 phiên bản; tệp tải về đúng từng byte | Đạt | — |
+| IT-11 | S5 | Trigger hội đồng | R3, R5, R8 | Chèn thành viên trùng giờ, phản biện trùng lượt, phản biện = GVHD, chủ tịch thứ hai | MySQL chặn cả 4 trường hợp | Đạt | — |
+| IT-12 | S5 | Ràng buộc phiếu điểm | R14 | Chèn phiếu dùng barem đợt khác; điểm 11 | MySQL chặn: barem sai đợt, `chk_grades_score` | Đạt | — |
+| IT-13 | S5 | Hai hội đồng **trùng phòng** lưu cùng lúc | R8 | 2 giáo vụ lưu 2 hội đồng cùng phòng, cùng giờ đồng thời | Một 201, một 409 "Phòng … đã được hội đồng … dùng" | Đạt | **BUG-S5-01** |
+| IT-14 | S5 | Hai hội đồng **chung giảng viên** lưu cùng lúc | R8 | 2 hội đồng khác phòng, cùng giờ, chung 1 thành viên | Một 201, một 409 | Đạt | — |
+| IT-15 | S5 | Hai CNBM **cùng chốt** một hội đồng | R9, R11 | 2 CNBM bấm Chốt lịch đồng thời | Một 200, một 409; thông báo chỉ gửi 1 lần | Đạt | — |
+| IT-16 | S5 | Luồng hội đồng trên MySQL | R1, R6, R7, R9, R10, R12 | Gợi ý → tạo → CNBM chốt → SV thấy lịch → mở lại | Gợi ý không có GVHD; lượt 13:30 / 14:10 / 14:50; các bước đúng trạng thái | Đạt | — |
+| IT-17 | S2–S5 | API chính của cả 5 vai trò chạy được trên MySQL | Ma trận phân quyền (test plan mục 5) | Gọi 25 API GET bằng tài khoản từng vai trò | Tất cả 200 | Đạt | — |
+
+Ánh xạ sang tên hàm trong code: IT-01 `test_lock_after_three_wrong_passwords` · IT-02 `test_wrong_passwords_at_once_still_lock` · IT-03 `test_import_duplicates` · IT-04 `test_import_same_email_at_once` · IT-05 `test_registration_triggers` · IT-06 `test_two_accepts_on_one_slot_topic` · IT-07 `test_two_heads_assign_same_student_at_once` · IT-08 `test_two_groups_book_same_slot_at_once` · IT-09 `test_same_group_books_two_slots_at_once` · IT-10 `test_report_submit_at_once_and_file_roundtrip` · IT-11 `test_council_triggers` · IT-12 `test_grade_constraints` · IT-13 `test_two_councils_same_room_at_once` · IT-14 `test_two_councils_share_lecturer_at_once` · IT-15 `test_two_heads_approve_at_once` · IT-16 `test_suggest_create_approve_reopen` · IT-17 `test_main_endpoints_per_role`.
+
+## 4. Lỗi tìm được (đều đã sửa ngày 13/12/2026)
+
+Cả 4 lỗi **chỉ xảy ra khi thao tác đồng thời trên MySQL**, unit test SQLite không phát hiện được.
+
+| Mã | Mức độ | Lỗi | Nguyên nhân | Sửa | Commit |
+|---|---|---|---|---|---|
+| BUG-S5-01 | Cao | Hai hội đồng trùng phòng, trùng giờ cùng được lưu | MySQL đọc dữ liệu theo "ảnh chụp" đầu giao dịch nên lượt thứ hai kiểm tra trùng trên dữ liệu cũ; trigger chỉ chặn trùng giảng viên | Khóa dòng phòng + giảng viên ngay đầu một giao dịch mới rồi mới kiểm tra (`defense.py`, `_lock_resources`) | `a609845` |
+| BUG-S2-02 | Cao | Nhiều lần sai mật khẩu gửi cùng lúc chỉ đếm 1 lần, **không khóa tài khoản** (né được luật khóa 15 phút) | Đọc số lần sai → cộng 1 → ghi lại, các lượt song song ghi đè nhau | Cộng ngay trong câu `UPDATE` (`auth.py`) | `610580d` |
+| BUG-S2-03 | Trung bình | Hai lượt nhập danh sách cùng email mới đồng thời → lỗi 500 | Lỗi trùng khóa của database không được bắt | Bắt lỗi trùng, báo `DUPLICATE_EMAIL` (`users.py`) | `610580d` |
+| BUG-S4-02 | Trung bình | Hai bạn cùng nhóm đặt 2 slot khác nhau cùng lúc đều được (vi phạm Q14/R12) | Kiểm tra "đã có lịch sắp diễn ra" bằng câu đọc thường trên dữ liệu cũ | Khóa dòng đồ án + đọc có khóa trước khi kiểm tra (`meetings.py`) | `610580d` |
+
+## 5. Nhật ký chạy (bằng chứng)
+
+Lần chạy: 13/12/2026 11:39 · commit `610580d` · stack Docker (MySQL 8.4) · lệnh ở mục 2.
+Đã chạy liên tiếp 3 lần trước đó, đều 17/17.
+
+```
+Sprint 3: thầy Ngọc bấm Nhận hai sinh viên cùng lúc vào đề tài 1 chỗ -> chỉ một người được nhận. ... ok
+Sprint 5 (R8): hai giáo vụ cùng lưu hai hội đồng trùng phòng trùng giờ -> chỉ một hội đồng được lưu. ... ok
+Sprint 5 (R8): hai hội đồng khác phòng, cùng giờ, chung một giảng viên, lưu cùng lúc -> chỉ một được lưu. ... ok
+Sprint 5 (R9): hai CNBM cùng bấm Chốt lịch một hội đồng -> một người chốt, người kia nhận 409. ... ok
+test_suggest_create_approve_reopen (test_mysql.DefenseFlowTests.test_suggest_create_approve_reopen) ... ok
+test_main_endpoints_per_role (test_mysql.EndpointSmokeTests.test_main_endpoints_per_role) ... ok
+PB-02: nhập danh sách — email trùng trong file và trùng tài khoản đã có bị báo lỗi, dòng hợp lệ vẫn nhập. ... ok
+Hai quản trị nhập CÙNG LÚC hai file có chung một email mới -> chỉ tạo 1 tài khoản, file kia báo trùng (không lỗi 500). ... ok
+PB-01: sai mật khẩu lần thứ 3 -> khóa 15 phút (423), kể cả nhập đúng sau đó. ... ok
+Gửi 6 lần sai mật khẩu CÙNG LÚC (dò mật khẩu song song) -> tài khoản vẫn phải bị khóa. ... ok
+PB-09: hai CNBM cùng lúc phân công một sinh viên vào đề tài bộ môn mình -> chỉ một người được. ... ok
+S4.2: hai thành viên nộp báo cáo cùng mốc CÙNG LÚC -> chỉ 1 bản (không trùng số phiên bản); ... ok
+S4.3 (Q14/R12): hai bạn CÙNG nhóm đặt hai slot khác nhau cùng lúc -> nhóm chỉ giữ tối đa 1 lịch sắp diễn ra. ... ok
+S4.3: hai nhóm (đồ án 1 và 6, cùng GVHD) đặt CÙNG một slot cùng lúc -> chỉ một nhóm được. ... ok
+test_council_triggers (test_mysql.TriggerTests.test_council_triggers) ... ok
+test_grade_constraints (test_mysql.TriggerTests.test_grade_constraints) ... ok
+test_registration_triggers (test_mysql.TriggerTests.test_registration_triggers) ... ok
+----------------------------------------------------------------------
+Ran 17 tests in 9.932s
+
+OK
+```
+
+*Lần chạy sau (vd kiểm thử hồi quy trước khi nộp): chạy lại lệnh ở mục 2, dán kết quả vào `hoi-quy.md`.*
