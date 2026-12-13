@@ -1,0 +1,7 @@
+# Kết quả sinh ra khi chạy script, không commit
+shots/
+files/
+results*.json
+retest_bug01.json
+__pycache__/
+*.log
