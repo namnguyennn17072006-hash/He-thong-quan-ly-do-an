@@ -79,7 +79,7 @@ Các quyết định ở mục 4 được nhóm chốt ngày 13/12/2026.
 | R2 | Mã không trùng trong đợt; 1 phòng, 1 ngày; nằm trong mốc bảo vệ của đợt                   |
 | R3 | 3–5 thành viên: đúng 1 Chủ tịch, 1 Thư ký, ≥ 1 Ủy viên, không trùng người               |
 | R4 | Tối đa 10 đồ án; chỉ đồ án "Đủ điều kiện bảo vệ" của đợt, chưa có lịch            |
-| R4b | Một hội đồng chỉ gồm đồ án của **một khoa** (khoa của chủ đề đề tài); đề tài chưa có chủ đề thì chưa xếp được. Thành viên hội đồng không giới hạn khoa |
+| R4b | Một hội đồng chỉ gồm đồ án của **một khoa** (khoa của chủ đề đề tài); đề tài chưa có chủ đề thì chưa xếp được. Thành viên hội đồng không giới hạn khoa. Trigger `trg_defense_sessions_bi/bu` chặn ở database (lớp cuối, kiểm cả dữ liệu mẫu) |
 | R5 | Mỗi đồ án 1 GV phản biện, khác GVHD                                                              |
 | R6 | GVHD không được là thành viên hội đồng có đồ án mình hướng dẫn                        |
 | R7 | Lượt mặc định 40 phút, xếp liên tiếp, bỏ qua 12:00–13:30, phải xong trước giờ kết thúc |
@@ -153,8 +153,8 @@ Chạy `docker compose down -v` rồi `docker compose up -d --build` để có d
 
 | Hội đồng                                            | Trạng thái                            | Thành viên                                             | Đồ án (GVHD → phản biện)                                                                                                           |
 | ------------------------------------------------------ | --------------------------------------- | -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| **ATKGS01** · 06/01/2027 08:00–11:40 · D6-101 | Đã chốt lịch, **đang chấm** | Chủ tịch ngoc.tn, Thư ký trung.tt, Ủy viên lan.nth | Quản lý đồ án (thanh.nt → oanh.nt); Antivirus (duc.tv → thanh.nt); Chatbot LLM (thanh.nt → duc.tv); Webshell (oanh.nt → duc.tv) |
-| **AIOT01** · 07/01/2027 08:00–11:40 · D9-301  | **Nháp**                         | Chủ tịch duc.tv, Thư ký oanh.nt, Ủy viên thanh.nt  | Ong vò vẽ (vui.lb → lan.nth); Camera (lan.nth → vui.lb); RFID & QR (vui.lb → ngoc.tn)                                               |
+| **ATKGS01** · 06/01/2027 08:00–11:40 · D6-101 · **KTMT** (chủ đề An toàn không gian số) | Đã chốt lịch (Chủ nhiệm khoa KTMT vinh.lt), **đang chấm** | Chủ tịch ngoc.tn, Thư ký trung.tt, Ủy viên lan.nth | Quản lý đồ án (thanh.nt → oanh.nt); Antivirus (duc.tv → thanh.nt); Chatbot LLM (thanh.nt → duc.tv); Webshell (oanh.nt → duc.tv) |
+| **AIOT01** · 07/01/2027 08:00–11:40 · D9-301 · **KTMT** (chủ đề AIoT) | **Nháp**                         | Chủ tịch duc.tv, Thư ký oanh.nt, Ủy viên thanh.nt  | Ong vò vẽ (vui.lb → lan.nth); Camera (lan.nth → vui.lb); RFID & QR (vui.lb → ngoc.tn)                                               |
 | *(chưa có)*                                        | —                                      | —                                                       | **14 đồ án chưa có lịch**: **Blockchain** 8 (AMM V3 Cosmos, Ví NFT & DeFi, TMĐT blockchain, chấm điểm NFT, NFT marketplace SUI, truyện AI + Blockchain, DEX Tokens & NFTs, Dapp tài sản số); **Dữ liệu lớn** 3 (chatbot tuyển dụng, hồ dữ liệu chuyến bay, gợi ý sản phẩm); **Định vị và mạng cảm biến** 2 (chống giả mạo GNSS, Q bao phủ mạng cảm biến); **An toàn không gian số** 1 (ký số PKI) |
 
 10 chủ đề: AIoT, An toàn không gian số, Blockchain, Trí tuệ nhân tạo, Thị giác máy tính, Đồ họa – trò chơi – VR, Viễn thám, Công nghệ phần mềm, Dữ liệu lớn, Định vị và mạng cảm biến. Mọi đề tài mẫu đã được gán chủ đề.
@@ -166,7 +166,7 @@ Chạy `docker compose down -v` rồi `docker compose up -d --build` để có d
 | Khoa học Máy tính (KHMT) | phuong.nh (Nguyễn Hồng Phương) | Blockchain; Dữ liệu lớn; Trí tuệ nhân tạo; Thị giác máy tính; Đồ họa – trò chơi – VR; Công nghệ phần mềm |
 | Kỹ thuật Máy tính (KTMT) | vinh.lt (Lã Thế Vinh) | AIoT; An toàn không gian số; Định vị và mạng cảm biến; Viễn thám |
 
-ATKGS01 và AIOT01 thuộc KTMT; 14 đồ án chưa có lịch: Blockchain 8, Dữ liệu lớn 3 (KHMT), Định vị 2, An toàn không gian số 1 (KTMT).
+ATKGS01 (4 đồ án An toàn không gian số, kể cả "Quản lý đồ án" — đề tài 2 được gán chủ đề này để hội đồng mẫu đúng R4b) và AIOT01 thuộc KTMT; 14 đồ án chưa có lịch: Blockchain 8, Dữ liệu lớn 3 (KHMT), Định vị 2, An toàn không gian số 1 (KTMT).
 
 **16 giảng viên, 3 bộ môn** (tên và hướng đề tài theo trang "Định hướng đề tài"):
 
@@ -259,7 +259,7 @@ Mở http://localhost:8000. Chủ nhiệm khoa (giảng viên kiêm): `phuong.nh
 | `test_schedule_conflicts`                   | R8: trùng phòng, trùng thành viên, đồ án đã có lịch, phản biện trùng giờ (thành viên hội đồng khác / lượt phản biện khác)                              |
 | `test_approve_reopen_cancel_and_visibility` | R9–R13: chốt, thông báo, khóa sửa, SV/GV xem lịch đúng vai trò, mở lại, hủy trả đồ án về chưa có lịch                                                        |
 | `test_faculty_head_scope_and_head_of_dept_only_views` | R1, R4b, R11: không lẫn đồ án 2 khoa; chỉ Chủ nhiệm khoa của khoa hội đồng nhận `COUNCIL_PENDING`, chốt, mở lại; Chủ nhiệm khoa khác và CNBM → 403, không có cờ thao tác |
-| `test_grading_finalize_and_unlock`          | R14–R19: đúng người chấm, điểm 0–10, nháp không tính, thiếu điểm không chốt được, chỉ chủ tịch chốt, tính điểm, SV thấy điểm, khóa, CNBM mở khóa |
+| `test_grading_finalize_and_unlock`          | R14–R19: đúng người chấm, điểm 0–10, nháp không tính, thiếu điểm không chốt được, chỉ chủ tịch chốt, tính điểm, SV thấy điểm, khóa, Chủ nhiệm khoa mở khóa (Chủ nhiệm khoa khác, CNBM → 403); nút Chốt điểm chỉ hiện khi đủ điểm (BUG-S5-03) |
 | `test_grading_list_for_lecturer`            | Danh sách phiếu theo vai trò; chủ tịch có `chair_council_ids`; SV bị chặn                                                                                               |
 | `test_options_and_suggest`                  | Chủ đề trong options; lịch bận (thành viên cả khung giờ, phản biện theo lượt); gợi ý không chọn GVHD, ưu tiên CNBM làm Chủ tịch, giữ người đã chọn nếu hợp lệ, bỏ người đang bận, cảnh báo khi thiếu người |
 | `test_topic_theme_in_sprint3`               | Danh mục chủ đề; GV đề xuất đề tài có chủ đề; chủ đề không tồn tại bị chặn |

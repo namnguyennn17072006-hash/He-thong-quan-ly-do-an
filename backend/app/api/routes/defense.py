@@ -1033,10 +1033,13 @@ def council_scores(council_id: int, user: dict = Depends(get_current_user), db: 
     _require_view(db, council_id, user)
     c = _council_detail(db, council_id, user)
     rows = _council_scores(db, c) if c["status"] in ("APPROVED", "COMPLETED") else []
+    complete = bool(rows) and all(r["complete"] for r in rows)
+    # BUG-S5-03: còn sinh viên thiếu đầu điểm thì Chủ tịch chưa chốt được -> không hiện nút Chốt điểm
+    c["can_finalize"] = c["can_finalize"] and complete
     return {
         "council": c,
         "rows": rows,
-        "complete": bool(rows) and all(r["complete"] for r in rows),
+        "complete": complete,
         "missing": sum(1 for r in rows if not r["complete"]),
     }
 
