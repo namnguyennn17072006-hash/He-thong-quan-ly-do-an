@@ -1,21 +1,18 @@
 import base64
 import binascii
 from datetime import date, datetime, timedelta, timezone
-import io
-from pathlib import Path
 import re
 from typing import Literal
-import zipfile
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
+from app.core.strategies.attachment_validation import (
+    MAX_ATTACHMENT_BYTES,
+    attachment_validator,
+)
 
 VN_TZ = timezone(timedelta(hours=7))
-MAX_ATTACHMENT_BYTES = 20 * 1024 * 1024  # 20 MB theo Ràng buộc chk_attachment_shape
-ALLOWED_ATTACHMENT_MIMES = {
-    ".pdf": "application/pdf",
-    ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-}
+ALLOWED_ATTACHMENT_MIMES = attachment_validator.allowed_mimes
 URL_RE = re.compile(r"^https?://[^\s]+$", re.IGNORECASE)
 
 
@@ -43,42 +40,9 @@ def to_naive_vn_dt(value: datetime) -> datetime:
 def validate_attachment_file_bytes(file_name: str | None, declared_mime: str | None, data: bytes) -> tuple[str, str]:
     """
     Kiểm tra tên tệp, dung lượng (≤ 20 MB), MIME type và nội dung thực của tệp (PDF / DOCX) — S4.2-1.
+    Ủy quyền cho `AttachmentValidationContext` (Strategy Pattern).
     """
-    raw_name = (file_name or "").strip()
-    if not raw_name or "/" in raw_name or "\\" in raw_name or len(raw_name) > 255:
-        raise ValueError("Tên tệp đính kèm không hợp lệ")
-    safe_name = Path(raw_name).name
-    if not safe_name or safe_name in {".", ".."}:
-        raise ValueError("Tên tệp đính kèm không hợp lệ")
-
-    ext = Path(safe_name).suffix.lower()
-    expected_mime = ALLOWED_ATTACHMENT_MIMES.get(ext)
-    if not expected_mime:
-        raise ValueError("Chỉ chấp nhận tệp định dạng PDF (.pdf) hoặc DOCX (.docx)")
-
-    if declared_mime:
-        cleaned_mime = declared_mime.split(";", 1)[0].strip().lower()
-        if cleaned_mime and cleaned_mime not in {expected_mime, "application/octet-stream"}:
-            raise ValueError(f"MIME type của tệp {ext} phải là {expected_mime}")
-
-    if not data:
-        raise ValueError("Tệp đính kèm không được rỗng")
-    if len(data) > MAX_ATTACHMENT_BYTES:
-        raise ValueError("Dung lượng tệp vượt quá giới hạn tối đa 20 MB")
-
-    if ext == ".pdf":
-        if b"%PDF-" not in data[:1024]:
-            raise ValueError("Nội dung tệp không đúng định dạng PDF hợp lệ")
-    else:
-        try:
-            with zipfile.ZipFile(io.BytesIO(data)) as zf:
-                names = set(zf.namelist())
-        except (zipfile.BadZipFile, OSError) as exc:
-            raise ValueError("Nội dung tệp không đúng định dạng DOCX hợp lệ") from exc
-        if "[Content_Types].xml" not in names or not any(n.startswith("word/") for n in names):
-            raise ValueError("Nội dung tệp không phải tài liệu Word (.docx) hợp lệ")
-
-    return safe_name, expected_mime
+    return attachment_validator.validate(file_name, declared_mime, data)
 
 
 class ProjectMilestoneSaveRequest(BaseModel):

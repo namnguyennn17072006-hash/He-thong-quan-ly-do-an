@@ -29,7 +29,11 @@ from sqlalchemy.exc import DBAPIError
 from sqlalchemy.orm import Session
 
 from app.api.dependencies import get_current_user, require_roles
+from app.core.events import DomainEvent, event_bus
 from app.db.session import get_db
+from app.repositories.semester_repository import SemesterRepository
+from app.repositories.topic_repository import TOPIC_SELECT, TopicRepository
+from app.repositories.user_repository import UserRepository
 from app.schemas.topic import (
     AssignmentOverviewOut,
     AssignmentRequest,
@@ -105,12 +109,17 @@ def _writing(db: Session) -> Iterator[None]:
 
 
 def _notify(db: Session, user_id: int, type_: str, title: str, body: str, ref_type: str, ref_id: int) -> None:
-    db.execute(
-        text("""
-            INSERT INTO notifications (user_id, type, title, body, ref_type, ref_id, is_read)
-            VALUES (:user_id, :type, :title, :body, :ref_type, :ref_id, 0)
-        """),
-        {"user_id": user_id, "type": type_, "title": title[:200], "body": body[:1000], "ref_type": ref_type, "ref_id": ref_id},
+    """Phát sự kiện nghiệp vụ qua `DomainEventBus` (Observer Pattern) trong cùng giao dịch DB."""
+    event_bus.publish(
+        DomainEvent(
+            event_type=type_,
+            recipient_ids=(int(user_id),),
+            title=title,
+            body=body,
+            ref_type=ref_type,
+            ref_id=ref_id,
+        ),
+        db,
     )
 
 
@@ -126,21 +135,16 @@ def _window(milestones: list[dict], type_: str, now: datetime) -> dict | None:
 
 def _current_period(db: Session) -> dict:
     """Đợt đồ án (đầu tiên) của học kỳ hiện tại, kèm mốc đề xuất và mốc đăng ký."""
-    row = db.execute(text("""
-        SELECT p.id, p.name, s.name AS semester_name
-        FROM thesis_periods p JOIN semesters s ON s.id = p.semester_id
-        WHERE s.is_current = 1
-        ORDER BY p.id LIMIT 1
-    """)).mappings().first()
+    repo = SemesterRepository(db)
+    row = repo.get_current_period()
     if row is None:
         raise _http(status.HTTP_404_NOT_FOUND, "Học kỳ hiện tại chưa có đợt đồ án. Liên hệ giáo vụ khoa.")
-    milestones = db.execute(
-        text("SELECT type, name, start_at, end_at FROM period_milestones WHERE period_id = :id"),
-        {"id": row["id"]},
-    ).mappings().all()
+    milestones = repo.get_period_milestones(row["id"])
     now = _now()
     return {
-        **dict(row),
+        "id": row["id"],
+        "name": row["name"],
+        "semester_name": row["semester_name"],
         "proposal": _window(milestones, "TOPIC_PROPOSAL", now),
         "registration": _window(milestones, "TOPIC_REGISTRATION", now),
     }
@@ -159,34 +163,18 @@ def _require_open(window: dict | None, label: str) -> None:
 
 # ---------- Hồ sơ ----------
 def _lecturer_department(db: Session, user_id: int) -> int:
-    dept = db.execute(
-        text("SELECT department_id FROM lecturer_profiles WHERE user_id = :id"), {"id": user_id}
-    ).scalar()
+    dept = UserRepository(db).get_lecturer_department_id(user_id)
     if dept is None:
         raise _http(status.HTTP_403_FORBIDDEN, "Tài khoản chưa có hồ sơ giảng viên. Liên hệ quản trị hệ thống.")
-    return int(dept)
+    return dept
 
 
 def _require_student_profile(db: Session, user_id: int) -> None:
-    if db.execute(text("SELECT 1 FROM student_profiles WHERE user_id = :id"), {"id": user_id}).first() is None:
+    if not UserRepository(db).has_student_profile(user_id):
         raise _http(status.HTTP_403_FORBIDDEN, "Tài khoản chưa có hồ sơ sinh viên. Liên hệ quản trị hệ thống.")
 
 
 # ---------- Đọc đề tài ----------
-TOPIC_SELECT = """
-    SELECT t.id, t.period_id, t.title, t.description, t.required_skills, t.max_students, t.status,
-           t.department_id, d.name AS department_name, t.created_at, t.updated_at,
-           t.theme_id, th.name AS theme_name,
-           t.lecturer_id, u.full_name AS lecturer_name, u.email AS lecturer_email,
-           lp.academic_title, lp.expertise,
-           (SELECT COUNT(*) FROM topic_registrations r WHERE r.topic_id = t.id AND r.status = 'APPROVED') AS approved_count,
-           (SELECT COUNT(*) FROM topic_registrations r WHERE r.topic_id = t.id AND r.status = 'PENDING') AS pending_count
-    FROM topics t
-    JOIN departments d ON d.id = t.department_id
-    LEFT JOIN topic_themes th ON th.id = t.theme_id
-    JOIN users u ON u.id = t.lecturer_id
-    LEFT JOIN lecturer_profiles lp ON lp.user_id = t.lecturer_id
-"""
 
 
 def _topic_dict(row) -> dict:
@@ -223,27 +211,14 @@ def _topic_dict(row) -> dict:
 
 
 def _fetch_topics(db: Session, where: str, params: dict) -> list[dict]:
-    stmt = text(f"{TOPIC_SELECT} WHERE {where} ORDER BY u.full_name, t.title")
-    lists = [k for k, v in params.items() if isinstance(v, (list, tuple))]
-    if lists:
-        stmt = stmt.bindparams(*(bindparam(k, expanding=True) for k in lists))
-    return [_topic_dict(r) for r in db.execute(stmt, params).mappings().all()]
+    return [_topic_dict(r) for r in TopicRepository(db).fetch_topics(where, params)]
 
 
 def _attach_reviews(db: Session, topics: list[dict]) -> None:
     if not topics:
         return
     by_id = {t["id"]: t for t in topics}
-    rows = db.execute(
-        text("""
-            SELECT r.id, r.topic_id, r.decision, r.note, r.created_at, u.full_name AS reviewer_name
-            FROM topic_reviews r JOIN users u ON u.id = r.reviewer_id
-            WHERE r.topic_id IN :ids
-            ORDER BY r.created_at DESC, r.id DESC
-        """).bindparams(bindparam("ids", expanding=True)),
-        {"ids": list(by_id)},
-    ).mappings().all()
-    for r in rows:
+    for r in TopicRepository(db).fetch_reviews_by_topic_ids(list(by_id)):
         by_id[r["topic_id"]]["reviews"].append({
             "id": r["id"], "decision": r["decision"], "note": r["note"],
             "reviewer_name": r["reviewer_name"], "created_at": _dt(r["created_at"]),

@@ -18,6 +18,7 @@ from sqlalchemy.orm import Session
 from app.api.dependencies import get_current_user, require_roles
 from app.api.routes.topics import _dt, _http, _lock, _notify, _now, _window, _writing
 from app.db.session import get_db
+from app.repositories.semester_repository import SemesterRepository
 from app.schemas.defense import (
     LUNCH_END,
     LUNCH_START,
@@ -65,19 +66,17 @@ def _round1(value: float) -> float:
 
 def _period(db: Session) -> dict:
     """Đợt đồ án của học kỳ hiện tại + mốc bảo vệ (DEFENSE)."""
-    row = db.execute(text("""
-        SELECT p.id, p.name, s.name AS semester_name
-        FROM thesis_periods p JOIN semesters s ON s.id = p.semester_id
-        WHERE s.is_current = 1
-        ORDER BY p.id LIMIT 1
-    """)).mappings().first()
+    repo = SemesterRepository(db)
+    row = repo.get_current_period()
     if row is None:
         raise _http(status.HTTP_404_NOT_FOUND, "Học kỳ hiện tại chưa có đợt đồ án. Liên hệ giáo vụ khoa.")
-    milestones = db.execute(
-        text("SELECT type, name, start_at, end_at FROM period_milestones WHERE period_id = :id"),
-        {"id": row["id"]},
-    ).mappings().all()
-    return {**dict(row), "defense": _window([dict(m) for m in milestones], "DEFENSE", _now())}
+    milestones = repo.get_period_milestones(row["id"])
+    return {
+        "id": row["id"],
+        "name": row["name"],
+        "semester_name": row["semester_name"],
+        "defense": _window(milestones, "DEFENSE", _now()),
+    }
 
 
 def _ids(rows) -> list[int]:
