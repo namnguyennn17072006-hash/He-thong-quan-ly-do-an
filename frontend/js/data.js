@@ -418,9 +418,17 @@
               Gửi JSON, file đọc thành base64 trong attachments[] (ReportCreateRequest của backend). -> report
             */
             submit: (projectId, data) => (useMock() ? GPM.mock.submitReport(projectId, data) : submitReport(projectId, data)),
-            /** body: {decision: APPROVED|REVISION_REQUESTED, feedback} — yêu cầu sửa bắt buộc feedback -> report */
-            review: (id, body) => (useMock() ? GPM.mock.reviewReport(id, body)
-                : GPM.api(`/api/reports/${id}/review`, { method: "POST", body })),
+            /** body: {decision: APPROVED|REVISION_REQUESTED, feedback, mark_eligible} — yêu cầu sửa bắt buộc feedback; mark_eligible chỉ cho FINAL + APPROVED -> report */
+            review: (id, body) => {
+                const payload = {
+                    decision: body.decision,
+                    feedback: body.feedback ?? null,
+                    mark_eligible: Boolean(body.mark_eligible),
+                };
+                return useMock()
+                    ? GPM.mock.reviewReport(id, payload)
+                    : GPM.api(`/api/reports/${id}/review`, { method: "POST", body: payload });
+            },
             /** Tải file đính kèm (cần token nên không dùng link thường) */
             download: (att) => (useMock() ? GPM.mock.downloadAttachment(att)
                 : GPM.download(`/api/attachments/${att.id}/download`, att.file_name)),
