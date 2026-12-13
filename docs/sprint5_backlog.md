@@ -38,7 +38,7 @@ Các quyết định ở mục 4 được nhóm chốt ngày 13/12/2026.
 | Vai trò                             | Làm gì                                                     |
 | ------------------------------------ | ------------------------------------------------------------ |
 | Giáo vụ                            | Lập, sửa (khi Nháp), hủy hội đồng                     |
-| Chủ nhiệm bộ môn (bất kỳ)      | Chốt lịch, mở lại về Nháp; mở khóa điểm đã chốt |
+| Chủ nhiệm bộ môn               | Chốt lịch, mở lại về Nháp; mở khóa điểm đã chốt — với hội đồng **có đồ án của bộ môn mình** |
 | Chủ tịch hội đồng               | Chốt điểm cả hội đồng                                 |
 | GVHD / GV phản biện / thành viên | Chấm điểm hướng dẫn / phản biện / bảo vệ           |
 | Sinh viên                           | Xem lịch của mình; xem điểm sau khi chốt               |
@@ -48,8 +48,8 @@ Các quyết định ở mục 4 được nhóm chốt ngày 13/12/2026.
 | #   | Câu hỏi                                   | Chốt                                                                                                                     |
 | --- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
 | Q1  | Ai lập, ai chốt hội đồng               | Giáo vụ lập; CNBM chốt                                                                                                |
-| Q2  | Ai chọn GV phản biện                     | Giáo vụ, khi xếp đồ án; CNBM xem lại khi chốt                                                                     |
-| Q3  | Hội đồng có thuộc bộ môn không      | Không (bảng hội đồng không có cột bộ môn). CNBM nào cũng chốt được                                        |
+| Q2  | Ai chọn GV phản biện                     | Giáo vụ, khi xếp đồ án; CNBM xem lại khi chốt. Làm theo user story "Tổ chức Hội đồng" của đặc tả Sprint 1 (giáo vụ chọn GV phản biện, chủ tịch, thư ký); mô tả vai trò HoD ghi "phân công phản biện" được hiểu là CNBM duyệt khi chốt |
+| Q3  | Hội đồng có thuộc bộ môn không      | Không (bảng hội đồng không có cột bộ môn; hội đồng gom theo chủ đề nên có thể gồm đồ án nhiều bộ môn). CNBM chốt / mở lại / mở khóa điểm được hội đồng **có ít nhất một đồ án thuộc bộ môn mình**; hội đồng liên bộ môn thì CNBM các bộ môn đó đều làm được. Đặc tả Sprint 1 ghi vai trò là "Chủ nhiệm bộ môn / Quản lý Khoa"; nhóm chốt là **Chủ nhiệm bộ môn**, vai trò Chủ nhiệm khoa để ở hướng phát triển |
 | Q4  | Đồ án nào được xếp                  | Chỉ đồ án "Đủ điều kiện bảo vệ" (Sprint 4), chưa có lịch                                                    |
 | Q5  | Số thành viên                            | 3–5: 1 Chủ tịch, 1 Thư ký, ít nhất 1 Ủy viên                                                                     |
 | Q6  | GV phản biện                              | Bắt buộc khác GVHD; không bắt buộc là thành viên hội đồng                                                     |
@@ -57,14 +57,14 @@ Các quyết định ở mục 4 được nhóm chốt ngày 13/12/2026.
 | Q8  | Giờ từng lượt                           | Tự xếp liên tiếp, mặc định 40 phút, bỏ qua nghỉ trưa 12:00–13:30                                              |
 | Q9  | Sửa sau khi chốt                          | Khóa; CNBM mở lại về Nháp (khi chưa có ai chấm) hoặc giáo vụ hủy                                              |
 | Q10 | Thông báo                                 | Khi chốt / mở lại / hủy: sinh viên, GVHD, GV phản biện, thành viên                                               |
-| Q11 | Ai xem gì                                  | SV: lượt của mình, chỉ khi đã chốt. GV: hội đồng liên quan. CNBM, giáo vụ: tất cả                         |
+| Q11 | Ai xem gì                                  | SV: lượt của mình, chỉ khi đã chốt. GV: hội đồng liên quan. CNBM, giáo vụ: tất cả (CNBM chỉ thao tác trên hội đồng có đồ án của bộ môn mình, xem Q3) |
 | Q12 | Chấm điểm                                | **Có**, theo cách của Bách Khoa: điểm đồ án = trung bình cộng điểm hướng dẫn, phản biện, bảo vệ |
 | Q13 | Dữ liệu mẫu                              | Thêm 9 đồ án đủ điều kiện (tên đề tài theo các hội đồng AIoT, An toàn không gian số, Blockchain)      |
 | Q14 | Số đồ án mỗi hội đồng               | Tối đa 10                                                                                                               |
 | Q15 | GVHD ngồi hội đồng                      | **Không được** ngồi hội đồng có đồ án mình hướng dẫn (chặn cứng)                                  |
 | Q16 | Ai chốt điểm, khi nào                   | Chủ tịch hội đồng, một lần cho cả hội đồng, khi mọi sinh viên đã đủ 3 đầu điểm                       |
 | Q17 | Điều kiện giờ khi chấm điểm bảo vệ | Bỏ: chấm được ngay khi hội đồng đã chốt lịch (để demo được)                                              |
-| Q18 | Ai hủy hội đồng, ai mở khóa điểm | Giáo vụ hủy hội đồng (khi chưa có phiếu điểm); chỉ CNBM mở khóa điểm. Không có chức năng xóa điểm |
+| Q18 | Ai hủy hội đồng, ai mở khóa điểm | Giáo vụ hủy hội đồng (khi chưa có phiếu điểm); chỉ CNBM mở khóa điểm (hội đồng có đồ án của bộ môn mình). Không có chức năng xóa điểm |
 | Q19 | Gom đồ án vào hội đồng | Theo **chủ đề đề tài** (đổi database: bảng chủ đề + cột chủ đề của đề tài). GV chọn chủ đề khi đề xuất |
 | Q20 | Rảnh / bận khi chọn giảng viên | Theo **giờ**: thành viên phải rảnh cả khung giờ hội đồng; phản biện rảnh đúng lượt của đồ án. Hiện thêm số việc trong đợt để cân tải |
 
@@ -74,7 +74,7 @@ Các quyết định ở mục 4 được nhóm chốt ngày 13/12/2026.
 
 | #  | Quy tắc                                                                                                |
 | -- | ------------------------------------------------------------------------------------------------------- |
-| R1 | Giáo vụ lập, sửa, hủy. CNBM chốt, mở lại. GV, SV chỉ xem                                       |
+| R1 | Giáo vụ lập, sửa, hủy. CNBM chốt, mở lại, mở khóa điểm — chỉ hội đồng có ít nhất một đồ án thuộc bộ môn mình (khác → 403). GV, SV chỉ xem |
 | R2 | Mã không trùng trong đợt; 1 phòng, 1 ngày; nằm trong mốc bảo vệ của đợt                   |
 | R3 | 3–5 thành viên: đúng 1 Chủ tịch, 1 Thư ký, ≥ 1 Ủy viên, không trùng người               |
 | R4 | Tối đa 10 đồ án; chỉ đồ án "Đủ điều kiện bảo vệ" của đợt, chưa có lịch            |

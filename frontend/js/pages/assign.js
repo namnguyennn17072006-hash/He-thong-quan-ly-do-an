@@ -1,7 +1,7 @@
 /*
   PB-09 — Phân công đề tài cho sinh viên chưa có đề tài.
   Không phân công theo "khoa của sinh viên" (nhiều chương trình như IT-E6, IT-E10, Việt–Pháp không gắn rõ với
-  một khoa). CNBM thấy sinh viên TOÀN TRƯỜNG chưa có đề tài và xếp vào đề tài còn chỗ CỦA KHOA MÌNH, chỉ sau
+  một khoa). CNBM thấy sinh viên TOÀN TRƯỜNG chưa có đề tài và xếp vào đề tài còn chỗ CỦA BỘ MÔN MÌNH, chỉ sau
   khi hết mốc đăng ký. Giáo vụ xem cùng danh sách (chỉ đọc). Hai CNBM chọn trùng: ai ghi trước được.
 */
 (function () {
@@ -95,7 +95,7 @@
             return;
         }
         const canAssign = data.can_assign && data.topics.length;
-        const disabledTitle = !data.can_assign ? "Chỉ phân công sau khi hết mốc đăng ký" : "Khoa không còn đề tài nào còn chỗ";
+        const disabledTitle = !data.can_assign ? "Chỉ phân công sau khi hết mốc đăng ký" : "Bộ môn không còn đề tài nào còn chỗ";
         listBox.innerHTML = `<div class="table-wrap"><table class="table table-stack">
             <thead><tr><th scope="col">Sinh viên</th><th scope="col">MSSV</th><th scope="col">Chương trình / lớp</th><th scope="col">Nguyện vọng</th>
                 ${isHead ? '<th scope="col" class="col-actions"><span class="sr-only">Thao tác</span></th>' : ""}</tr></thead>

@@ -16,7 +16,7 @@ các nguyện vọng 1..k-1 của sinh viên đó không còn chờ (đã bị t
 Hết mốc đăng ký thì bỏ quy tắc này, để giảng viên chậm xét không giữ sinh viên mãi.
 
 Phân công (/api/assignments, PB-09): sau khi hết mốc đăng ký, Chủ nhiệm bộ môn xếp sinh viên (toàn trường)
-chưa có đề tài vào một đề tài còn chỗ CỦA KHOA MÌNH. Không cần giảng viên đồng ý; giảng viên được thông báo.
+chưa có đề tài vào một đề tài còn chỗ CỦA BỘ MÔN MÌNH. Không cần giảng viên đồng ý; giảng viên được thông báo.
 Giáo vụ xem danh sách để theo dõi.
 """
 from collections.abc import Iterator
@@ -320,7 +320,7 @@ def list_department_topics(user: dict = Depends(require_roles("HEAD_OF_DEPT")), 
     topics = _fetch_topics(db, "t.period_id = :pid AND t.department_id = :dept", {"pid": period["id"], "dept": dept})
     _attach_reviews(db, topics)
     _attach_students(db, topics)
-    # Thống kê theo CHỖ trong đề tài của khoa (không theo "sinh viên của khoa": nhiều chương trình như
+    # Thống kê theo CHỖ trong đề tài của bộ môn (không theo "sinh viên của khoa": nhiều chương trình như
     # IT-E6, IT-E10, Việt–Pháp không gắn rõ với một khoa) + số sinh viên toàn trường chưa có đề tài.
     approved_topics = [t for t in topics if t["status"] == "APPROVED"]
     dept_name = db.execute(text("SELECT name FROM departments WHERE id = :id"), {"id": dept}).scalar()
@@ -1046,7 +1046,7 @@ def assign_student(
 ):
     """
     Chỉ sau khi hết mốc đăng ký. Sinh viên thuộc bất kỳ chương trình / khoa nào; đề tài phải đã duyệt,
-    còn chỗ và thuộc khoa của CNBM. Ghi một nguyện vọng APPROVED (ghi chú "Chủ nhiệm bộ môn phân công")
+    còn chỗ và thuộc bộ môn của CNBM. Ghi một nguyện vọng APPROVED (ghi chú "Chủ nhiệm bộ môn phân công")
     để số chỗ và lịch sử thống nhất, rồi xếp vào nhóm đồ án như khi giảng viên nhận.
     """
     period = _current_period(db)

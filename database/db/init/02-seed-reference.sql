@@ -5,7 +5,7 @@ SET NAMES utf8mb4;
 INSERT INTO roles (id, code, name, description) VALUES
   (1, 'STUDENT', 'Sinh viên (Student)', 'Người thực hiện đồ án: đăng ký đề tài, nộp báo cáo, đặt lịch họp, xem lịch bảo vệ và xem điểm.'),
   (2, 'LECTURER', 'Giảng viên hướng dẫn / Phản biện (Lecturer)', 'Ra đề tài, duyệt sinh viên, giao task, theo dõi tiến độ, lên lịch họp và chấm điểm.'),
-  (3, 'HEAD_OF_DEPT', 'Chủ nhiệm bộ môn / Quản lý Khoa (Head of Dept)', 'Kiểm duyệt danh sách đề tài, phân công phản biện, chốt hội đồng và thống kê.'),
+  (3, 'HEAD_OF_DEPT', 'Chủ nhiệm bộ môn (Head of Dept)', 'Kiểm duyệt danh sách đề tài, phân công phản biện, chốt hội đồng và thống kê.'),
   (4, 'ACADEMIC_STAFF', 'Giáo vụ Khoa (Academic Staff)', 'Tổ chức hội đồng, phân công phòng ốc, lên lịch bảo vệ chính thức.'),
   (5, 'ADMIN', 'Quản trị hệ thống (System Admin)', 'Thiết lập môi trường, cấp phát tài khoản, phân quyền và bảo trì dữ liệu.');
 

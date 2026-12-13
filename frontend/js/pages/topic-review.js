@@ -45,7 +45,7 @@
         document.getElementById("subtitle").textContent =
             `${period.name} · ${dept}. Đề tài được duyệt sẽ hiện ngay cho sinh viên đăng ký.`;
         const s = stats[0];
-        // Chỗ trong đề tài của khoa (không đếm "sinh viên của khoa": nhiều chương trình không gắn với một khoa)
+        // Chỗ trong đề tài của bộ môn (không đếm "sinh viên của khoa": nhiều chương trình không gắn với một khoa)
         const pct = s && s.seats_total ? Math.round((s.seats_taken / s.seats_total) * 100) : 0;
         document.getElementById("props").innerHTML = `
             <span class="prop"><span class="num">${topics.length}</span> đề tài</span>

@@ -117,7 +117,7 @@ flowchart LR
     C6_i3(["Bắt buộc nhập lý do từ chối"]):::sub
     C7(["C7. Xem nguyện vọng đăng ký và danh sách chưa có đề tài"]):::uc
     C8(["C8. Phân công sinh viên chưa có đề tài (sau mốc ĐK)"]):::uc
-    C8_i1(["Kiểm tra hết mốc ĐK, đề tài của khoa còn chỗ và thêm SV vào nhóm"]):::sub
+    C8_i1(["Kiểm tra hết mốc ĐK, đề tài của bộ môn còn chỗ và thêm SV vào nhóm"]):::sub
   end
   GV --- C1a
   C1_x1 -.->|"«extend»"| C1a
@@ -335,7 +335,7 @@ flowchart LR
 | C6a | Chấp nhận nguyện vọng của sinh viên | GV | `TOPIC_REGISTRATION`: R,A | `topic_registrations`, `thesis_projects`, `thesis_project_members` | Trigger `trg_topic_reg_bu`; kiểm tra NV trên (trong mốc ĐK), tự hủy NV khác của SV, tự từ chối NV chờ nếu đề tài vừa đủ |
 | C6b | Từ chối nguyện vọng của sinh viên | GV | `TOPIC_REGISTRATION`: R,A | `topic_registrations` (`status = REJECTED`, `decision_note`, `decided_by`) | Bắt buộc nhập lý do từ chối |
 | C7 | Xem nguyện vọng đăng ký và danh sách chưa có đề tài | Giáo vụ, CNBM | `TOPIC_REGISTRATION`: R | `topic_registrations`, `thesis_project_members` |  |
-| C8 | Phân công sinh viên chưa có đề tài (sau mốc ĐK) | CNBM | `TOPIC_REGISTRATION`: A (phân công sau mốc ĐK) | `topic_registrations`, `thesis_projects`, `thesis_project_members`, `notifications` | CNBM xếp SV toàn trường chưa có đề tài vào đề tài còn chỗ của khoa mình |
+| C8 | Phân công sinh viên chưa có đề tài (sau mốc ĐK) | CNBM | `TOPIC_REGISTRATION`: A (phân công sau mốc ĐK) | `topic_registrations`, `thesis_projects`, `thesis_project_members`, `notifications` | CNBM xếp SV toàn trường chưa có đề tài vào đề tài còn chỗ của bộ môn mình |
 | D1 | Tạo mốc tiến độ theo tuần/tháng | GV | `PROJECT_MILESTONE`: C,U,D | `project_milestones` (`milestone_type`, `due_date`) | Hỗ trợ theo dõi tuần/tháng |
 | D2 | Giao và quản lý task | GV | `PROJECT_MILESTONE`: C,U,D | `tasks`, `notifications` |  |
 | D3 | Xem mốc tiến độ và task | SV, GV, Giáo vụ, CNBM | `PROJECT_MILESTONE`: R | `project_milestones`, `tasks` |  |

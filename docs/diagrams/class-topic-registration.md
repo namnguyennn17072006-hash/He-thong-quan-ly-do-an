@@ -97,7 +97,7 @@ classDiagram
   }
 
   LecturerProfile "1" --> "0..*" Topic : đề xuất / hướng dẫn
-  Department "1" <-- "0..*" Topic : thuộc khoa
+  Department "1" <-- "0..*" Topic : thuộc bộ môn
   Topic "1" *-- "0..*" TopicReview : lịch sử duyệt
   Topic "1" -- "0..*" TopicRegistration : nhận đăng ký
   StudentProfile "1" -- "0..*" TopicRegistration : gửi tối đa 3 NV
@@ -303,6 +303,6 @@ classDiagram
 
 1. **Một file `topics.py` cho cả Sprint 3:** Đề tài, nguyện vọng và phân công nằm chung trong `backend/app/api/routes/topics.py` với 3 router (`topics_router`, `registrations_router`, `assignments_router`); không có tầng Service/Repository, các hàm tự chạy SQL. Hàm `_admit_student()` được cả `decide_registration()` (GV nhận SV) và `assign_student()` (CNBM phân công) dùng chung để tạo/ghép `thesis_projects` và `thesis_project_members`.
 2. **Bản nháp nguyện vọng trên trình duyệt (`topics.js`, `registration.js` qua `GPM.prefDraft` trong `topic-ui.js`):** Trước khi sinh viên bấm gửi (`PUT /api/registrations/me`), danh sách NV1–NV3 được lưu tạm ở `localStorage` phía trình duyệt để tránh giảng viên nhìn thấy các lựa chọn chưa hoàn tất.
-3. **Phạm vi khoa khi sinh viên đăng ký vs. CNBM phân công (PB-09):** Sinh viên được chọn đề tài thuộc bất kỳ khoa nào; sau khi hết mốc đăng ký, mọi CNBM đều nhìn thấy toàn bộ sinh viên toàn trường chưa có đề tài nhưng chỉ phân công được vào đề tài đã duyệt và còn chỗ **của khoa mình** (không cần giảng viên đồng ý).
+3. **Phạm vi bộ môn khi sinh viên đăng ký vs. CNBM phân công (PB-09):** Sinh viên được chọn đề tài thuộc bất kỳ bộ môn nào; sau khi hết mốc đăng ký, mọi CNBM đều nhìn thấy toàn bộ sinh viên toàn trường chưa có đề tài nhưng chỉ phân công được vào đề tài đã duyệt và còn chỗ **của bộ môn mình** (không cần giảng viên đồng ý).
 4. **Giới hạn khóa dòng trong môi trường kiểm thử:** Khi chạy MySQL thật, hàm `_lock(db)` thêm `FOR UPDATE` vào các câu `SELECT` đọc đề tài/nguyện vọng trước khi ghi; khi chạy unit test trên SQLite in-memory, `_lock(db)` trả chuỗi rỗng nên mệnh đề `FOR UPDATE` được bỏ qua.
 5. **Trạng thái đề tài theo CSDL:** `Topic.status` dùng đúng ENUM `topics.status` trong `01-schema.sql` (`PENDING_APPROVAL`, `APPROVED`, `REJECTED`, `REVISION_REQUESTED`, `CLOSED`). Theo chốt Sprint 3 (Q6, Q12), không có trạng thái Nháp (`DRAFT`): đề tài tạo mới vào thẳng `PENDING_APPROVAL`; GV chỉ sửa được đề tài `PENDING_APPROVAL` / `REVISION_REQUESTED` (`isEditableByLecturer`) và chỉ xóa được đề tài chưa duyệt, chưa có SV đăng ký (`isDeletableByLecturer`).

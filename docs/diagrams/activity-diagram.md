@@ -473,16 +473,16 @@ flowchart TD
 
 ## AD11. Phân công sinh viên chưa có đề tài (Use case C8)
 
-Sau khi hết mốc đăng ký, Chủ nhiệm bộ môn xem danh sách sinh viên toàn trường chưa có đề tài và xếp vào đề tài đã duyệt, còn chỗ thuộc khoa mình (PB-09).
+Sau khi hết mốc đăng ký, Chủ nhiệm bộ môn xem danh sách sinh viên toàn trường chưa có đề tài và xếp vào đề tài đã duyệt, còn chỗ thuộc bộ môn mình (PB-09).
 
 ```mermaid
 flowchart TD
-  S(["Bắt đầu"]):::term --> A["CNBM xem danh sách SV toàn trường chưa có đề tài<br/>và đề tài còn chỗ của khoa mình"]:::cnbm
+  S(["Bắt đầu"]):::term --> A["CNBM xem danh sách SV toàn trường chưa có đề tài<br/>và đề tài còn chỗ của bộ môn mình"]:::cnbm
   A --> B{"Đã hết mốc đăng ký<br/>TOPIC_REGISTRATION?"}:::dec
   B -->|"Chưa"| X1["Khóa nút Phân công (chỉ xem)"]:::sys
   X1 --> Z(["Kết thúc"]):::term
-  B -->|"Rồi"| C["CNBM chọn SV, đề tài của khoa<br/>và nhập ghi chú (tùy chọn)"]:::cnbm
-  C --> D{"Đề tài thuộc khoa CNBM,<br/>APPROVED và còn chỗ?"}:::dec
+  B -->|"Rồi"| C["CNBM chọn SV, đề tài của bộ môn<br/>và nhập ghi chú (tùy chọn)"]:::cnbm
+  C --> D{"Đề tài thuộc bộ môn CNBM,<br/>APPROVED và còn chỗ?"}:::dec
   D -->|"Không"| X2["Báo lỗi điều kiện đề tài"]:::sys
   X2 --> C
   D -->|"Có"| E{"SV chưa có trong<br/>thesis_project_members?"}:::dec

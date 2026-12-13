@@ -383,7 +383,8 @@ def list_topics(
     db: Session = Depends(get_db),
 ):
     _get_semester_or_404(db, semester_id)
-    if include_unapproved and not set(user["roles"]).intersection({"LECTURER", "HEAD_OF_DEPT", "ACADEMIC_STAFF", "ADMIN"}):
+    roles = set(user["roles"])
+    if include_unapproved and not roles.intersection({"LECTURER", "HEAD_OF_DEPT", "ACADEMIC_STAFF", "ADMIN"}):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Bạn không có quyền xem đề tài chưa duyệt",
@@ -397,10 +398,18 @@ def list_topics(
         JOIN users u ON u.id = t.lecturer_id
         WHERE p.semester_id = :semester_id
     """
+    params: dict = {"semester_id": semester_id}
     if not include_unapproved:
         sql += " AND t.status = 'APPROVED'"
+    elif not roles & {"ACADEMIC_STAFF", "ADMIN"}:
+        # Cùng luật với Sprint 3: đề tài chưa duyệt chỉ người đề xuất và CNBM của bộ môn đó xem được.
+        sql += " AND (t.status = 'APPROVED' OR t.lecturer_id = :uid"
+        params["uid"] = user["id"]
+        if "HEAD_OF_DEPT" in roles:
+            sql += " OR t.department_id = (SELECT department_id FROM lecturer_profiles WHERE user_id = :uid)"
+        sql += ")"
     sql += " ORDER BY t.title"
-    return db.execute(text(sql), {"semester_id": semester_id}).mappings().all()
+    return db.execute(text(sql), params).mappings().all()
 
 
 @router.get("/{semester_id}/projects", response_model=list[ProjectOut])

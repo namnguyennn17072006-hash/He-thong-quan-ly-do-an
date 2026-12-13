@@ -21,10 +21,10 @@ except ImportError:  # chạy dạng `python -m unittest tests.test_sprint3`
 FMT = "%Y-%m-%d %H:%M:%S"
 
 # Tài khoản dùng trong test
-HEAD_CS = "head.cs@demo.edu.vn"   # id 2: GV + CNBM khoa 1
+HEAD_CS = "head.cs@demo.edu.vn"   # id 2: GV + CNBM bộ môn 1
 GV_CS = "gv.cs@demo.edu.vn"       # id 3: GV khoa 1
 GV_CE = "gv.ce@demo.edu.vn"       # id 4: GV khoa 2
-HEAD_CE = "head.ce@demo.edu.vn"   # id 5: GV + CNBM khoa 2
+HEAD_CE = "head.ce@demo.edu.vn"   # id 5: GV + CNBM bộ môn 2
 SV_A, SV_B, SV_C = "a@sis.demo.edu.vn", "b@sis.demo.edu.vn", "c@sis.demo.edu.vn"   # id 10, 11, 12
 STAFF = "staff@demo.edu.vn"       # id 6: giáo vụ
 
@@ -157,10 +157,10 @@ class Sprint3Tests(unittest.TestCase):
         self.assertEqual(topic["status"], "PENDING_APPROVAL")
         self.assertEqual(topic["department_id"], 1)
         self.assertEqual(topic["lecturer"]["expertise"], "Thị giác máy tính")
-        self.assertIn("TOPIC_SUBMITTED", self.notifications(2))   # CNBM khoa 1 được báo
+        self.assertIn("TOPIC_SUBMITTED", self.notifications(2))   # CNBM bộ môn 1 được báo
         self.assertNotIn("TOPIC_SUBMITTED", self.notifications(5))
 
-        # CNBM khoa khác không duyệt được; từ chối / yêu cầu sửa phải có lý do
+        # CNBM bộ môn khác không duyệt được; từ chối / yêu cầu sửa phải có lý do
         code, _ = self.call(HEAD_CE, "POST", f"/api/topics/{topic['id']}/review", {"decision": "APPROVED"})
         self.assertEqual(code, 403)
         code, _ = self.call(GV_CS, "POST", f"/api/topics/{topic['id']}/review", {"decision": "APPROVED"})
@@ -213,7 +213,7 @@ class Sprint3Tests(unittest.TestCase):
         code, _ = self.call(GV_CS, "DELETE", "/api/topics/4")
         self.assertEqual(code, 204)
 
-        # CNBM chỉ thấy đề tài khoa mình, kèm thống kê chỗ trong đề tài của khoa + sinh viên toàn trường chưa có đề tài
+        # CNBM chỉ thấy đề tài bộ môn mình, kèm thống kê chỗ trong đề tài của bộ môn + sinh viên toàn trường chưa có đề tài
         code, review = self.call(HEAD_CS, "GET", "/api/topics/review")
         self.assertEqual(code, 200)
         self.assertTrue(all(t["department_id"] == 1 for t in review["topics"]))
@@ -409,7 +409,7 @@ class Sprint3Tests(unittest.TestCase):
     def test_head_assigns_students_without_topic(self):
         """
         PB-09 (hướng A): hết mốc đăng ký, CNBM xếp sinh viên TOÀN TRƯỜNG chưa có đề tài vào đề tài còn chỗ
-        CỦA KHOA MÌNH; giáo vụ chỉ xem; hai CNBM chọn trùng thì người sau nhận 409 nói rõ ai đã phân công.
+        CỦA BỘ MÔN MÌNH; giáo vụ chỉ xem; hai CNBM chọn trùng thì người sau nhận 409 nói rõ ai đã phân công.
         """
         self._windows("closed", "open")
         self.call(SV_B, "PUT", "/api/registrations/me", {"preferences": [{"topic_id": 1}]})
@@ -423,7 +423,7 @@ class Sprint3Tests(unittest.TestCase):
         # Sinh viên toàn trường (cả sinh viên "khoa" CE), không lọc theo khoa của sinh viên
         self.assertEqual({s["student_code"]: s["registration_state"] for s in ov["students"]},
                          {"20224001": "NONE", "20224002": "PENDING", "20234003": "NONE"})
-        self.assertEqual({t["id"] for t in ov["topics"]}, {1, 2})   # chỉ đề tài đã duyệt, còn chỗ, của khoa CS
+        self.assertEqual({t["id"] for t in ov["topics"]}, {1, 2})   # chỉ đề tài đã duyệt, còn chỗ, của bộ môn CS
         self.assertFalse(ov["can_assign"])
         self.assertIn("sau khi hết mốc đăng ký", ov["blocked_reason"])
         code, _ = self.call(HEAD_CS, "POST", "/api/assignments", {"student_id": 10, "topic_id": 1})
@@ -470,7 +470,7 @@ class Sprint3Tests(unittest.TestCase):
         code, _ = self.call(HEAD_CS, "POST", "/api/assignments", {"student_id": 11, "topic_id": 1})
         self.assertEqual(code, 409)   # đề tài đã đủ
 
-        # CNBM CE xếp được sinh viên "khoa" CS (B) vào đề tài của khoa CE — không phân công theo khoa sinh viên
+        # CNBM CE xếp được sinh viên "khoa" CS (B) vào đề tài của bộ môn CE — không phân công theo khoa sinh viên
         code, ov_ce = self.call(HEAD_CE, "POST", "/api/assignments", {"student_id": 11, "topic_id": 3})
         self.assertEqual(code, 200)
         self.assertEqual([s["student_code"] for s in ov_ce["students"]], ["20234003"])
@@ -478,7 +478,7 @@ class Sprint3Tests(unittest.TestCase):
             advisor = db.execute(text("SELECT advisor_id FROM thesis_projects WHERE topic_id = 3")).scalar()
         self.assertEqual(advisor, 4)   # GVHD là giảng viên của đề tài, không phải CNBM
 
-        # Thống kê của CNBM: chỗ trong đề tài của khoa + sinh viên toàn trường chưa có đề tài
+        # Thống kê của CNBM: chỗ trong đề tài của bộ môn + sinh viên toàn trường chưa có đề tài
         code, review = self.call(HEAD_CS, "GET", "/api/topics/review")
         self.assertEqual({k: review["stats"][0][k] for k in ("seats_total", "seats_taken", "students_unassigned")},
                          {"seats_total": 3, "seats_taken": 1, "students_unassigned": 1})

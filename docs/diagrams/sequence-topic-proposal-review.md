@@ -52,7 +52,7 @@ sequenceDiagram
     DB-->>R: topic / null
     alt Không tìm thấy đề tài
       R-->>UI_HD: 404 Không tìm thấy đề tài
-    else Đề tài không thuộc khoa của CNBM (_lecturer_department)
+    else Đề tài không thuộc bộ môn của CNBM (_lecturer_department)
       R-->>UI_HD: 403 Đề tài không thuộc bộ môn bạn phụ trách
     else Trạng thái không còn PENDING_APPROVAL
       R-->>UI_HD: 409 Đề tài không còn ở trạng thái chờ duyệt

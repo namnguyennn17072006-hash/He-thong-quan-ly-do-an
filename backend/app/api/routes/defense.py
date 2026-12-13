@@ -188,11 +188,32 @@ def _has_grades(db: Session, council_id: int) -> bool:
     ).first())
 
 
+def _head_department(db: Session, user: dict) -> int | None:
+    """Bộ môn của CNBM đang đăng nhập (None nếu không phải CNBM hoặc chưa gắn bộ môn)."""
+    if "HEAD_OF_DEPT" not in user["roles"]:
+        return None
+    return db.execute(
+        text("SELECT department_id FROM lecturer_profiles WHERE user_id = :uid"), {"uid": user["id"]}
+    ).scalar()
+
+
+def _head_owns(db: Session, sessions: list[dict], user: dict) -> bool:
+    """R1: CNBM chỉ chốt / mở lại / mở khóa điểm hội đồng có ít nhất một đồ án thuộc bộ môn mình.
+    Hội đồng gom theo chủ đề nên có thể gồm đồ án nhiều bộ môn: CNBM của bộ môn nào có đồ án trong đó cũng làm được."""
+    dept = _head_department(db, user)
+    return dept is not None and any(s["department_id"] == dept for s in sessions)
+
+
+def _require_head_of(db: Session, council_id: int, user: dict) -> None:
+    if not _head_owns(db, _sessions_of(db, [council_id])[council_id], user):
+        raise _http(status.HTTP_403_FORBIDDEN, "Hội đồng không có đồ án nào thuộc bộ môn bạn phụ trách")
+
+
 def _council_out(db: Session, c: dict, members: list[dict], sessions: list[dict], user: dict) -> dict:
     roles = set(user["roles"])
     st = c["status"]
     staff = "ACADEMIC_STAFF" in roles
-    head = "HEAD_OF_DEPT" in roles
+    head = "HEAD_OF_DEPT" in roles and _head_owns(db, sessions, user)
     chair = next((m for m in members if m["role"] == "CHAIR"), None)
     graded = _has_grades(db, c["id"]) if st in ("DRAFT", "APPROVED") else st == "COMPLETED"
     return {
@@ -820,6 +841,7 @@ def approve_council(
     data = _stored_dict(db, c)
     if not data["sessions"]:
         raise _http(status.HTTP_400_BAD_REQUEST, "Hội đồng chưa có đồ án nào")
+    _require_head_of(db, council_id, user)
     _lock_resources(db, data)
     if _council_row(db, council_id, lock=True)["status"] != "DRAFT":   # CNBM khác vừa chốt / giáo vụ vừa hủy
         raise _http(status.HTTP_409_CONFLICT, "Hội đồng vừa được chốt hoặc hủy, tải lại trang")
@@ -844,6 +866,7 @@ def reopen_council(
     c = _council_row(db, council_id, lock=True)
     if c["status"] != "APPROVED":
         raise _http(status.HTTP_409_CONFLICT, "Chỉ mở lại được hội đồng đã chốt")
+    _require_head_of(db, council_id, user)
     if _has_grades(db, council_id):
         raise _http(status.HTTP_409_CONFLICT, "Đã có người chấm điểm trong hội đồng này, không mở lại được")
     with _writing(db):
@@ -1027,6 +1050,7 @@ def unlock_council(
     c = _council_row(db, council_id, lock=True)
     if c["status"] != "COMPLETED":
         raise _http(status.HTTP_409_CONFLICT, "Hội đồng chưa chốt điểm")
+    _require_head_of(db, council_id, user)
     now = _now()
     project_ids = [s["project_id"] for s in _sessions_of(db, [council_id])[council_id]]
     with _writing(db):

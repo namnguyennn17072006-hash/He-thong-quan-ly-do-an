@@ -921,11 +921,19 @@ class BackendSprint2Tests(unittest.TestCase):
             "GET", "/api/semesters/2/topics", headers=self._auth_header(sv_token), query={"include_unapproved": "true"}
         )
         self.assertEqual(code, 403)
+        # Giảng viên chỉ thấy đề tài chưa duyệt của chính mình (topic 3 chờ duyệt là của thầy An)
         code, topics_lec, _ = self.client.request(
             "GET", "/api/semesters/2/topics", headers=self._auth_header(lecturer_token), query={"include_unapproved": "true"}
         )
         self.assertEqual(code, 200)
-        self.assertEqual(len(topics_lec), 2)
+        self.assertEqual([t["id"] for t in topics_lec], [2])
+        # CNBM thấy đề tài chưa duyệt của bộ môn mình; giáo vụ thấy tất cả
+        for token in (self._login("an.tran@demo.edu.vn"), staff_token):
+            code, topics_all, _ = self.client.request(
+                "GET", "/api/semesters/2/topics", headers=self._auth_header(token), query={"include_unapproved": "true"}
+            )
+            self.assertEqual(code, 200)
+            self.assertEqual(len(topics_all), 2)
 
         # Archive: student does NOT see final_score; lecturer DOES see final_score
         code, arch_sv, _ = self.client.request("GET", "/api/semesters/1/archive", headers=self._auth_header(sv_token))

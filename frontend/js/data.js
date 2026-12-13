@@ -63,7 +63,7 @@
             pending: d.topics.filter((t) => t.status === "PENDING_APPROVAL")
                 .sort((a, b) => GPM.toDate(a.updated_at) - GPM.toDate(b.updated_at))
                 .map((t) => ({ title: t.title, lecturer: t.lecturer.full_name, submitted_at: t.updated_at })),
-            // Chỗ trong đề tài của khoa + sinh viên toàn trường chưa có đề tài (không đếm "sinh viên của khoa")
+            // Chỗ trong đề tài của bộ môn + sinh viên toàn trường chưa có đề tài (không đếm "sinh viên của khoa")
             seats: stat ? { total: stat.seats_total, taken: stat.seats_taken, unassigned: stat.students_unassigned } : null,
         };
     }
@@ -353,7 +353,7 @@
         },
 
         /*
-          Sinh viên toàn trường chưa có đề tài. CNBM: phân công vào đề tài còn chỗ của khoa mình (sau mốc đăng ký).
+          Sinh viên toàn trường chưa có đề tài. CNBM: phân công vào đề tài còn chỗ của bộ môn mình (sau mốc đăng ký).
           Giáo vụ: chỉ xem (scope = "STAFF").
         */
         assignments: {
@@ -373,7 +373,7 @@
                   status: TODO|IN_PROGRESS|DONE, assignee: {id, full_name}|null (null = cả nhóm), completed_at, is_overdue}
         */
         progress: {
-            /** -> {period: {id, name}, scope, projects: [project]} — GV: nhóm mình hướng dẫn; SV: nhóm của mình; CNBM: nhóm của khoa; giáo vụ: tất cả */
+            /** -> {period: {id, name}, scope, projects: [project]} — GV: nhóm mình hướng dẫn; SV: nhóm của mình; CNBM: nhóm của bộ môn; giáo vụ: tất cả */
             projects: () => (useMock() ? GPM.mock.progressProjects() : projectList()),
             /** -> {project, me_id, can_manage, can_update_status, milestones: [milestone], tasks: [task + can_update_status]} */
             detail: (id) => (useMock() ? GPM.mock.progressDetail(id) : projectDetail(id)),

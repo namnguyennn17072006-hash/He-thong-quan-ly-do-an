@@ -72,7 +72,7 @@ Mọi endpoint làm việc trên đợt đồ án (đầu tiên) của học k�
 |---|---|---|
 | `GET /api/topics` | Mọi vai trò | Đề tài đã duyệt; sinh viên có thêm `my_registration` cho đề tài đã chọn |
 | `GET /api/topics/mine` | `LECTURER` | Đề tài của mình (mọi trạng thái), kèm `reviews[]`, `students[]` |
-| `GET /api/topics/review` | `HEAD_OF_DEPT` | Đề tài thuộc bộ môn của mình + `stats` (`seats_total` / `seats_taken`: chỗ trong đề tài của khoa; `students_unassigned`: sinh viên toàn trường chưa có đề tài) |
+| `GET /api/topics/review` | `HEAD_OF_DEPT` | Đề tài thuộc bộ môn của mình + `stats` (`seats_total` / `seats_taken`: chỗ trong đề tài của bộ môn; `students_unassigned`: sinh viên toàn trường chưa có đề tài) |
 | `POST /api/topics` | `LECTURER` | `{title, description, required_skills, max_students (1-5)}` — chỉ trong mốc đề xuất; trạng thái `PENDING_APPROVAL` |
 | `PUT /api/topics/{id}` | `LECTURER` (chủ đề tài) | Sửa đề tài chờ duyệt (trong mốc đề xuất) hoặc cần chỉnh sửa (tới hết mốc đăng ký); sửa xong quay về `PENDING_APPROVAL` |
 | `DELETE /api/topics/{id}` | `LECTURER` (chủ đề tài) | Chỉ đề tài chưa được duyệt và chưa có đăng ký |
@@ -82,8 +82,8 @@ Mọi endpoint làm việc trên đợt đồ án (đầu tiên) của học k�
 | `POST /api/registrations/{id}/cancel` | `STUDENT` | Huỷ nguyện vọng đang chờ, trong mốc đăng ký |
 | `GET /api/registrations/incoming` | `LECTURER` | Nguyện vọng vào các đề tài đã duyệt của mình (NV1 trước, ai đăng ký trước xếp trước) |
 | `POST /api/registrations/{id}/decision` | `LECTURER` (chủ đề tài) | `{decision: APPROVED \| REJECTED, note}` — từ chối bắt buộc `note` |
-| `GET /api/assignments` | `HEAD_OF_DEPT`, `ACADEMIC_STAFF` | Sinh viên **toàn trường** chưa có đề tài trong đợt (`registration_state`: `NONE` / `PENDING` / `NO_RESULT`) + đề tài còn chỗ (CNBM: của khoa mình, `scope = HEAD`; giáo vụ: toàn trường, `scope = STAFF`, chỉ xem) |
-| `POST /api/assignments` | `HEAD_OF_DEPT` | `{student_id, topic_id, note}` — chỉ sau khi hết mốc đăng ký; sinh viên bất kỳ (không xét khoa của sinh viên vì nhiều chương trình không gắn với một khoa); đề tài phải của khoa CNBM, đã duyệt, còn chỗ; ghi nguyện vọng `APPROVED` ("Chủ nhiệm bộ môn phân công") rồi xếp vào nhóm như khi giảng viên nhận. Sinh viên đã có đề tài → 409 nói rõ đề tài / người / thời điểm |
+| `GET /api/assignments` | `HEAD_OF_DEPT`, `ACADEMIC_STAFF` | Sinh viên **toàn trường** chưa có đề tài trong đợt (`registration_state`: `NONE` / `PENDING` / `NO_RESULT`) + đề tài còn chỗ (CNBM: của bộ môn mình, `scope = HEAD`; giáo vụ: toàn trường, `scope = STAFF`, chỉ xem) |
+| `POST /api/assignments` | `HEAD_OF_DEPT` | `{student_id, topic_id, note}` — chỉ sau khi hết mốc đăng ký; sinh viên bất kỳ (không xét khoa của sinh viên vì nhiều chương trình không gắn với một khoa); đề tài phải của bộ môn CNBM, đã duyệt, còn chỗ; ghi nguyện vọng `APPROVED` ("Chủ nhiệm bộ môn phân công") rồi xếp vào nhóm như khi giảng viên nhận. Sinh viên đã có đề tài → 409 nói rõ đề tài / người / thời điểm |
 
 Khi giảng viên **chấp nhận** một nguyện vọng (một transaction, khoá dòng đề tài bằng `FOR UPDATE`):
 1. Kiểm tra đề tài còn chỗ, sinh viên chưa được nhận ở đề tài khác trong đợt, và **NV trên xét trước**: nguyện vọng thứ k chỉ nhận được khi các NV 1..k-1 của sinh viên không còn `PENDING` (409 nếu vi phạm). Quy tắc chỉ áp dụng tới hết mốc đăng ký. `GET /api/registrations/incoming` trả `waiting_for_rank` (NV đang chặn, hoặc `null`) cho từng nguyện vọng.

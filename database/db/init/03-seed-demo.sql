@@ -76,7 +76,7 @@ INSERT INTO lecturer_profiles (user_id, lecturer_code, academic_title, expertise
 
 -- Lớp theo chương trình thật của trường: IT1 (KHMT), IT2 (KTMT), IT-E6, IT-E7, IT-E10, IT-EP (Việt–Pháp)…
 -- Nhiều chương trình không gắn rõ với một khoa, nên department_id của sinh viên chỉ để tham khảo:
--- phân công không dựa vào nó (CNBM xếp sinh viên toàn trường vào đề tài còn chỗ của khoa mình).
+-- phân công không dựa vào nó (CNBM xếp sinh viên toàn trường vào đề tài còn chỗ của bộ môn mình).
 INSERT INTO student_profiles (user_id, student_code, class_name, cohort, department_id) VALUES
   (8,  '20224012', 'IT1-01 K67',    'K67', 1),
   (9,  '20224157', 'IT1-01 K67',    'K67', 1),

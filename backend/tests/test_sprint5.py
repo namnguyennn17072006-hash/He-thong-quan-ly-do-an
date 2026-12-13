@@ -280,6 +280,35 @@ class Sprint5Tests(unittest.TestCase):
         # Hội đồng đã hủy không chốt được
         self.assertEqual(self.call(HEAD, "POST", f"/api/councils/{cid}/approve")[0], 409)
 
+    def test_head_acts_only_on_councils_with_own_department(self):
+        # GV7 kiêm CNBM bộ môn 2. Hội đồng chỉ có đồ án 3 (bộ môn 2): CNBM bộ môn 1 xem được nhưng không chốt được (R1)
+        with self.SessionLocal() as db:
+            db.execute(text("INSERT INTO user_roles (user_id, role_id) VALUES (7,3)"))
+            db.commit()
+        cid = self.create(members=[{"lecturer_id": 2, "role": "CHAIR"}, {"lecturer_id": 8, "role": "SECRETARY"},
+                                   {"lecturer_id": 9, "role": "MEMBER"}],
+                          sessions=[{"project_id": 3, "reviewer_id": 4}])["id"]
+        code, data = self.call(HEAD, "GET", "/api/councils")
+        self.assertEqual(code, 200, data)
+        self.assertFalse(next(c for c in data["councils"] if c["id"] == cid)["can_approve"])
+        code, data = self.call(HEAD, "POST", f"/api/councils/{cid}/approve")
+        self.assertEqual(code, 403, data)
+        self.assertIn("bộ môn bạn phụ trách", data["detail"])
+        code, data = self.call(GV7, "POST", f"/api/councils/{cid}/approve")
+        self.assertEqual((code, data["status"]), (200, "APPROVED"))
+        self.assertEqual(self.call(HEAD, "POST", f"/api/councils/{cid}/reopen")[0], 403)
+        code, data = self.call(GV7, "POST", f"/api/councils/{cid}/reopen")
+        self.assertEqual((code, data["status"]), (200, "DRAFT"))
+        # Hội đồng có đồ án của cả hai bộ môn: CNBM nào cũng chốt được
+        code, data = self.call(STAFF, "PUT", f"/api/councils/{cid}", self.council_body(
+            members=[{"lecturer_id": 2, "role": "CHAIR"}, {"lecturer_id": 8, "role": "SECRETARY"}, {"lecturer_id": 9, "role": "MEMBER"}],
+            sessions=[{"project_id": 1, "reviewer_id": 4}, {"project_id": 3, "reviewer_id": 7}]))
+        self.assertEqual(code, 200, data)
+        self.assertTrue(self.call(HEAD, "GET", f"/api/councils/{cid}")[1]["can_approve"])
+        self.assertTrue(self.call(GV7, "GET", f"/api/councils/{cid}")[1]["can_approve"])
+        code, data = self.call(HEAD, "POST", f"/api/councils/{cid}/approve")
+        self.assertEqual((code, data["status"]), (200, "APPROVED"))
+
     # =================================================================
     # S5.3 — Chấm điểm và chốt điểm
     # =================================================================
@@ -341,6 +370,12 @@ class Sprint5Tests(unittest.TestCase):
         self.assertEqual(self.grade(GV3, 1, 10, "ADVISOR", 9)[0], 409)
         self.assertEqual(self.call(STAFF, "POST", f"/api/councils/{cid}/cancel")[0], 409)
 
+        # CNBM bộ môn khác (hội đồng chỉ có đồ án bộ môn 1) không mở khóa được (R1)
+        with self.SessionLocal() as db:
+            db.execute(text("INSERT INTO user_roles (user_id, role_id) VALUES (9,3)"))   # GV9 kiêm CNBM bộ môn 2
+            db.commit()
+        code, data = self.call("gv9@demo.edu.vn", "POST", f"/api/councils/{cid}/unlock")
+        self.assertEqual(code, 403, data)
         # CNBM mở khóa -> sửa được, đồ án trở lại đủ điều kiện, chủ tịch nhận thông báo
         code, data = self.call(HEAD, "POST", f"/api/councils/{cid}/unlock")
         self.assertEqual((code, data["council"]["status"]), (200, "APPROVED"))

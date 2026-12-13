@@ -88,8 +88,8 @@ Năm trang dùng chung `css/pages/topics.css` và `js/topic-ui.js` (khối báo 
 **Bản nháp nguyện vọng** (`GPM.prefDraft` trong `js/topic-ui.js`): lưu trên trình duyệt theo tài khoản + đợt (`localStorage`, khoá `gpm_pref_draft:<email>:<period_id>`), chỉ gửi lên backend khi bấm **Gửi nguyện vọng** (`PUT /api/registrations/me`). Bản nháp khác bản đã gửi thì Danh sách đề tài, Đăng ký nguyện vọng và Tổng quan hiện nhắc "chưa gửi". Đổi máy / trình duyệt thì bản nháp không đi theo (bản đã gửi thì có).
 | `my-topics.html` | S3.1 | Giảng viên | Đề xuất đề tài (trong mốc đề xuất), sửa / xoá đề tài chưa duyệt, "Sửa và gửi lại" khi bộ môn yêu cầu, xem lịch sử duyệt và sinh viên đã nhận |
 | `review-registrations.html` | S3.3 | Giảng viên | Nguyện vọng theo từng đề tài (nhận được ngay xếp trước, NV1 trước, ai đăng ký trước xếp trước); nguyện vọng đang chờ NV trên của sinh viên (`waiting_for_rank`) có nút Nhận mờ và ghi lý do; Nhận (hộp thoại nói rõ NV khác tự huỷ, đề tài đủ thì tự từ chối phần còn lại) / Từ chối (bắt buộc lý do) |
-| `assign.html` | PB-09 | CNBM, Giáo vụ (chỉ xem) | Sinh viên toàn trường chưa có đề tài (chương trình / lớp, tình trạng nguyện vọng), lọc theo chương trình; CNBM **Phân công** vào đề tài còn chỗ của khoa mình — chỉ sau khi hết mốc đăng ký; tự tải lại khi quay lại tab |
-| `topic-review.html` | S3.1 | Chủ nhiệm bộ môn | Tab theo trạng thái; Duyệt / Yêu cầu sửa / Từ chối (hai lựa chọn sau bắt buộc lý do); đánh dấu đề tài gửi lại sau chỉnh sửa; tỷ lệ chỗ trong đề tài của khoa đã có sinh viên, số sinh viên toàn trường chưa có đề tài |
+| `assign.html` | PB-09 | CNBM, Giáo vụ (chỉ xem) | Sinh viên toàn trường chưa có đề tài (chương trình / lớp, tình trạng nguyện vọng), lọc theo chương trình; CNBM **Phân công** vào đề tài còn chỗ của bộ môn mình — chỉ sau khi hết mốc đăng ký; tự tải lại khi quay lại tab |
+| `topic-review.html` | S3.1 | Chủ nhiệm bộ môn | Tab theo trạng thái; Duyệt / Yêu cầu sửa / Từ chối (hai lựa chọn sau bắt buộc lý do); đánh dấu đề tài gửi lại sau chỉnh sửa; tỷ lệ chỗ trong đề tài của bộ môn đã có sinh viên, số sinh viên toàn trường chưa có đề tài |
 
 ## Theo vai trò
 

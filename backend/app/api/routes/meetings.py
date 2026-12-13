@@ -394,11 +394,13 @@ def list_meeting_slots(
             clauses.append("ms.lecturer_id = :lid")
             params["lid"] = lecturer_id
     elif "HEAD_OF_DEPT" in roles:
+        dept = _user_department_id(db, user["id"])
         if lecturer_id is not None:
+            if lecturer_id != user["id"] and (dept is None or _user_department_id(db, lecturer_id) != dept):
+                raise _http(status.HTTP_403_FORBIDDEN, "Chỉ xem được lịch họp của giảng viên thuộc bộ môn bạn phụ trách")
             clauses.append("ms.lecturer_id = :lid")
             params["lid"] = lecturer_id
         else:
-            dept = _user_department_id(db, user["id"])
             clauses.append("(ms.lecturer_id = :uid OR EXISTS (SELECT 1 FROM lecturer_profiles lp WHERE lp.user_id = ms.lecturer_id AND lp.department_id = :dept))")
             params["uid"] = user["id"]
             params["dept"] = dept

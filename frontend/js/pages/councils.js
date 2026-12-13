@@ -39,7 +39,7 @@
         const { period, councils } = data;
         const win = period.defense;
         document.getElementById("subtitle").textContent = role === "HEAD_OF_DEPT"
-            ? `${period.name}. Xem lại hội đồng giáo vụ lập rồi bấm Chốt; sinh viên và giảng viên chỉ thấy lịch đã chốt.`
+            ? `${period.name}. Xem lại hội đồng giáo vụ lập rồi bấm Chốt (với hội đồng có đồ án của bộ môn bạn); sinh viên và giảng viên chỉ thấy lịch đã chốt.`
             : `${period.name}. Lập hội đồng, chọn thành viên và xếp đồ án; Chủ nhiệm bộ môn chốt lịch.`;
         document.getElementById("props").innerHTML = `
             <span class="prop"><span class="num">${councils.filter((c) => c.status !== "CANCELLED").length}</span> hội đồng</span>
