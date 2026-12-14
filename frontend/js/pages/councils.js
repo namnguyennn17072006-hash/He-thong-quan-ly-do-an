@@ -157,7 +157,7 @@
 
     /*
       ---------- Form tạo / sửa hội đồng (giáo vụ) ----------
-      A. Chọn đồ án theo chủ đề / bộ môn / từ khóa, "Chọn tất cả đang lọc".
+      A. Chọn đồ án theo chủ đề / từ khóa, "Chọn tất cả đang lọc".
       B. Ô chọn giảng viên gõ để tìm; hiện rảnh / bận THEO GIỜ (thành viên: cả khung giờ hội đồng; phản biện: đúng lượt)
          và số việc trong đợt. Lịch bận lấy từ /api/councils/options (busy); giờ từng lượt xem trước như máy chủ xếp (R7).
       C. "Gợi ý": máy chủ đề xuất thành viên + phản biện, giữ người đã chọn nếu còn hợp lệ.
@@ -205,7 +205,7 @@
             members: council ? council.members.map((m) => ({ lecturer_id: m.lecturer_id, role: m.role }))
                 : [{ lecturer_id: null, role: "CHAIR" }, { lecturer_id: null, role: "SECRETARY" }, { lecturer_id: null, role: "MEMBER" }],
             sessions: council ? council.sessions.map((s) => ({ project_id: s.project_id, reviewer_id: s.reviewer_id })) : [],
-            filter: { theme: "", dept: "", q: "" },
+            filter: { theme: "", q: "" },
             warnings: [],
         };
         const busy = opts.busy.map((b) => ({ ...b, a: GPM.toDate(b.start_at), b: GPM.toDate(b.end_at) }));
@@ -270,7 +270,6 @@
             const q = GPM.normalize(state.filter.q.trim());
             return opts.projects.filter((p) => !chosen.includes(p.id)
                 && (!state.filter.theme || String(p.theme_id || "none") === state.filter.theme)
-                && (!state.filter.dept || String(p.department_id) === state.filter.dept)
                 && (!q || GPM.normalize(`${p.topic_title} ${p.advisor_name} ${p.students.map((x) => x.full_name).join(" ")}`).includes(q)));
         }
         function pickerProjectsHtml() {
@@ -285,10 +284,6 @@
                         ${opts.themes.map((t) => `<option value="${t.id}"${state.filter.theme === String(t.id) ? " selected" : ""}>${esc(t.name)}${t.faculty_code ? ` · ${esc(t.faculty_code)}` : ""} (${count((p) => p.theme_id === t.id)})</option>`).join("")}
                         ${count((p) => !p.theme_id) ? `<option value="none"${state.filter.theme === "none" ? " selected" : ""}>Chưa có chủ đề (${count((p) => !p.theme_id)})</option>` : ""}
                     </select>
-                    <select class="select" data-filter="dept" aria-label="Lọc theo bộ môn">
-                        <option value="">Mọi bộ môn</option>
-                        ${opts.departments.map((d) => `<option value="${d.id}"${state.filter.dept === String(d.id) ? " selected" : ""}>${esc(d.name)}</option>`).join("")}
-                    </select>
                     <input class="input" type="search" data-filter="q" placeholder="Tìm đề tài, sinh viên, GVHD" aria-label="Tìm đồ án" value="${esc(state.filter.q)}">
                     <button type="button" class="btn btn-sm btn-secondary" data-pick-all ${list.length && room > 0 ? "" : "disabled"}>Chọn tất cả (${Math.min(list.length, Math.max(room, 0))})</button>
                 </div>
@@ -296,7 +291,7 @@
                         <input type="checkbox" class="checkbox" data-pick="${p.id}" ${room > 0 ? "" : "disabled"}>
                         <span class="project-pick-main">
                             <span class="cell-main">${esc(p.topic_title)}</span>
-                            <span class="cell-sub">${p.theme_name ? `<span class="tag">${esc(p.theme_name)}</span> ` : ""}${p.students.map((x) => esc(x.full_name)).join(", ")} · GVHD ${esc(p.advisor_name)} · ${esc(p.department_name)}</span>
+                            <span class="cell-sub">${p.theme_name ? `<span class="tag">${esc(p.theme_name)}</span> ` : ""}${p.students.map((x) => esc(x.full_name)).join(", ")} · GVHD ${esc(p.advisor_name)}</span>
                         </span></label></li>`).join("")
                     : `<li class="muted text-sm project-pick-empty">${free.length ? "Không có đồ án phù hợp bộ lọc." : "Không còn đồ án đủ điều kiện nào chưa có lịch."}</li>`}</ul>
                 ${room <= 0 ? `<p class="hint">Đã đủ tối đa ${limits.max_projects} đồ án.</p>` : ""}`;
@@ -483,7 +478,7 @@
             const t = e.target;
             if (t.dataset.memberRole !== undefined) state.members[Number(t.dataset.memberRole)].role = t.value;
             else if (t.dataset.pick !== undefined && t.checked) addProjects([Number(t.dataset.pick)]);
-            else if (t.dataset.filter === "theme" || t.dataset.filter === "dept") { state.filter[t.dataset.filter] = t.value; boxes.picker.innerHTML = pickerProjectsHtml(); }
+            else if (t.dataset.filter === "theme") { state.filter[t.dataset.filter] = t.value; boxes.picker.innerHTML = pickerProjectsHtml(); }
             else if (t.dataset.time !== undefined) {
                 state.date = form.elements.date.value; state.start = form.elements.start.value;
                 state.end = form.elements.end.value; state.slot = Number(form.elements.slot.value) || state.slot;
