@@ -768,6 +768,114 @@ class Sprint4Tests(unittest.TestCase):
         self.assertEqual(code, 200)
         self.assertEqual(len(staff_slots), 1)
 
+    # -----------------------------------------------------------------
+    # 6. Duyệt báo cáo cuối kỳ + xác nhận đủ điều kiện bảo vệ -> sang Hội đồng (Sprint 5)
+    # -----------------------------------------------------------------
+    def test_final_report_mark_eligible_and_council_options(self):
+        # Tạo mốc + báo cáo PROGRESS: không cho mark_eligible (400)
+        code, ms = self.call(
+            GV_CS,
+            "POST",
+            "/api/projects/1/milestones",
+            {"title": "Mốc tiến độ", "due_date": (date.today() + timedelta(days=5)).isoformat()},
+        )
+        self.assertEqual(code, 201, ms)
+        code, prog_rep = self.call(
+            SV_A,
+            "POST",
+            "/api/projects/1/reports",
+            {
+                "milestone_id": ms["id"],
+                "title": "Báo cáo tiến độ",
+                "attachments": [{"kind": "LINK", "url": "https://github.com/demo/progress"}],
+            },
+        )
+        self.assertEqual(code, 201, prog_rep)
+        self.assertEqual(
+            self.call(GV_CS, "POST", f"/api/reports/{prog_rep['id']}/review", {"decision": "APPROVED", "mark_eligible": True})[0],
+            400,
+        )
+
+        # Mở mốc REPORT_SUBMISSION -> nhóm 1 và nhóm 3 nộp báo cáo FINAL
+        with self.SessionLocal() as db:
+            now = datetime.now()
+            db.execute(
+                text("UPDATE period_milestones SET start_at = :s, end_at = :e WHERE id = 1"),
+                {"s": (now - timedelta(days=1)).strftime(FMT), "e": (now + timedelta(days=3)).strftime(FMT)},
+            )
+            db.commit()
+
+        code, final1 = self.call(
+            SV_A,
+            "POST",
+            "/api/projects/1/reports",
+            {
+                "report_type": "FINAL",
+                "title": "Báo cáo cuối kỳ nhóm 1",
+                "attachments": [{"kind": "LINK", "url": "https://github.com/demo/final-1"}],
+            },
+        )
+        self.assertEqual(code, 201, final1)
+        code, final3 = self.call(
+            SV_D,
+            "POST",
+            "/api/projects/3/reports",
+            {
+                "report_type": "FINAL",
+                "title": "Báo cáo cuối kỳ nhóm 3",
+                "attachments": [{"kind": "LINK", "url": "https://github.com/demo/final-3"}],
+            },
+        )
+        self.assertEqual(code, 201, final3)
+
+        # Ban đầu chưa có đồ án nào ở trạng thái đủ điều kiện bảo vệ
+        code, opts_before = self.call(STAFF, "GET", "/api/councils/options")
+        self.assertEqual(code, 200, opts_before)
+        self.assertEqual(opts_before["projects"], [])
+
+        # Yêu cầu sửa mà gửi mark_eligible=True -> 422 (ReportReviewRequest)
+        self.assertEqual(
+            self.call(
+                GV_CS,
+                "POST",
+                f"/api/reports/{final1['id']}/review",
+                {"decision": "REVISION_REQUESTED", "feedback": "Cần chỉnh sửa", "mark_eligible": True},
+            )[0],
+            422,
+        )
+
+        # Duyệt FINAL nhóm 3 KHÔNG tick mark_eligible -> vẫn IN_PROGRESS, chưa sang hội đồng
+        code, rev3 = self.call(
+            GV_CS,
+            "POST",
+            f"/api/reports/{final3['id']}/review",
+            {"decision": "APPROVED", "mark_eligible": False},
+        )
+        self.assertEqual(code, 200, rev3)
+        self.assertEqual(self.call(GV_CS, "GET", "/api/projects/3")[1]["status"], "IN_PROGRESS")
+
+        # Duyệt FINAL nhóm 1 CÓ tick mark_eligible -> sang ELIGIBLE_FOR_DEFENSE & hiện ở trang Hội đồng
+        code, rev1 = self.call(
+            GV_CS,
+            "POST",
+            f"/api/reports/{final1['id']}/review",
+            {"decision": "APPROVED", "feedback": "Đủ điều kiện bảo vệ", "mark_eligible": True},
+        )
+        self.assertEqual(code, 200, rev1)
+        self.assertEqual(rev1["status"], "APPROVED")
+
+        code, proj1 = self.call(GV_CS, "GET", "/api/projects/1")
+        self.assertEqual(code, 200)
+        self.assertEqual(proj1["status"], "ELIGIBLE_FOR_DEFENSE")
+
+        code, councils_summary = self.call(STAFF, "GET", "/api/councils")
+        self.assertEqual(code, 200, councils_summary)
+        self.assertEqual(councils_summary["unscheduled_projects"], 1)
+
+        code, opts_after = self.call(STAFF, "GET", "/api/councils/options")
+        self.assertEqual(code, 200, opts_after)
+        self.assertEqual([p["id"] for p in opts_after["projects"]], [1])
+
 
 if __name__ == "__main__":
     unittest.main()

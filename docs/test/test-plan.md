@@ -1,9 +1,7 @@
 # Kế hoạch kiểm thử (Test Plan) — Hệ thống Quản lý Đồ án Tốt nghiệp
 
-Phiên bản: 1.0 · Ngày: 13/12/2026 · Áp dụng cho Sprint 1–5
-Khung: Thiện · Hoàn thiện số liệu, lịch: Anousone · Review: Hùng
-
-> Các chỗ `……` do người phụ trách điền khi có số liệu thật.
+Phiên bản: 1.1 · Cập nhật: 14/12/2026 · Áp dụng cho Sprint 1–5
+Khung: Thiện · Hoàn thiện số liệu, lịch: Anousone, Toàn · Review: Hùng
 
 ---
 
@@ -37,7 +35,7 @@ Mỗi test case ghi rõ căn cứ (quy tắc hoặc tiêu chí chấp nhận) m�
 
 | Mức | Công cụ / cách làm | Ai | Khi nào | Nằm ở đâu |
 |---|---|---|---|---|
-| **Unit test** (logic máy chủ) | `unittest`, database SQLite trong bộ nhớ, dữ liệu riêng từng test | Người code từng sprint | Trước mỗi lần mở PR | `backend/tests/` (25 test) |
+| **Unit test** (logic máy chủ) | `unittest`, database SQLite trong bộ nhớ, dữ liệu riêng từng test | Người code từng sprint | Trước mỗi lần mở PR | `backend/tests/` (31 test: S2 5, S3 6, S4 7, S5 8, Design Patterns 5) |
 | **Integration test** (MySQL thật) | `unittest` gọi API qua HTTP + SQL trực tiếp trên stack Docker: trigger, ràng buộc, khóa dòng khi thao tác đồng thời, API của mọi vai trò | Thiện | Trước khi gộp vào `main` | `backend/integration_tests/` (19 test); danh sách + kết quả: [`integration-test.md`](integration-test.md) |
 | **Kiểm thử chức năng trên giao diện** | Bấm thật trên trình duyệt theo test case, chụp ảnh | Hùng (S2–S4), Anousone (S5) | Sau khi tính năng gộp vào nhánh | `docs/test/sprint-x/` |
 | **Kiểm thử API** | Swagger / `curl`, ghi mã HTTP và phản hồi | Anousone (S3) | Song song với giao diện | `docs/test/sprint-3/` |
@@ -136,13 +134,13 @@ Quy trình: người test ghi lỗi (bước tái hiện, mong đợi, thực t�
 
 | Việc | Người | Bắt đầu | Xong | Trạng thái |
 |---|---|---|---|---|
-| Unit test S2 / S3 / S4 / S5 | Hữu Đạt / Thiện / Hữu Đạt, Dương / Thiện | …… | …… | Đạt |
-| Integration test MySQL | Thiện | 13/12 | 13/12 | Đạt (19/19, trên bản gộp `feature/sprint-5`) |
-| Giao diện S2, S3, S4 | Hùng | …… | …… | …… |
-| API S3 | Anousone | …… | …… | …… |
-| Giao diện + API S5 | Anousone | …… | …… | …… |
-| Kịch bản E2E | Hùng | …… | …… | …… |
-| Hồi quy trên `main` | Anousone | …… | …… | …… |
+| Unit test S2 / S3 / S4 / S5 + Design Patterns | Hữu Đạt / Thiện / Hữu Đạt, Dương / Thiện / Nam | 07/12 | 13/12 | Đạt (31/31) |
+| Integration test MySQL | Thiện | 13/12 | 13/12 | Đạt (19/19 trên `main`) |
+| Giao diện S2, S3, S4 | Hùng | 09/12 | 13/12 | Đạt (S2: 43/43 + 5 KB; S3: 39/39 + 5 KB; S4: 58/58 + 5 KB) |
+| API S3 | Anousone | 11/12 | 12/12 | Đạt (kiểm thử API S3 trên MySQL thật & tích hợp trong bộ S3) |
+| Giao diện + API S5 | Anousone, Hùng | 13/12 | 13/12 | Đạt (62/62 + 5 KB trên `main`) |
+| Kịch bản E2E | Toàn | 13/12 | 13/12 | Đạt (4/4 kịch bản liên phân hệ `E2E-01`…`E2E-04`) |
+| Hồi quy trên `main` | Toàn, Hùng | 13/12 | 13/12 | Đạt (S2: 48/48, S3: 39/39, S4: 58/58, S5: 62/62; 4/4 E2E) |
 
 ## 10. Rủi ro và cách xử lý
 
@@ -155,13 +153,14 @@ Quy trình: người test ghi lỗi (bước tái hiện, mong đợi, thực t�
 
 ## 11. Kết quả tổng hợp
 
-Điền khi xong (chi tiết ở `bao-cao-ket-qua.md`):
+Tổng hợp từ kết quả chạy thực tế trên nhánh `main` (chi tiết từng sprint tại `sprint-2/`…`sprint-5/ket-qua-kiem-thu.md`, [`integration-test.md`](integration-test.md), [`kich-ban-e2e.md`](kich-ban-e2e.md) và [`hoi-quy.md`](hoi-quy.md)):
 
 | Mức | Tổng | Đạt | Không đạt | Chưa chạy |
 |---|---:|---:|---:|---:|
-| Unit test | 25 | 25 | 0 | 0 |
-| Integration test (MySQL) | 19 | 19 | 0 | 0 |
-| Giao diện S2 / S3 / S4 / S5 | …… | …… | …… | …… |
-| API S3 | …… | …… | …… | …… |
-| Kịch bản E2E | …… | …… | …… | …… |
-| Hồi quy | …… | …… | …… | …… |
+| Unit test (`backend/tests/`) | 31 | 31 | 0 | 0 |
+| Integration test trên MySQL (`backend/integration_tests/`) | 19 | 19 | 0 | 0 |
+| Giao diện S2 / S3 / S4 / S5 *(43 + 39 + 58 + 62 test case)* | 202 | 202 | 0 | 0 |
+| Kịch bản từng sprint (`KB-S2`…`KB-S5`, 5 + 5 + 5 + 5) | 20 | 20 | 0 | 0 |
+| API S3 *(14 endpoint kiểm trên MySQL thật & bộ S3)* | 14 | 14 | 0 | 0 |
+| Kịch bản E2E liên phân hệ (`E2E-01`…`E2E-04`) | 4 | 4 | 0 | 0 |
+| Hồi quy giao diện S2–S5 (`run_s2`: 48, `run_s3`: 39, `run_s4/s4b`: 58, `run_s5`: 62) | 207 | 207 | 0 | 0 |

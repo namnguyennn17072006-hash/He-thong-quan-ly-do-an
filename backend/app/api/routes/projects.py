@@ -19,7 +19,12 @@ from sqlalchemy.orm import Session
 from app.api.dependencies import get_current_user, require_roles
 from app.api.routes.topics import _http, _lock, _notify, _now, _writing
 from app.core.config import settings
+from app.core.events import DomainEvent, event_bus
+from app.core.strategies.milestone_schedule import get_milestone_schedule_strategy
 from app.db.session import get_db
+from app.repositories.project_repository import ProjectRepository
+from app.repositories.semester_repository import SemesterRepository
+from app.repositories.user_repository import UserRepository
 from app.schemas.project import (
     AttachmentOut,
     FinalWindowOut,
@@ -136,49 +141,24 @@ def _resolve_stored_file(storage_path: str) -> Path:
 def _resolve_period(db: Session, period_id: int | None, all_periods: bool) -> dict | None:
     if all_periods and period_id is None:
         return None
+    repo = SemesterRepository(db)
     if period_id is not None:
-        row = db.execute(
-            text("""
-                SELECT tp.id, tp.name, tp.semester_id, s.name AS semester_name
-                FROM thesis_periods tp
-                JOIN semesters s ON s.id = tp.semester_id
-                WHERE tp.id = :pid
-            """),
-            {"pid": period_id},
-        ).mappings().first()
+        row = repo.get_period_by_id(period_id)
         if not row:
             raise _http(status.HTTP_404_NOT_FOUND, "Không tìm thấy đợt đồ án")
-        return dict(row)
+        return row
 
-    row = db.execute(
-        text("""
-            SELECT tp.id, tp.name, tp.semester_id, s.name AS semester_name
-            FROM thesis_periods tp
-            JOIN semesters s ON s.id = tp.semester_id
-            WHERE s.is_current = 1
-            ORDER BY tp.id ASC
-            LIMIT 1
-        """)
-    ).mappings().first()
+    row = repo.get_current_period()
     if not row:
         raise _http(status.HTTP_404_NOT_FOUND, "Hiện chưa có đợt đồ án nào trong học kỳ hiện tại")
-    return dict(row)
+    return row
 
 
 def _get_final_window(db: Session, period_id: int | None, now: datetime | None = None) -> dict:
     """Thông tin mốc nộp báo cáo cuối kỳ (`REPORT_SUBMISSION`) của đợt."""
     if period_id is None:
         return {"name": None, "start_at": None, "end_at": None, "is_open": False}
-    row = db.execute(
-        text("""
-            SELECT name, start_at, end_at
-            FROM period_milestones
-            WHERE period_id = :pid AND type = 'REPORT_SUBMISSION'
-            ORDER BY id ASC
-            LIMIT 1
-        """),
-        {"pid": period_id},
-    ).mappings().first()
+    row = SemesterRepository(db).get_milestone_by_type(period_id, "REPORT_SUBMISSION")
     if not row:
         return {"name": None, "start_at": None, "end_at": None, "is_open": False}
     start = _parse_dt(row["start_at"])
@@ -189,55 +169,18 @@ def _get_final_window(db: Session, period_id: int | None, now: datetime | None =
 
 
 def _user_department_id(db: Session, user_id: int) -> int | None:
-    val = db.execute(
-        text("SELECT department_id FROM lecturer_profiles WHERE user_id = :uid"),
-        {"uid": user_id},
-    ).scalar()
-    return int(val) if val is not None else None
+    return UserRepository(db).get_lecturer_department_id(user_id)
 
 
 def _get_project_row(db: Session, project_id: int, *, lock: bool = False) -> dict:
-    row = db.execute(
-        text(f"""
-            SELECT p.id, p.topic_id, t.title AS topic_title, t.description AS topic_description,
-                   t.department_id, d.name AS department_name,
-                   p.period_id, tp.name AS period_name, s.name AS semester_name,
-                   p.advisor_id, adv.full_name AS advisor_name, adv.email AS advisor_email,
-                   p.status, p.created_at
-            FROM thesis_projects p
-            JOIN topics t ON t.id = p.topic_id
-            JOIN departments d ON d.id = t.department_id
-            JOIN thesis_periods tp ON tp.id = p.period_id
-            JOIN semesters s ON s.id = tp.semester_id
-            JOIN users adv ON adv.id = p.advisor_id
-            WHERE p.id = :pid{_lock(db) if lock else ""}
-        """),
-        {"pid": project_id},
-    ).mappings().first()
+    row = ProjectRepository(db).get_project_by_id(project_id, lock=lock)
     if not row:
         raise _http(status.HTTP_404_NOT_FOUND, "Không tìm thấy đồ án")
-    return dict(row)
+    return row
 
 
 def _fetch_project_members(db: Session, project_ids: list[int]) -> dict[int, list[dict]]:
-    grouped: dict[int, list[dict]] = {pid: [] for pid in project_ids}
-    if not project_ids:
-        return grouped
-    rows = db.execute(
-        text("""
-            SELECT m.project_id, m.student_id, sp.student_code, u.full_name, u.email,
-                   sp.class_name, m.joined_at
-            FROM thesis_project_members m
-            JOIN student_profiles sp ON sp.user_id = m.student_id
-            JOIN users u ON u.id = m.student_id
-            WHERE m.project_id IN :ids
-            ORDER BY sp.student_code ASC
-        """).bindparams(bindparam("ids", expanding=True)),
-        {"ids": project_ids},
-    ).mappings().all()
-    for r in rows:
-        grouped[r["project_id"]].append(dict(r))
-    return grouped
+    return ProjectRepository(db).get_members_by_project_ids(project_ids)
 
 
 def _require_project_view(db: Session, project: dict, user: dict) -> list[dict]:
@@ -282,11 +225,7 @@ def _require_project_member(
     if "STUDENT" not in user["roles"]:
         raise _http(status.HTTP_403_FORBIDDEN, "Chỉ sinh viên thuộc nhóm đồ án mới được thực hiện thao tác này")
     project = _get_project_row(db, project_id, lock=lock)
-    is_member = db.execute(
-        text("SELECT 1 FROM thesis_project_members WHERE project_id = :pid AND student_id = :sid LIMIT 1"),
-        {"pid": project_id, "sid": user["id"]},
-    ).scalar()
-    if not is_member:
+    if not ProjectRepository(db).is_member(project_id, user["id"]):
         raise _http(status.HTTP_403_FORBIDDEN, "Bạn không phải thành viên của đồ án này")
     if project["status"] in ("DEFENDED", "CANCELLED"):
         raise _http(status.HTTP_400_BAD_REQUEST, "Đồ án đã kết thúc hoặc đã hủy, không thể nộp hoặc cập nhật")
@@ -302,12 +241,20 @@ def _notify_members(
     ref_type: str,
     ref_id: int,
 ) -> None:
-    member_ids = db.execute(
-        text("SELECT student_id FROM thesis_project_members WHERE project_id = :pid"),
-        {"pid": project_id},
-    ).scalars().all()
-    for student_id in member_ids:
-        _notify(db, int(student_id), type_, title, body, ref_type, ref_id)
+    member_ids = ProjectRepository(db).get_member_ids(project_id)
+    if not member_ids:
+        return
+    event_bus.publish(
+        DomainEvent(
+            event_type=type_,
+            recipient_ids=tuple(member_ids),
+            title=title,
+            body=body,
+            ref_type=ref_type,
+            ref_id=ref_id,
+        ),
+        db,
+    )
 
 
 def _fetch_milestones(db: Session, project_id: int) -> list[dict]:
@@ -1077,7 +1024,8 @@ def bulk_create_milestones(
     db: Session = Depends(get_db),
 ):
     now = _now()
-    prefix = payload.title_prefix or ("Tuần" if payload.milestone_type == "WEEKLY" else "Tháng")
+    schedule_strategy = get_milestone_schedule_strategy(payload.milestone_type)
+    prefix = payload.title_prefix or schedule_strategy.default_prefix
     created_ids: list[int] = []
     with _writing(db):
         _require_project_advisor(db, project_id, user, lock=True)
@@ -1089,11 +1037,7 @@ def bulk_create_milestones(
             or 0
         )
         for i in range(payload.count):
-            due_date = (
-                payload.start_date + timedelta(days=7 * i)
-                if payload.milestone_type == "WEEKLY"
-                else _add_months(payload.start_date, i)
-            )
+            due_date = schedule_strategy.compute_due_date(payload.start_date, i)
             title = f"{prefix} {payload.start_index + i}"
             res = db.execute(
                 text("""
@@ -1121,7 +1065,7 @@ def bulk_create_milestones(
             project_id,
             "MILESTONE_CREATED",
             f"GVHD đã tạo {payload.count} mốc tiến độ mới",
-            f"{user['full_name']} vừa thiết lập {payload.count} mốc theo {'tuần' if payload.milestone_type == 'WEEKLY' else 'tháng'} từ {payload.start_date.isoformat()}",
+            f"{user['full_name']} vừa thiết lập {payload.count} mốc theo {schedule_strategy.period_label} từ {payload.start_date.isoformat()}",
             "PROJECT",
             project_id,
         )

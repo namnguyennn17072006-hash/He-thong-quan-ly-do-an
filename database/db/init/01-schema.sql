@@ -1,5 +1,5 @@
 -- =====================================================================
---  HỆ THỐNG QUẢN LÝ ĐỒ ÁN TỐT NGHIỆP  -  MySQL 8.x schema (Sprint 1)
+--  HỆ THỐNG QUẢN LÝ ĐỒ ÁN TỐT NGHIỆP  -  MySQL 8.x schema
 --  Quy ước
 --   * Bảng/cột: snake_case, số nhiều cho bảng (users, topics...).
 --   * Khóa chính: id BIGINT UNSIGNED AUTO_INCREMENT (trừ bảng liên kết dùng PK ghép).
