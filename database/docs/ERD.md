@@ -146,7 +146,8 @@ erDiagram
     bigint topic_id FK
     bigint student_id FK
     bigint decided_by FK
-    bigint pending_key UK
+    varchar pending_rank_key UK
+    varchar pending_topic_key UK
   }
   topic_reviews {
     bigint id PK
