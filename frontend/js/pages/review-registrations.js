@@ -70,7 +70,7 @@
         const pending = r.status === "PENDING";
         // Quy tắc NV trên xét trước: còn NV cao hơn đang chờ thì chưa nhận được (backend cũng chặn)
         const waiting = pending && r.waiting_for_rank;
-        const meta = [r.student_code, r.class_name, r.department_name].filter(Boolean).map(esc).join(" · ");
+        const meta = [r.student_code, r.class_name].filter(Boolean).map(esc).join(" · ");
         return `<div class="reg-row${pending ? "" : " is-done"}">
             <span class="nv-badge${r.preference_rank === 1 ? " is-first" : ""}" title="Sinh viên xếp đề tài này là nguyện vọng ${r.preference_rank}">NV${r.preference_rank}</span>
             <div>
