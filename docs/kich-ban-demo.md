@@ -171,8 +171,8 @@ Nếu bước 1 báo lỗi, chạy **giai đoạn 3** ngoài camera rồi làm t
 
 **Cảnh 13 — Báo cáo cuối kỳ** (cửa sổ C `manh.nd224810`, cửa sổ B `vui.lb`)
 1. `manh.nd224810` → **Báo cáo tiến độ** → mục **Báo cáo cuối kỳ** (chỉ mở trong mốc nộp báo cáo) → nộp.
-2. `vui.lb` → duyệt báo cáo cuối kỳ.
-> *"Đồ án có báo cáo cuối kỳ được duyệt sẽ đủ điều kiện bảo vệ. Dữ liệu mẫu đã có sẵn 14 đồ án đủ điều kiện để lập hội đồng ở phần tiếp theo."*
+2. `vui.lb` → **Duyệt báo cáo** cuối kỳ → tick **Xác nhận đồ án đủ điều kiện bảo vệ** → **Duyệt**.
+> *"Giảng viên hướng dẫn duyệt báo cáo cuối kỳ và xác nhận đồ án đủ điều kiện bảo vệ. Chỉ những đồ án này mới được giáo vụ xếp vào hội đồng ở phần tiếp theo."*
 
 ---
 
@@ -181,7 +181,7 @@ Nếu bước 1 báo lỗi, chạy **giai đoạn 3** ngoài camera rồi làm t
 > *"Trường có 2 khoa, KHMT và KTMT. Khoa gắn với chủ đề đề tài. Hội đồng gom theo chủ đề, nên mỗi hội đồng thuộc một khoa. Giáo vụ lập hội đồng, chủ nhiệm khoa của khoa đó chốt lịch."*
 
 **Cảnh 14 — Giáo vụ lập hội đồng ★** (cửa sổ A, `ha.nguyen`)
-1. **Hội đồng bảo vệ**: ATKGS01 (Đã chốt lịch, nhãn KTMT), AIOT01 (Nháp); dòng "14 đồ án đủ điều kiện chưa có lịch".
+1. **Hội đồng bảo vệ**: ATKGS01 (Đã chốt lịch, nhãn KTMT), AIOT01 (Nháp); dòng "14 đồ án đủ điều kiện chưa có lịch" (15 nếu đã làm cảnh 13).
 2. **Tạo hội đồng**: ngày **08/01/2027**, phòng D6-101, giờ **08:00–17:00**.
 3. Mục 1: ô chủ đề chọn **Blockchain và ứng dụng · KHMT (8)** → **Chọn tất cả (8)**: mã tự điền `BLOCKCHAIN01`; giờ từng lượt tự dời qua nghỉ trưa.
 4. Mục 3: bấm ô thành viên: mỗi giảng viên hiện bộ môn, số việc, **Rảnh / Bận**; GVHD của đồ án trong hội đồng bị **mờ**. Gõ `ngoc` → chọn **Trần Nguyên Ngọc** làm Chủ tịch.
@@ -238,5 +238,4 @@ Chuẩn bị trước giờ lên lớp: reset dữ liệu, chạy **giai đoạn
 
 ## 6. Giới hạn đã biết
 
-- Giao diện duyệt báo cáo cuối kỳ **chưa có ô "Xác nhận đủ điều kiện bảo vệ"** (API đã hỗ trợ `mark_eligible`). Vì vậy cảnh 13 không chuyển nhóm 2 sang Sprint 5; hội đồng dùng 14 đồ án mẫu đã đủ điều kiện.
 - Các file `demo/*.sql` chỉ dùng cho demo: chúng sửa trực tiếp mốc trong database, bỏ qua kiểm tra của API.
