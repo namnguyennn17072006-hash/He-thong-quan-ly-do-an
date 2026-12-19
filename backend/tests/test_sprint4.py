@@ -772,6 +772,10 @@ class Sprint4Tests(unittest.TestCase):
     # 6. Duyệt báo cáo cuối kỳ + xác nhận đủ điều kiện bảo vệ -> sang Hội đồng (Sprint 5)
     # -----------------------------------------------------------------
     def test_final_report_mark_eligible_and_council_options(self):
+        path = "/api/projects/3/status"
+        confirm = {"status": "ELIGIBLE_FOR_DEFENSE"}
+        revoke = {"status": "IN_PROGRESS"}
+        self.assertEqual(self.call(GV_CS, "PATCH", path, confirm)[0], 400)
         # Tạo mốc + báo cáo PROGRESS: không cho mark_eligible (400)
         code, ms = self.call(
             GV_CS,
@@ -875,6 +879,21 @@ class Sprint4Tests(unittest.TestCase):
         code, opts_after = self.call(STAFF, "GET", "/api/councils/options")
         self.assertEqual(code, 200, opts_after)
         self.assertEqual([p["id"] for p in opts_after["projects"]], [1])
+
+        for other in (SV_D, STAFF, GV_CE):
+            self.assertEqual(self.call(other, "PATCH", path, confirm)[0], 403)
+        code, detail = self.call(GV_CS, "PATCH", path, confirm)
+        self.assertEqual(code, 200, detail)
+        self.assertTrue(detail["can_revoke_eligibility"])
+        self.assertEqual(self.call(STAFF, "GET", "/api/councils")[1]["unscheduled_projects"], 2)
+        self.assertEqual(self.call(GV_CE, "PATCH", path, revoke)[0], 403)
+        code, detail = self.call(GV_CS, "PATCH", path, revoke)
+        self.assertEqual(code, 200, detail)
+        self.assertEqual(detail["status"], "IN_PROGRESS")
+        self.assertFalse(detail["can_revoke_eligibility"])
+        self.assertEqual(self.call(GV_CS, "GET", f"/api/reports/{final3['id']}")[1]["status"], "APPROVED")
+        self.assertEqual(self.call(STAFF, "GET", "/api/councils")[1]["unscheduled_projects"], 1)
+        self.assertEqual(self.call(GV_CS, "PATCH", path, confirm)[0], 200)
 
 
 if __name__ == "__main__":

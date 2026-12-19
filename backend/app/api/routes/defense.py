@@ -477,6 +477,14 @@ def _lock_resources(db: Session, data: dict) -> None:
     # (chưa có hội đồng người thứ nhất vừa lưu). Kết thúc giao dịch chỉ-đọc trước, khóa ngay đầu giao dịch mới,
     # các câu đọc sau khi có khóa sẽ thấy dữ liệu mới nhất. (Phát hiện nhờ integration_tests/test_mysql.py)
     db.commit()
+    # Cùng khóa với thao tác thu hồi điều kiện bảo vệ, trước khi đọc trạng thái đồ án.
+    project_ids = _ids(s["project_id"] for s in data["sessions"])
+    if project_ids:
+        db.execute(
+            text(f"SELECT id FROM thesis_projects WHERE id IN :ids ORDER BY id{_lock(db)}")
+            .bindparams(bindparam("ids", expanding=True)),
+            {"ids": project_ids},
+        )
     db.execute(text(f"SELECT id FROM rooms WHERE id = :id{_lock(db)}"), {"id": data["room_id"]})
     ids = _ids([m["lecturer_id"] for m in data["members"]] + [s["reviewer_id"] for s in data["sessions"]])
     if ids:

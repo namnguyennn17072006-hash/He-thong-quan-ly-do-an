@@ -139,6 +139,11 @@
     function notificationHref(n, role) {
         const p = n.project_id ? `p=${n.project_id}` : "";
         switch (n.ref_type) {
+            case "PROJECT":
+                if (n.type === "PROJECT_ELIGIBLE" || n.type === "PROJECT_ELIGIBILITY_REVOKED") {
+                    return GPM.pageHref("reports", p);
+                }
+                return null;
             case "TASK": return GPM.pageHref("progress", p);
             case "PROGRESS_REPORT": return GPM.pageHref("reports", p);
             case "MEETING_SLOT": return GPM.pageHref("meetings");

@@ -108,7 +108,7 @@
         return { period: res.period, scope: activeRole(), projects: res.projects.map(toProject) };
     }
 
-    /** Quyền theo vai trò đang chọn (backend không trả can_*) */
+    /** Quyền theo vai trò đang chọn */
     function projectRights(d) {
         const role = activeRole();
         const me = meId();
@@ -142,6 +142,7 @@
             me_id: me,
             can_submit: member,
             can_review: manage,
+            can_revoke_eligibility: manage && d.can_revoke_eligibility,
             milestones: [...d.milestones].sort(byMilestoneDue)
                 .map((m) => ({ id: m.id, title: m.title, due_date: m.due_date, description: m.description })),
             final_window: d.final_window || null,
@@ -406,6 +407,10 @@
                     attachments: [{id, kind: FILE|LINK, file_name, mime_type, file_size_bytes, url}]}
         */
         reports: {
+            setEligibility: (id, eligible) => useMock() ? GPM.mock.setEligibility(id, eligible)
+                : GPM.api(`/api/projects/${id}/status`, {
+                    method: "PATCH", body: { status: eligible ? "ELIGIBLE_FOR_DEFENSE" : "IN_PROGRESS" },
+                }),
             /**
               -> {project, me_id, can_submit, can_review,
                   milestones: [{id, title, due_date}],

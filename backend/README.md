@@ -104,7 +104,7 @@ Các thao tác duyệt / quyết định đều ghi `notifications` cho người
 | `GET /api/projects/me` | `STUDENT` | Trả chi tiết đồ án của sinh viên trong đợt hiện tại (`404` nếu chưa có đề tài) |
 | `GET /api/projects/{project_id}` | Thành viên / GVHD / CNBM bộ môn / Giáo vụ / Admin | Trả chi tiết đồ án, thành viên, mốc tiến độ, công việc (`is_overdue`), báo cáo (`is_late`) + đính kèm, `final_window` và thống kê |
 | `GET /api/projects/{project_id}/final-window` | Quyền xem đồ án | Khung thời gian nộp báo cáo cuối kỳ `{name, start_at, end_at, is_open}` |
-| `PATCH /api/projects/{project_id}/status` | `LECTURER` (GVHD) | Chuyển `ELIGIBLE_FOR_DEFENSE` / `IN_PROGRESS` |
+| `PATCH /api/projects/{project_id}/status` | `LECTURER` (GVHD) | Xác nhận `ELIGIBLE_FOR_DEFENSE` sau khi duyệt FINAL. Thu hồi về `IN_PROGRESS` giữ nguyên báo cáo đã duyệt. Trả `409` nếu đã xếp hội đồng còn hiệu lực, kể cả nháp. Chi tiết đồ án trả `can_revoke_eligibility` cho giao diện. |
 | `GET /api/projects/{project_id}/milestones` | Quyền xem đồ án | Danh sách mốc tiến độ kèm số công việc và trạng thái báo cáo mới nhất |
 | `POST /api/projects/{project_id}/milestones` | `LECTURER` (GVHD) | Tạo mốc (`WEEKLY` \| `MONTHLY` \| `CUSTOM`) |
 | `POST /api/projects/{project_id}/milestones/bulk` | `LECTURER` (GVHD) | Tạo hàng loạt `1..20` mốc theo tuần (`WEEKLY`) hoặc tháng (`MONTHLY`) |

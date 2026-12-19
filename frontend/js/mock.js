@@ -687,6 +687,7 @@
                 me_id: v.id,
                 can_submit: v.role === "STUDENT" && p.member_ids.includes(v.id) && active,
                 can_review: v.role === "LECTURER" && p.advisor_id === v.id && active,
+                can_revoke_eligibility: p.status === "ELIGIBLE_FOR_DEFENSE",
                 milestones: db.progress.milestones.filter((m) => m.project_id === p.id)
                     .sort((a, b) => a.due_date.localeCompare(b.due_date) || a.sort_order - b.sort_order)
                     .map((m) => pick(m, ["id", "title", "due_date", "description"])),
@@ -741,6 +742,19 @@
                 `${person(v.id).full_name} nộp "${r.title}"`, "PROGRESS_REPORT", r.id, p.id);
             save();
             return delay(r);
+        },
+
+        async setEligibility(id, eligible) {
+            const v = viewer();
+            const p = findProject(id, v);
+            if (v.role !== "LECTURER" || p.advisor_id !== v.id) fail(403, "Chỉ GVHD được xác nhận");
+            if (!ACTIVE_PROJECT.includes(p.status)) fail(409, "Đồ án đã kết thúc");
+            if (eligible && !db.reports.items.some((r) => r.project_id === id && r.report_type === "FINAL" && r.status === "APPROVED")) {
+                fail(400, "Cần duyệt báo cáo cuối kỳ trước khi xác nhận");
+            }
+            p.status = eligible ? "ELIGIBLE_FOR_DEFENSE" : "IN_PROGRESS";
+            save();
+            return delay(projectView(p));
         },
 
         /** body: {decision, feedback, mark_eligible} — chỉ GVHD, chỉ bản đang SUBMITTED (R9) */

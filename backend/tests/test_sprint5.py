@@ -235,6 +235,10 @@ class Sprint5Tests(unittest.TestCase):
     def test_approve_reopen_cancel_and_visibility(self):
         c = self.create()
         cid = c["id"]
+        path = "/api/projects/1/status"
+        revoke = {"status": "IN_PROGRESS"}
+        self.assertFalse(self.call(GV3, "GET", "/api/projects/1")[1]["can_revoke_eligibility"])
+        self.assertEqual(self.call(GV3, "PATCH", path, revoke)[0], 409)
         # Sinh viên chưa thấy hội đồng nháp (R12); không xem được danh sách hội đồng
         code, data = self.call(SV10, "GET", "/api/defense/me")
         self.assertEqual((code, data["item"]), (200, None))
@@ -246,6 +250,7 @@ class Sprint5Tests(unittest.TestCase):
         self.assertEqual(code, 200, data)
         self.assertEqual(data["status"], "APPROVED")
         self.assertFalse(data["can_edit"])
+        self.assertEqual(self.call(GV3, "PATCH", path, revoke)[0], 409)
         # R11: thông báo sinh viên, GVHD, phản biện, thành viên
         for uid in (10, 11, 12, 3, 4, 5, 2, 7):
             self.assertIn("DEFENSE_SCHEDULED", self.notes(uid))
@@ -283,6 +288,10 @@ class Sprint5Tests(unittest.TestCase):
         self.assertEqual({p["id"] for p in data["projects"]}, {1, 2, 3})
         # Hội đồng đã hủy không chốt được
         self.assertEqual(self.call(DEAN, "POST", f"/api/councils/{cid}/approve")[0], 409)
+        self.assertTrue(self.call(GV3, "GET", "/api/projects/1")[1]["can_revoke_eligibility"])
+        self.assertEqual(self.call(GV3, "PATCH", path, revoke)[0], 200)
+        for uid in (10, 11):
+            self.assertIn("PROJECT_ELIGIBILITY_REVOKED", self.notes(uid))
 
     def test_faculty_head_scope_and_head_of_dept_only_views(self):
         members = [{"lecturer_id": 2, "role": "CHAIR"}, {"lecturer_id": 8, "role": "SECRETARY"}, {"lecturer_id": 9, "role": "MEMBER"}]
