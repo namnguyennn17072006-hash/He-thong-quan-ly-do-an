@@ -571,6 +571,33 @@ class BackendSprint2Tests(unittest.TestCase):
         self.assertEqual(code, 200)
         self.assertIn("login-form", html)
 
+    def test_required_password_change_and_admin_reset(self):
+        admin = self._auth_header(self._login("admin@demo.edu.vn"))
+        email = "first.login@demo.edu.vn"
+        account = {"full_name": "Test User", "email": email, "roles": ["ADMIN"], "password": "TempPass123"}
+        code, created, _ = self.client.request("POST", "/api/users", headers=admin, json_body=account)
+        self.assertEqual(code, 201, created)
+        headers = self._auth_header(self._login(email, account["password"]))
+        for path in ("/api/semesters", "/api/v1/semesters", "/api/users", "/api/auth/admin-check"):
+            with self.subTest(path=path):
+                self.assertEqual(self.client.request("GET", path, headers=headers)[0], 403)
+        for path in ("/api/auth/me", "/api/v1/auth/me"):
+            self.assertTrue(self.client.request("GET", path, headers=headers)[1]["must_change_password"])
+        body = {"current_password": "wrong", "new_password": "ChangedPass123"}
+        self.assertEqual(self.client.request("POST", "/api/auth/change-password", headers=headers, json_body=body)[0], 400)
+        self.assertEqual(self.client.request("GET", "/api/users", headers=headers)[0], 403)
+        body["current_password"] = account["password"]
+        self.assertEqual(self.client.request("POST", "/api/v1/auth/change-password", headers=headers, json_body=body)[0], 200)
+        self.assertEqual(self.client.request("GET", "/api/users", headers=headers)[0], 200)
+
+        path = f"/api/users/{created['id']}"
+        reset = {"new_password": "NewTemp123", "must_change_password": None}
+        self.assertEqual(self.client.request("PUT", path, headers=admin, json_body=reset)[0], 200)
+        self.assertEqual(self.client.request("PUT", path, headers=admin, json_body={"must_change_password": False})[0], 422)
+        self.assertEqual(self.client.request("GET", "/api/users", headers=headers)[0], 403)
+        fresh = self._auth_header(self._login(email, reset["new_password"]))
+        self.assertEqual(self.client.request("GET", "/api/announcements", headers=fresh)[0], 403)
+
     def test_auth_login_lock_disabled_and_change_password(self):
         # Multi-role login works on both /api and /api/v1 compat alias
         code, data, _ = self.client.request("POST", "/api/auth/login", json_body={"email": "an.tran@demo.edu.vn", "password": "Password@123"})
@@ -789,6 +816,8 @@ class BackendSprint2Tests(unittest.TestCase):
             )
             self.assertEqual(login_code, 200, login_data)
             self.assertTrue(login_data["user"]["must_change_password"])
+            imported = self._auth_header(login_data["access_token"])
+            self.assertEqual(self.client.request("GET", "/api/semesters", headers=imported)[0], 403)
 
         with self.SessionLocal() as db:
             batch = db.execute(text("SELECT total_rows, success_rows, error_rows FROM user_import_batches")).mappings().first()

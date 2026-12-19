@@ -3,7 +3,7 @@ from datetime import datetime, timedelta
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
-from app.api.dependencies import get_current_user, require_roles
+from app.api.dependencies import get_authenticated_user, require_roles
 from app.core.security import create_access_token, hash_password, verify_password
 from app.db.session import get_db
 from app.repositories.user_repository import UserRepository
@@ -57,14 +57,14 @@ def login(payload: LoginRequest, db: Session = Depends(get_db)):
 
 
 @router.get("/me", response_model=UserOut)
-def get_me(user: dict = Depends(get_current_user)):
+def get_me(user: dict = Depends(get_authenticated_user)):
     return user
 
 
 @router.post("/change-password")
 def change_password(
     payload: ChangePasswordRequest,
-    user: dict = Depends(get_current_user),
+    user: dict = Depends(get_authenticated_user),
     db: Session = Depends(get_db),
 ):
     user_repo = UserRepository(db)

@@ -65,7 +65,7 @@ sequenceDiagram
 
   Note over U,DB: Pha 2 - Gọi API có bảo vệ (ví dụ GET /api/auth/admin-check)
   U->>R: Request kèm header Authorization: Bearer token
-  R->>DEP: Depends(require_roles("ADMIN")) → get_current_user(token)
+  R->>DEP: require_roles("ADMIN") → get_current_user → get_authenticated_user
   DEP->>SEC: decode_access_token(token)
   SEC-->>DEP: user_id / lỗi
   alt Token sai hoặc hết hạn
@@ -78,7 +78,9 @@ sequenceDiagram
     else User hợp lệ
       DEP->>DB: SELECT r.code FROM user_roles JOIN roles WHERE user_id = ?
       DB-->>DEP: roles[]
-      alt Không có vai trò ADMIN
+      alt must_change_password
+        DEP-->>U: 403 Bạn cần đổi mật khẩu trước khi tiếp tục
+      else Không có vai trò ADMIN
         DEP-->>U: 403 Bạn không có quyền thực hiện thao tác này
       else Đủ quyền
         DEP-->>R: user (kèm roles)
@@ -90,6 +92,6 @@ sequenceDiagram
 
 ## Giả định / Câu hỏi mở
 
-1. **Không có tầng Service/Repository:** Hàm `login()` trong `auth.py` tự chạy các câu SQL trên bảng `users`, `user_roles`, `roles` (sơ đồ vẽ đúng như vậy); chỉ phần băm/kiểm tra mật khẩu và JWT tách sang `core/security.py`.
-2. **Đổi mật khẩu lần đầu:** Nếu `must_change_password = true`, `login.js` điều hướng thẳng người dùng sang màn hình `profile.html#password` để gọi `POST /api/auth/change-password`; tuy nhiên backend hiện chưa chặn cứng các API khác trước khi người dùng hoàn tất đổi mật khẩu.
-3. **Định nghĩa vai trò trên JWT:** Token chỉ mang `sub = user_id` (`security.create_access_token`); danh sách vai trò hiện hành được `get_current_user` truy vấn trực tiếp từ DB ở mỗi request để đảm bảo thu hồi quyền ngay lập tức nếu Admin khóa hoặc đổi vai trò tài khoản.
+1. Hàm `login()` và `get_authenticated_user()` dùng `UserRepository` để đọc tài khoản và vai trò.
+2. Khi `must_change_password = true`, giao diện chỉ cho xem hồ sơ, đổi mật khẩu và đăng xuất. Hai API hồ sơ và đổi mật khẩu dùng `get_authenticated_user`. Các API nghiệp vụ dùng `get_current_user` trực tiếp hoặc qua `require_roles` và trả `403` kèm `X-Password-Change-Required: true` cho tới khi người dùng đổi mật khẩu thành công.
+3. JWT xác định tài khoản qua `sub = user_id`. Mỗi yêu cầu đều đọc lại trạng thái, cờ đổi mật khẩu và vai trò từ cơ sở dữ liệu.

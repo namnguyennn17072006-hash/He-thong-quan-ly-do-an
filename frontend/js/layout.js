@@ -279,6 +279,10 @@
     GPM.mountShell = function ({ active, title }) {
         const account = GPM.requireUser();
         if (!account) return null;
+        if (account.must_change_password && active !== "profile") {
+            location.replace("profile.html#password");
+            return null;
+        }
         const esc = GPM.esc;
         const role = GPM.activeRole(account);
         const user = { ...account, roles: [role], allRoles: account.roles };
@@ -286,6 +290,18 @@
 
         document.body.classList.add("app-body");
         document.title = `${title} · Quản lý Đồ án`;
+
+        if (account.must_change_password) {
+            document.body.classList.add("password-required");
+            const logout = document.createElement("button");
+            logout.type = "button";
+            logout.className = "btn btn-secondary";
+            logout.textContent = "Đăng xuất";
+            logout.addEventListener("click", GPM.logout);
+            document.querySelector(".page-header").append(logout);
+            GPM.renderIcons();
+            return user;
+        }
 
         const skip = document.createElement("a");
         skip.className = "skip-link";

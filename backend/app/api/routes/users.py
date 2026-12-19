@@ -313,11 +313,8 @@ def update_user(
     if "new_password" in fields and payload.new_password is not None:
         set_clauses.append("password_hash = :password_hash")
         updates["password_hash"] = hash_password(payload.new_password)
-        if "must_change_password" not in fields:
-            set_clauses.append("must_change_password = 1")
-    if "must_change_password" in fields and payload.must_change_password is not None:
-        set_clauses.append("must_change_password = :must_change_password")
-        updates["must_change_password"] = 1 if payload.must_change_password else 0
+    if payload.new_password is not None or payload.must_change_password:
+        set_clauses.append("must_change_password = 1")
 
     db.execute(text(f"UPDATE users SET {', '.join(set_clauses)} WHERE id = :id"), updates)
 

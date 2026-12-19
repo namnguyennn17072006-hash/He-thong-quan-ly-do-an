@@ -44,6 +44,8 @@ uvicorn app.main:app --reload
 - `POST /api/auth/change-password` (`{ "current_password": "...", "new_password": "..." }`)
 - `GET /api/auth/admin-check` (chỉ `ADMIN`)
 
+Tài khoản tạo mới, nhập từ file hoặc được Admin đặt lại mật khẩu phải đổi mật khẩu trước khi sử dụng hệ thống. Trong phiên này chỉ `GET /api/auth/me` và `POST /api/auth/change-password` được phép truy cập trong số các API cần đăng nhập. API nghiệp vụ trả `403` kèm header `X-Password-Change-Required: true`. Quy tắc cũng áp dụng cho các bí danh `/api/v1`. Admin không thể gửi `must_change_password: false` để bỏ yêu cầu này (`422`).
+
 ### Quản lý tài khoản (`ADMIN`)
 - `GET /api/users` (hỗ trợ `?role=...&q=...`)
 - `POST /api/users`

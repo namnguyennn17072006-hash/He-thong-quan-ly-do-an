@@ -22,7 +22,7 @@
     function renderMustChange(show) {
         mustChangeBox.innerHTML = show
             ? `<div class="alert alert-warning profile-alert" role="status">${icon("lock")}
-                   <p><strong>Bạn đang dùng mật khẩu do nhà trường cấp.</strong> Đổi sang mật khẩu của riêng bạn để bảo vệ tài khoản.</p>
+                   <p><strong>Bạn đang dùng mật khẩu do nhà trường cấp.</strong> Bạn cần đổi mật khẩu trước khi tiếp tục sử dụng hệ thống.</p>
                </div>`
             : "";
     }
@@ -53,6 +53,11 @@
     async function loadProfile() {
         try {
             profile = await GPM.data.profile.get();
+            if (!me.preview && profile.must_change_password !== me.must_change_password) {
+                GPM.updateSessionUser({ must_change_password: profile.must_change_password });
+                location.reload();
+                return;
+            }
             renderInfo();
         } catch (err) {
             // Không tải được thì vẫn hiện thông tin đã lưu lúc đăng nhập
@@ -116,6 +121,10 @@
             checkRules();
             if (profile) profile.must_change_password = false;
             GPM.updateSessionUser({ must_change_password: false });
+            if (me.must_change_password) {
+                location.replace("dashboard.html");
+                return;
+            }
             renderMustChange(false);
             GPM.toast("Đã đổi mật khẩu");
         } catch (err) {

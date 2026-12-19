@@ -1,5 +1,6 @@
 from datetime import datetime
 import re
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
@@ -70,7 +71,7 @@ class UserCreateRequest(BaseModel):
     phone: str | None = Field(default=None, max_length=20)
     roles: list[str] = Field(min_length=1)
     password: str = Field(min_length=8, max_length=72)
-    must_change_password: bool = True
+    must_change_password: Literal[True] = True
     is_active: bool = True
     department_id: int | None = None
 
@@ -112,7 +113,7 @@ class UserUpdateRequest(BaseModel):
     phone: str | None = Field(default=None, max_length=20)
     roles: list[str] | None = Field(default=None, min_length=1)
     new_password: str | None = Field(default=None, min_length=8, max_length=72)
-    must_change_password: bool | None = None
+    must_change_password: Literal[True] | None = None
     is_active: bool | None = None
     department_id: int | None = None
 

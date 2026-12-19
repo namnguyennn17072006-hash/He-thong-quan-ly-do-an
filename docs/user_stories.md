@@ -84,7 +84,7 @@
 - **User Story:** Là một người dùng đã đăng nhập, tôi muốn xem thông tin tài khoản và đổi mật khẩu (đặc biệt khi dùng mật khẩu mặc định) để đảm bảo an toàn cho tài khoản của mình.
 - **Tiêu chí chấp nhận (AC):**
   1. Hiển thị họ tên, email, danh sách tất cả vai trò, số điện thoại (và mã số nếu API trả về) ở chế độ chỉ đọc; nhắc liên hệ Giáo vụ/Admin khi cần sửa thông tin hành chính.
-  2. Nếu `must_change_password = true`, hiển thị cảnh báo yêu cầu đổi mật khẩu mặc định do nhà trường cấp.
+  2. Khi `must_change_password = true` (tạo mới, nhập danh sách hoặc đặt lại mật khẩu), người dùng chỉ được xem hồ sơ, đổi mật khẩu hoặc đăng xuất. API nghiệp vụ trả `403` kể cả với phiên đang mở. Sau khi đổi thành công, hệ thống đưa người dùng về Tổng quan.
   3. Đổi mật khẩu yêu cầu nhập mật khẩu hiện tại, mật khẩu mới và xác nhận mật khẩu mới (có nút hiện/ẩn mật khẩu).
   4. Chính sách mật khẩu mới: tối thiểu **8 ký tự**, tối đa 72 byte, gồm **cả chữ cái và chữ số**, và phải **khác mật khẩu hiện tại**.
   5. Nhập sai mật khẩu hiện tại trả `400 Bad Request` (không trả `401` để tránh đăng xuất nhầm phiên làm việc).

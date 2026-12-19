@@ -3,9 +3,9 @@
     const { esc, icon } = GPM;
     GPM.renderIcons();
 
-    // Đã đăng nhập rồi thì vào thẳng trang tổng quan
-    if (GPM.currentUser()) {
-        location.replace("dashboard.html");
+    const account = GPM.currentUser();
+    if (account) {
+        location.replace(account.must_change_password ? "profile.html#password" : "dashboard.html");
         return;
     }
 
