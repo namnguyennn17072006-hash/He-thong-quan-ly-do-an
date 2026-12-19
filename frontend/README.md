@@ -116,10 +116,10 @@ Backend đã có đủ API cho các màn hình Sprint 2 và Sprint 3:
 | `PUT /api/users/{id}` | Tài khoản | các trường cần đổi, `new_password` nếu đặt lại | user |
 | `POST /api/users/{id}/unlock` | Tài khoản | | user |
 | `POST /api/users/import` | Nhập danh sách | `{rows: [{line, email, full_name, user_code, phone, roles[]}]}` | `{total, success, created: [{line, email, full_name, user_code, initial_password}], errors: [{line, code, message}]}` |
-| `GET /api/semesters` | Học kỳ, Học kỳ cũ, Tổng quan | | `[{id, code, name, start_date, end_date, is_current, periods: [{id, name, description, milestones: [...]}]}]` |
+| `GET /api/semesters` | Học kỳ, Học kỳ cũ, Tổng quan | | `[{id, code, name, start_date, end_date, is_current, is_archived, periods: [{id, name, description, milestones: [...]}]}]` |
 | `POST /api/semesters`, `PUT /api/semesters/{id}` | Học kỳ | `{code, name, start_date, end_date, is_current}` | semester |
 | `POST /api/semesters/{id}/periods`, `PUT /api/periods/{id}` | Học kỳ | `{name, description, milestones: [...]}` | period |
-| `GET /api/semesters/{id}/archive` | Học kỳ cũ | | `{topics: [{id, title, lecturer, max_students, registered, status}], projects: [{id, topic, advisor, students[], status, final_score}]}` — gồm cả đề tài `CLOSED`; ẩn điểm với tài khoản chỉ là sinh viên |
+| `GET /api/semesters/{id}/archive` | Học kỳ cũ | | Chỉ chọn kỳ có `is_archived = true`. `topics` gồm mọi trạng thái. `projects[].final_score` là điểm trung bình nhóm khi đủ điểm đã chốt, hiển thị `—` nếu chưa có. Tài khoản chỉ là sinh viên không thấy cột điểm. |
 | `GET /api/announcements` | Tổng quan | | `[{id, source, title, body, pinned, created_at}]` — thông báo của người đang đăng nhập |
 | `GET /api/topics` | Danh sách đề tài, Đăng ký nguyện vọng | | `{period, topics: [{id, title, description, required_skills, max_students, approved_count, pending_count, is_full, lecturer: {...}, department_name, my_registration}]}` |
 | `GET /api/topics/mine` | Đề tài của tôi, Tổng quan | | như trên, mọi trạng thái, kèm `reviews[]`, `students[]` |

@@ -12,6 +12,7 @@ from sqlalchemy.pool import StaticPool
 from app.core.security import hash_password
 from app.db.session import get_db
 from app.main import app
+from app.schemas.semester import LOCAL_TZ
 
 
 SCHEMA_SQL = """
@@ -827,6 +828,26 @@ class BackendSprint2Tests(unittest.TestCase):
             self.assertEqual(err_count, 7)
             self.assertEqual(imp_user, 1)
 
+    def test_archive_boundary_and_all_topic_statuses(self):
+        headers = self._auth_header(self._login("sv01@sis.demo.edu.vn"))
+        today = datetime.now(LOCAL_TZ).date()
+        path = "/api/semesters/2/archive"
+        self.assertEqual(self.client.request("GET", "/api/semesters/999/archive", headers=headers)[0], 404)
+        for current, offset in [(1, -1), (0, 0), (0, 1), (0, -1)]:
+            with self.subTest(current=current, offset=offset):
+                with self.SessionLocal() as db:
+                    db.execute(text("UPDATE semesters SET start_date=:start, end_date=:end, is_current=:cur WHERE id=2"),
+                               {"start": today - timedelta(days=100), "end": today + timedelta(days=offset), "cur": current})
+                    db.commit()
+                semester = self.client.request("GET", "/api/semesters/2", headers=headers)[1]
+                archived = not current and offset < 0
+                self.assertEqual(semester["is_archived"], archived)
+                for url in (path, "/api/v1/semesters/2/archive"):
+                    code, data, _ = self.client.request("GET", url, headers=headers)
+                    self.assertEqual(code, 200 if archived else 400, data)
+                    if archived:
+                        self.assertEqual({t["status"] for t in data["topics"]}, {"APPROVED", "PENDING_APPROVAL"})
+
     def test_semesters_periods_topics_and_archive(self):
         sv_token = self._login("sv01@sis.demo.edu.vn")
         staff_token = self._login("staff@demo.edu.vn")
@@ -972,7 +993,7 @@ class BackendSprint2Tests(unittest.TestCase):
             self.assertEqual(code, 200)
             self.assertEqual(len(topics_all), 2)
 
-        # Archive: student does NOT see final_score; lecturer DOES see final_score
+        # Mixed APPROVED/SUBMITTED grades without a completed council are not official.
         code, arch_sv, _ = self.client.request("GET", "/api/semesters/1/archive", headers=self._auth_header(sv_token))
         self.assertEqual(code, 200, arch_sv)
         self.assertEqual(arch_sv["topics"][0]["registered"], 1)
@@ -981,7 +1002,7 @@ class BackendSprint2Tests(unittest.TestCase):
 
         code, arch_lec, _ = self.client.request("GET", "/api/semesters/1/archive", headers=self._auth_header(lecturer_token))
         self.assertEqual(code, 200)
-        self.assertAlmostEqual(arch_lec["projects"][0]["final_score"], 7.93, delta=0.02)
+        self.assertIsNone(arch_lec["projects"][0]["final_score"])
 
     def test_announcements(self):
         sv_token = self._login("sv01@sis.demo.edu.vn")

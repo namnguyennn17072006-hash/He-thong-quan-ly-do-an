@@ -160,12 +160,12 @@
 - **Vai trò:** Mọi vai trò
 - **User Story:** Là người dùng hệ thống, tôi muốn tra cứu danh sách đề tài, đồ án và mốc thời gian của các học kỳ đã kết thúc để tham khảo và đối chiếu dữ liệu lịch sử.
 - **Tiêu chí chấp nhận (AC):**
-  1. Chỉ hiển thị các học kỳ đã kết thúc (`!is_current` và `end_date < hiện tại`) ở chế độ chỉ đọc; có lối tắt sang danh sách đề tài của học kỳ hiện tại.
+  1. Chỉ hiển thị học kỳ có `is_archived = true` ở chế độ chỉ đọc. Học kỳ phải hết ngày kết thúc theo giờ Việt Nam và không còn là học kỳ hiện tại. API lưu trữ trả `400` nếu chưa đủ điều kiện, `404` nếu không tìm thấy học kỳ.
   2. Hỗ trợ mở trực tiếp một học kỳ qua URL (`archive.html?semester={id}`).
   3. Hiển thị thông tin học kỳ, timeline mốc thời gian và 2 tab dữ liệu có thanh tìm kiếm không phân biệt dấu:
-     - Tab **Đề tài**: tên đề tài, giảng viên, số SV đã đăng ký / tối đa, trạng thái (gồm cả `CLOSED`).
-     - Tab **Đồ án**: tên đồ án, danh sách SV thực hiện, GVHD, trạng thái, điểm tổng kết.
-  4. **Quyền bảo mật điểm số:** Cột `final_score` được tự động **ẩn hoàn toàn** ở cả Backend và Frontend đối với tài khoản chỉ có vai trò `STUDENT`.
+     - Tab **Đề tài** hiển thị tên đề tài, giảng viên, số SV đã đăng ký / tối đa và trạng thái. Mọi vai trò đều xem được tất cả trạng thái, kể cả chờ duyệt, yêu cầu sửa, từ chối và đã đóng.
+     - Tab **Đồ án** hiển thị tên đồ án, danh sách SV, GVHD, trạng thái và điểm trung bình nhóm. Hệ thống lấy trung bình điểm tổng kết chính thức của từng thành viên, làm tròn đến hai chữ số thập phân. Chỉ hiển thị điểm khi hội đồng đã chốt và đủ phiếu đã duyệt cho cả nhóm. Các trường hợp còn lại hiển thị `—`.
+  4. Với tài khoản chỉ có vai trò `STUDENT`, API trả `final_score = null` và giao diện ẩn cột điểm.
 - **Tham chiếu:** `frontend/archive.html`, `GET /api/semesters/{id}/archive`, `GET /api/semesters/{id}/topics`, `GET /api/semesters/{id}/projects`.
 
 ---

@@ -386,6 +386,29 @@ class Sprint5Tests(unittest.TestCase):
             self.assertEqual(set(db.execute(text("SELECT status FROM thesis_projects WHERE id IN (1, 2)")).scalars()), {"DEFENDED"})
             self.assertEqual(set(db.execute(text("SELECT status FROM grades")).scalars()), {"APPROVED"})
         self.assertIn("GRADE_PUBLISHED", self.notes(10))
+        # Archive the semester temporarily to check published group means and student privacy.
+        with self.SessionLocal() as db:
+            original_end = db.execute(text("SELECT end_date FROM semesters WHERE id=1")).scalar_one()
+            db.execute(text("UPDATE semesters SET is_current=0, end_date=:end WHERE id=1"),
+                       {"end": date.today() - timedelta(days=2)})
+            db.commit()
+
+        def archive_scores(who):
+            code, archive = self.call(who, "GET", "/api/semesters/1/archive")
+            self.assertEqual(code, 200, archive)
+            return {p["id"]: p["final_score"] for p in archive["projects"]}
+
+        scores = archive_scores(GV3)
+        self.assertEqual((scores[1], scores[2]), (7.55, 8.5))
+        self.assertIsNone(archive_scores(SV10)[1])
+        with self.SessionLocal() as db:
+            db.execute(text("UPDATE grades SET status='SUBMITTED' WHERE student_id=11 AND grader_role='REVIEWER'"))
+            db.commit()
+        self.assertIsNone(archive_scores(GV3)[1])
+        with self.SessionLocal() as db:
+            db.execute(text("UPDATE grades SET status='APPROVED' WHERE student_id=11 AND grader_role='REVIEWER'"))
+            db.execute(text("UPDATE semesters SET is_current=1, end_date=:end WHERE id=1"), {"end": original_end})
+            db.commit()
         # R19: sinh viên thấy điểm; điểm đã chốt thì khóa
         result = self.call(SV10, "GET", "/api/defense/me")[1]["item"]["result"]
         self.assertEqual((result["final_score"], result["council_score"]), (8.0, 8.5))

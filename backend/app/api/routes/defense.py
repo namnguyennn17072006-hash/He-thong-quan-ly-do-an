@@ -975,8 +975,13 @@ def _rubric_id(db: Session, period_id: int, role: str) -> int:
 
 def _council_scores(db: Session, c: dict) -> list[dict]:
     """Bảng điểm từng sinh viên của hội đồng: 3 đầu điểm + điểm đồ án (R15–R18)."""
-    members = _members_of(db, [c["id"]])[c["id"]]
-    sessions = _sessions_of(db, [c["id"]])[c["id"]]
+    return period_score_rows(db, c["period_id"], [c["id"]])
+
+
+def period_score_rows(db: Session, period_id: int, council_ids: list[int], *, finalized_only: bool = False) -> list[dict]:
+    """Dùng chung cách tính điểm cho bảng điểm và kho lưu trữ, tải theo đợt."""
+    members_by_council = _members_of(db, council_ids)
+    sessions = [s for group in _sessions_of(db, council_ids).values() for s in group]
     project_ids = [s["project_id"] for s in sessions]
     grades: dict[tuple, dict] = {}
     if project_ids:
@@ -992,17 +997,19 @@ def _council_scores(db: Session, c: dict) -> list[dict]:
         for r in rows:
             grades[(r["project_id"], r["student_id"], r["grader_role"], r["grader_id"])] = {
                 **dict(r), "total_score": _num(r["total_score"])}
-    weights = {k: v["weight"] for k, v in _rubrics(db, c["period_id"]).items()}
+    weights = {k: v["weight"] for k, v in _rubrics(db, period_id).items()}
+    accepted = ("APPROVED",) if finalized_only else ("SUBMITTED", "APPROVED")
 
     def sheet(pid, sid, role, gid, name):
         g = grades.get((pid, sid, role, gid))
-        submitted = bool(g and g["status"] in ("SUBMITTED", "APPROVED"))
+        submitted = bool(g and g["status"] in accepted)
         return {"grader_id": gid, "grader_name": name, "status": g["status"] if g else None,
                 "score": g["total_score"] if submitted else None, "submitted": submitted,
                 "comment": g["comment"] if submitted else None}
 
     out = []
     for s in sessions:
+        members = members_by_council[s["council_id"]]
         council_graders = [m for m in members if m["lecturer_id"] != s["reviewer_id"]]   # R16
         for st in s["students"]:
             pid, sid = s["project_id"], st["student_id"]

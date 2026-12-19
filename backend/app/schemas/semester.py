@@ -1,7 +1,7 @@
 from datetime import date, datetime, timedelta, timezone
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, computed_field, model_validator
 
 LOCAL_TZ = timezone(timedelta(hours=7))
 
@@ -56,6 +56,11 @@ class SemesterOut(ORMModel):
     end_date: date
     is_current: bool
     periods: list[PeriodOut] = Field(default_factory=list)
+
+    @computed_field
+    @property
+    def is_archived(self) -> bool:
+        return not self.is_current and self.end_date < datetime.now(LOCAL_TZ).date()
 
 
 class MilestoneIn(BaseModel):

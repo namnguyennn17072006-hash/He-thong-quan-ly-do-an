@@ -8,16 +8,13 @@
     const content = document.getElementById("content");
     const currentLink = document.getElementById("current-link");
     // Điểm của sinh viên khác không hiện cho tài khoản sinh viên
-    const canSeeScores = !GPM.hasRole(me, "STUDENT") || me.roles.length > 1;
+    const canSeeScores = (me.allRoles || me.roles).some((role) => role !== "STUDENT");
+    const groupScore = new Intl.NumberFormat("vi-VN", { minimumFractionDigits: 1, maximumFractionDigits: 2 });
 
     let semesters = [];
     let data = { topics: [], projects: [] };
     let tab = "topics";
     let query = "";
-
-    function isPast(s) {
-        return !s.is_current && GPM.toDate(s.end_date) < new Date();
-    }
 
     async function init() {
         content.innerHTML = `<section class="stack" aria-busy="true" aria-label="Đang tải">${'<span class="skeleton"></span>'.repeat(4)}</section>`;
@@ -40,7 +37,7 @@
                 </span>${icon("chevronRight", "icon-sm")}`;
         }
 
-        const past = semesters.filter(isPast);
+        const past = semesters.filter((s) => s.is_archived);
         if (!past.length) {
             select.disabled = true;
             select.innerHTML = "<option>Chưa có học kỳ cũ</option>";
@@ -151,13 +148,13 @@
             const list = data.projects.filter((p) => match(p.topic, p.advisor, ...p.students));
             body.innerHTML = list.length ? `<div class="table-wrap"><table class="table table-stack">
                 <thead><tr><th scope="col">Đồ án</th><th scope="col">Sinh viên thực hiện</th><th scope="col">GV hướng dẫn</th><th scope="col">Trạng thái</th>
-                    ${canSeeScores ? '<th scope="col" class="col-num">Điểm</th>' : ""}</tr></thead>
+                    ${canSeeScores ? '<th scope="col" class="col-num">Điểm TB nhóm</th>' : ""}</tr></thead>
                 <tbody>${list.map((p) => `<tr>
                     <td><div class="cell-main">${esc(p.topic)}</div></td>
                     <td data-label="Sinh viên">${p.students.map(esc).join("<br>")}</td>
                     <td data-label="GV hướng dẫn">${esc(p.advisor)}</td>
                     <td data-label="Trạng thái">${GPM.badge(GPM.PROJECT_STATUS, p.status)}</td>
-                    ${canSeeScores ? `<td data-label="Điểm" class="col-num">${p.final_score == null ? "—" : Number(p.final_score).toFixed(1)}</td>` : ""}
+                    ${canSeeScores ? `<td data-label="Điểm TB nhóm" class="col-num">${p.final_score == null ? "—" : groupScore.format(p.final_score)}</td>` : ""}
                 </tr>`).join("")}</tbody></table></div>`
                 : emptyHtml(data.projects.length ? "Không có đồ án phù hợp" : "Học kỳ này không có đồ án nào");
         }

@@ -1,10 +1,12 @@
 from datetime import date, datetime, time
+from decimal import Decimal, ROUND_HALF_UP
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import bindparam, text
 from sqlalchemy.orm import Session
 
 from app.api.dependencies import get_current_user, require_roles
+from app.api.routes.defense import period_score_rows
 from app.db.session import get_db
 from app.repositories.semester_repository import SemesterRepository
 from app.schemas.semester import (
@@ -111,39 +113,27 @@ def _get_period_or_404(db: Session, period_id: int) -> dict:
 
 
 def _compute_project_final_scores(db: Session, semester_id: int) -> dict[int, float]:
-    """Compute per-project final score matching v_student_final_scores averaged over students."""
-    rows = db.execute(
-        text("""
-            SELECT g.project_id, g.student_id, g.grader_role,
-                   AVG(g.total_score) AS role_avg, r.weight
-            FROM grades g
-            JOIN thesis_projects pr ON pr.id = g.project_id
-            JOIN thesis_periods p ON p.id = pr.period_id
-            JOIN grade_rubrics r ON r.period_id = pr.period_id AND r.grader_role = g.grader_role
-            WHERE p.semester_id = :semester_id AND g.status IN ('SUBMITTED', 'APPROVED')
-            GROUP BY g.project_id, g.student_id, g.grader_role, r.weight
-        """),
-        {"semester_id": semester_id},
-    ).mappings().all()
+    """Trung bình điểm đã chốt của cả nhóm, không tính nhóm còn thiếu điểm."""
+    councils = db.execute(text("""
+        SELECT c.period_id, c.id
+        FROM defense_councils c JOIN thesis_periods p ON p.id = c.period_id
+        WHERE p.semester_id = :semester_id AND c.status = 'COMPLETED'
+    """), {"semester_id": semester_id})
+    by_period: dict[int, list[int]] = {}
+    for period_id, council_id in councils:
+        by_period.setdefault(period_id, []).append(council_id)
 
-    by_student: dict[tuple[int, int], list[tuple[float, float]]] = {}
-    for row in rows:
-        by_student.setdefault((row["project_id"], row["student_id"]), []).append(
-            (float(row["role_avg"]), float(row["weight"]))
-        )
+    by_project: dict[int, list[float | None]] = {}
+    for period_id, ids in by_period.items():
+        for row in period_score_rows(db, period_id, ids, finalized_only=True):
+            by_project.setdefault(row["project_id"], []).append(row["final_score"])
 
-    by_project: dict[int, list[float]] = {}
-    for (project_id, _student_id), entries in by_student.items():
-        total_weight = sum(weight for _, weight in entries)
-        if total_weight > 0:
-            student_final = sum(score * weight for score, weight in entries) / total_weight
-            by_project.setdefault(project_id, []).append(student_final)
-
-    return {
-        project_id: round(sum(scores) / len(scores), 2)
-        for project_id, scores in by_project.items()
-        if scores
-    }
+    result = {}
+    for project_id, scores in by_project.items():
+        if None not in scores:
+            average = sum(Decimal(str(score)) for score in scores) / len(scores)
+            result[project_id] = float(average.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP))
+    return result
 
 
 @router.get("", response_model=list[SemesterOut])
@@ -402,8 +392,14 @@ def get_semester_archive(
     user: dict = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    _get_semester_or_404(db, semester_id)
+    semester = SemesterOut.model_validate(_get_semester_or_404(db, semester_id))
+    if not semester.is_archived:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Chỉ tra cứu được học kỳ đã kết thúc và không còn là học kỳ hiện tại.",
+        )
 
+    # Mọi vai trò đều được xem toàn bộ trạng thái đề tài trong học kỳ cũ.
     topic_rows = db.execute(
         text("""
             SELECT t.id, t.title, u.full_name AS lecturer, t.max_students, t.status

@@ -555,10 +555,15 @@
 
         semesters: {
             /**
-              -> [{id, code, name, start_date, end_date, is_current, periods:[{id, name, description, milestones:[{type, start_at, end_at}]}]}]
+              -> [{id, code, name, start_date, end_date, is_current, is_archived, periods:[{id, name, description, milestones:[{type, start_at, end_at}]}]}]
               GET /api/semesters đã trả kèm periods và milestones của từng học kỳ.
             */
-            list: () => (useMock() ? GPM.mock.listSemesters() : GPM.api("/api/semesters")),
+            list: async () => {
+                if (!useMock()) return GPM.api("/api/semesters");
+                return (await GPM.mock.listSemesters()).map((s) => ({
+                    ...s, is_archived: !s.is_current && GPM.daysUntil(s.end_date) < 0,
+                }));
+            },
             save: (id, body) => (useMock()
                 ? GPM.mock.saveSemester(id, body)
                 : GPM.api(id ? `/api/semesters/${id}` : "/api/semesters", { method: id ? "PUT" : "POST", body })),
@@ -567,7 +572,7 @@
                 : GPM.api(periodId ? `/api/periods/${periodId}` : `/api/semesters/${semesterId}/periods`, { method: periodId ? "PUT" : "POST", body })),
             /**
               -> {topics:[{id, title, lecturer, max_students, registered, status}], projects:[{id, topic, advisor, students[], status, final_score}]}
-              Gồm cả đề tài đã đóng (CLOSED) của kỳ cũ; backend tự ẩn final_score với tài khoản chỉ là sinh viên.
+              Mọi trạng thái đề tài của kỳ cũ. final_score là điểm trung bình nhóm đã chốt, ẩn với tài khoản chỉ là sinh viên.
             */
             archive: (id) => (useMock() ? GPM.mock.getArchive(id) : GPM.api(`/api/semesters/${id}/archive`)),
         },

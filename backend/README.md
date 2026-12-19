@@ -64,7 +64,7 @@ Tài khoản tạo mới, nhập từ file hoặc được Admin đặt lại m�
 - `PUT /api/periods/{period_id}` (`ACADEMIC_STAFF`, `ADMIN`)
 - `GET /api/semesters/{semester_id}/topics` (chỉ đề tài đã duyệt; `?include_unapproved=true` cho giảng viên/bộ môn/giáo vụ/admin)
 - `GET /api/semesters/{semester_id}/projects`
-- `GET /api/semesters/{semester_id}/archive` (ẩn `final_score` với tài khoản chỉ có vai trò `STUDENT`)
+- `GET /api/semesters/{semester_id}/archive` chỉ nhận học kỳ có `is_archived = true` (không phải kỳ hiện tại và đã qua ngày kết thúc theo UTC+7). Trả `400` nếu chưa đủ điều kiện và `404` nếu học kỳ không tồn tại. Mọi vai trò đều xem được đề tài ở tất cả trạng thái. `final_score` là trung bình điểm đã chốt của cả nhóm, trả `null` nếu chưa đủ điểm chính thức hoặc tài khoản chỉ có vai trò `STUDENT`.
 
 ### Sprint 3 — Đề tài & nguyện vọng 1-2-3 (`app/api/routes/topics.py`)
 

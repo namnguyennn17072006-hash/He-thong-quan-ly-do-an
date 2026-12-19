@@ -17,7 +17,7 @@
     /* ---------- Hiển thị ---------- */
     function phaseOf(s, now = new Date()) {
         if (s.is_current) return ["Hiện tại", "success"];
-        if (GPM.toDate(s.end_date) < now) return ["Đã kết thúc", ""];
+        if (s.is_archived) return ["Đã kết thúc", ""];
         if (GPM.toDate(s.start_date) > now) return ["Sắp tới", "info"];
         return ["Đang diễn ra", "info"];
     }
