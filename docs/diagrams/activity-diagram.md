@@ -213,7 +213,7 @@ flowchart TD
 
 **Dấu vết trong DB**
 
-- `topic_registrations`: cột `preference_rank` (CHECK `chk_reg_rank`: giá trị `1..3`), cột sinh `pending_rank_key` + UNIQUE `uq_reg_student_pending_rank` (mỗi SV tối đa 1 NV `PENDING` cho mỗi thứ hạng 1, 2, 3) và `pending_topic_key` + UNIQUE `uq_reg_student_pending_topic` (không đăng ký trùng 1 đề tài đang `PENDING`).
+- `trg_reg_period_bi` lấy `period_id` từ đề tài. Khóa ngoại ghép `(topic_id, period_id)` bảo đảm đúng đợt. Khóa duy nhất `uq_reg_student_pending_rank (period_id, pending_rank_key)` giới hạn mỗi SV tối đa một NV `PENDING` cho mỗi thứ hạng 1–3 trong từng đợt. `uq_reg_student_pending_topic` ngăn đăng ký trùng đề tài đang chờ.
 - Hai trigger `trg_topic_reg_bi` (khi SV gửi) và `trg_topic_reg_bu` (khi GV duyệt) khóa dòng `topics ... FOR UPDATE` và chặn nếu đề tài chưa `APPROVED` hoặc đã đủ `max_students`.
 - `thesis_projects.topic_id` UNIQUE → mỗi đề tài đúng một đồ án; `thesis_project_members` UNIQUE `(student_id, period_id)` → mỗi SV chỉ thuộc một đồ án trong một đợt.
 - Quy tắc **NV trên xét trước** (chỉ áp dụng khi chưa hết mốc đăng ký), tự động hủy các NV `PENDING` khác của SV khi được nhận, và tự động từ chối các NV chờ còn lại khi đề tài vừa đủ `max_students` được xử lý trong cùng transaction.

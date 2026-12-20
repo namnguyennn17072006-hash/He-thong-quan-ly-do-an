@@ -26,6 +26,19 @@ Lệnh PowerShell dưới đây dùng cấu hình của container MySQL đang ch
 Get-Content -Raw database/db/migrations/005-staff-code.sql | docker compose exec -T mysql sh -c 'MYSQL_PWD="$MYSQL_PASSWORD" mysql -u "$MYSQL_USER" "$MYSQL_DATABASE"'
 ```
 
+### FIX-16 — Nguyện vọng theo đợt
+
+Database mới đã có FIX-16. Với database cũ, sao lưu trước và tạm dừng ghi trong lúc chạy [migration 016](database/db/migrations/016-registration-period.sql). MySQL tự commit DDL. Dùng tài khoản quản trị để tạo trigger, không cần cấp thêm quyền cho ứng dụng.
+
+```powershell
+"SHOW COLUMNS FROM topic_registrations LIKE 'period_id';" | docker compose exec -T mysql sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -uroot "$MYSQL_DATABASE"'
+# Chỉ chạy một lần khi truy vấn trên thành công và chưa có cột period_id
+Get-Content -Raw database/db/migrations/016-registration-period.sql | docker compose exec -T mysql sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -uroot "$MYSQL_DATABASE"'
+"SHOW INDEX FROM topic_registrations WHERE Key_name='uq_reg_student_pending_rank'; SHOW TRIGGERS LIKE 'topic_registrations';" | docker compose exec -T mysql sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -uroot "$MYSQL_DATABASE"'
+```
+
+Kiểm tra khóa duy nhất gồm `period_id` và `pending_rank_key`, đồng thời có trigger `trg_reg_period_bi`. Nếu thiếu thành phần sau khi chạy, kiểm tra lỗi migration trước khi cho phép ghi lại. Không cần xóa volume. Cập nhật backend để số nguyện vọng khác đang chờ chỉ tính trong đợt đang xét.
+
 ### Cách 1: Chạy toàn bộ bằng Docker (khuyên dùng — Linux, Windows, macOS)
 
 Chỉ cần cài Docker Desktop (Windows/macOS) hoặc Docker Engine + Docker Compose (Linux), không cần cài Python:

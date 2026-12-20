@@ -144,6 +144,7 @@ erDiagram
   topic_registrations {
     bigint id PK
     bigint topic_id FK
+    bigint period_id FK, UK "Cùng pending_rank_key tạo khóa duy nhất theo đợt"
     bigint student_id FK
     bigint decided_by FK
     varchar pending_rank_key UK

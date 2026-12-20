@@ -218,6 +218,7 @@
 - **User Story:** Là Sinh viên, tôi muốn xem lại danh sách 1–3 nguyện vọng theo thứ tự ưu tiên, viết ghi chú hoặc đề xuất hướng làm cho từng giảng viên, gửi đăng ký và theo dõi phản hồi hoặc hủy nguyện vọng khi cần.
 - **Tiêu chí chấp nhận (AC):**
   1. Chỉ được gửi/sửa/hủy nguyện vọng khi **mốc Đăng ký đề tài đang mở (`open`)** và sinh viên **chưa được nhận** vào đồ án nào trong đợt.
+     - Mỗi sinh viên chỉ có một nguyện vọng `PENDING` cho mỗi thứ hạng trong **cùng đợt**. Nguyện vọng còn chờ ở đợt khác không chặn đăng ký và không được tính vào số nguyện vọng khác đang chờ của đợt này. Khi sinh viên được nhận, giữ nguyên dữ liệu các đợt khác.
   2. Tab **Đăng ký nguyện vọng** nạp bản nháp từ Danh sách đề tài (không chọn đề tài mới tại đây), cho phép đổi thứ tự NV1–NV3, bỏ NV, nhập **Ghi chú / đề xuất ý tưởng ≤ 250 ký tự** cho mỗi NV, hoặc bấm **Huỷ thay đổi** để quay về bản đã gửi.
   3. Báo trước ngay trên thẻ NV nếu đề tài vừa đủ chỗ, không còn mở hoặc đã từng từ chối sinh viên; yêu cầu từ **1 đến 3 đề tài không trùng lặp** (`422`/`400` nếu vi phạm).
   4. Bấm **Gửi nguyện vọng** (`PUT /api/registrations/me`): thay thế toàn bộ các NV đang `PENDING` bằng danh sách mới theo thứ tự rank 1..3 (giữ nguyên `created_at` của các đề tài vẫn giữ lại để không bị tụt thứ tự xếp hàng; không ảnh hưởng các NV đã xử lý).

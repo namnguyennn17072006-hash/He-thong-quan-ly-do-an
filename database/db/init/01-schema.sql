@@ -247,6 +247,7 @@ CREATE TABLE topic_reviews (
 CREATE TABLE topic_registrations (
   id                BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   topic_id          BIGINT UNSIGNED NOT NULL,
+  period_id         BIGINT UNSIGNED NOT NULL DEFAULT 0 COMMENT 'Populated by trg_reg_period_bi',
   student_id        BIGINT UNSIGNED NOT NULL,
   preference_rank   TINYINT UNSIGNED NOT NULL COMMENT 'Nguyện vọng 1-2-3',
   message           VARCHAR(1000) NULL COMMENT 'Lời nhắn của SV gửi GV',
@@ -263,13 +264,13 @@ CREATE TABLE topic_registrations (
     IF(status = 'PENDING', CONCAT(student_id, '-', topic_id), NULL)
   ) STORED,
   PRIMARY KEY (id),
-  UNIQUE KEY uq_reg_student_pending_rank (pending_rank_key),
+  UNIQUE KEY uq_reg_student_pending_rank (period_id, pending_rank_key),
   UNIQUE KEY uq_reg_student_pending_topic (pending_topic_key),
   KEY idx_reg_topic_status (topic_id, status),
   KEY idx_reg_student (student_id, status),
   KEY idx_reg_decided_by (decided_by),
   CONSTRAINT chk_reg_rank CHECK (preference_rank BETWEEN 1 AND 3),
-  CONSTRAINT fk_reg_topic      FOREIGN KEY (topic_id)   REFERENCES topics (id),
+  CONSTRAINT fk_reg_topic_period FOREIGN KEY (topic_id, period_id) REFERENCES topics (id, period_id),
   CONSTRAINT fk_reg_student    FOREIGN KEY (student_id) REFERENCES student_profiles (user_id),
   CONSTRAINT fk_reg_decided_by FOREIGN KEY (decided_by) REFERENCES users (id)
 ) ENGINE=InnoDB COMMENT='Yêu cầu đăng ký đề tài của sinh viên (tối đa 3 nguyện vọng)';
@@ -654,6 +655,11 @@ BEGIN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Đề tài đã đủ số lượng sinh viên';
   END IF;
 END$$
+
+-- Dùng đợt của đề tài đã khóa, kể cả khi ứng dụng cũ không truyền period_id.
+CREATE TRIGGER trg_reg_period_bi BEFORE INSERT ON topic_registrations
+FOR EACH ROW FOLLOWS trg_topic_reg_bi
+SET NEW.period_id = (SELECT period_id FROM topics WHERE id = NEW.topic_id)$$
 
 -- Khi GV duyệt (PENDING -> APPROVED) cũng khóa dòng và kiểm tra trạng thái + số lượng tối đa
 CREATE TRIGGER trg_topic_reg_bu BEFORE UPDATE ON topic_registrations

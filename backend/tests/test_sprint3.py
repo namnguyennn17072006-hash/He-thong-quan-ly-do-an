@@ -290,6 +290,30 @@ class Sprint3Tests(unittest.TestCase):
     # =================================================================
     # S3.2 — Sinh viên đăng ký nguyện vọng
     # =================================================================
+    def test_pending_preference_in_archived_period(self):
+        self._windows("closed", "open")
+        with self.SessionLocal() as db:
+            db.execute(text("INSERT INTO semesters (id,code,name,start_date,end_date,is_current) "
+                            "VALUES (2,'20001','Archived','2000-01-01','2000-06-01',0)"))
+            db.execute(text("INSERT INTO thesis_periods (id,semester_id,name) VALUES (2,2,'Old')"))
+            db.execute(text("INSERT INTO topics (id,period_id,department_id,lecturer_id,title,description,max_students,status) "
+                            "VALUES (5,2,1,3,'Old topic','Old description',1,'APPROVED')"))
+            old = db.execute(text("INSERT INTO topic_registrations (topic_id,student_id,preference_rank) "
+                                  "VALUES (5,10,1)")).lastrowid
+            db.commit()
+        code, data = self.call(SV_A, "PUT", "/api/registrations/me", {"preferences": [{"topic_id": 1}]})
+        self.assertEqual(code, 200, data)
+        self.assertEqual(list(self.regs_of(SV_A)), [1])
+        _, incoming = self.call(GV_CS, "GET", "/api/registrations/incoming")
+        current = next(t for t in incoming["topics"] if t["id"] == 1)["registrations"][0]
+        self.assertEqual(current["other_pending"], 0)
+        self.assertEqual(self.call(SV_A, "POST", f"/api/registrations/{old}/cancel")[0], 409)
+        self.assertEqual(self.call(GV_CS, "POST", f"/api/registrations/{current['id']}/decision",
+                                   {"decision": "APPROVED"})[0], 200)
+        with self.SessionLocal() as db:
+            self.assertEqual(db.execute(text("SELECT status FROM topic_registrations WHERE id=:id"),
+                                        {"id": old}).scalar_one(), "PENDING")
+
     def test_student_preferences_rules(self):
         self._windows("closed", "closed")
         code, data = self.call(SV_A, "PUT", "/api/registrations/me", {"preferences": [{"topic_id": 1}]})

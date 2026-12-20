@@ -40,6 +40,7 @@ classDiagram
   class TopicRegistration {
     +id: bigint
     +topic_id: bigint
+    +period_id: bigint
     +student_id: bigint
     +preference_rank: int
     +message: string?

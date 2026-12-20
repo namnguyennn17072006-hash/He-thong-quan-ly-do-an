@@ -136,6 +136,32 @@ class MySQLTestCase(unittest.TestCase):
 # 1. Trigger & ràng buộc của MySQL (chạy trong giao dịch, ROLLBACK)
 # =====================================================================
 class TriggerTests(MySQLTestCase):
+    def test_pending_rank_is_unique_only_within_period(self):
+        # All writes, including the extra topics, roll back with the session.
+        with Session(engine) as db:
+            def topic(period):
+                return db.execute(text("""
+                    INSERT INTO topics (period_id, department_id, lecturer_id, theme_id, title, description, status)
+                    VALUES (:period, 2, 12, 7, 'FIX-16', 'Test registration scope', 'APPROVED')
+                """), {"period": period}).lastrowid
+
+            def register(tid):
+                return db.execute(text("""
+                    INSERT INTO topic_registrations (topic_id, student_id, preference_rank)
+                    VALUES (:tid, 27, 1)
+                """), {"tid": tid}).lastrowid
+
+            old = register(topic(1))
+            current = register(topic(2))
+            rows = db.execute(text("""
+                SELECT period_id, status FROM topic_registrations WHERE id IN (:old, :current)
+                ORDER BY period_id
+            """), {"old": old, "current": current}).all()
+            self.assertEqual(rows, [(1, "PENDING"), (2, "PENDING")])
+            with self.assertRaises(DBAPIError) as err:
+                register(topic(2))
+            self.assertIn("uq_reg_student_pending_rank", str(err.exception))
+
     def test_registration_triggers(self):
         # Đề tài 2 (tối đa 2 SV) đã nhận đủ Đức + Trang
         self.assertBlocked(

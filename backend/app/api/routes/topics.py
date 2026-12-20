@@ -728,8 +728,9 @@ def incoming_registrations(user: dict = Depends(require_roles("LECTURER")), db: 
                 SELECT r.id, r.topic_id, r.student_id, u.full_name AS student_name, u.email AS student_email,
                        sp.student_code, sp.class_name, sp.cohort, d.name AS department_name,
                        r.preference_rank, r.message, r.status, r.decision_note, r.decided_at, r.created_at,
-                       (SELECT COUNT(*) FROM topic_registrations o
-                        WHERE o.student_id = r.student_id AND o.status = 'PENDING' AND o.id <> r.id) AS other_pending,
+                       (SELECT COUNT(*) FROM topic_registrations o JOIN topics ot ON ot.id = o.topic_id
+                        WHERE o.student_id = r.student_id AND o.status = 'PENDING' AND o.id <> r.id
+                          AND ot.period_id = :pid) AS other_pending,
                        (SELECT MIN(o.preference_rank) FROM topic_registrations o JOIN topics ot ON ot.id = o.topic_id
                         WHERE o.student_id = r.student_id AND o.status = 'PENDING'
                           AND o.preference_rank < r.preference_rank AND ot.period_id = :pid) AS higher_pending
