@@ -274,7 +274,7 @@ flowchart LR
     G3(["G3. Điều chỉnh điểm bảo vệ"]):::uc
     G4(["G4. Duyệt điểm bảo vệ"]):::uc
     G5(["G5. Xem điểm và điểm tổng kết"]):::uc
-    G5_i1(["Tính điểm trung bình môn theo trọng số"]):::sub
+    G5_i1(["Tính trung bình cộng ba đầu điểm"]):::sub
   end
   GVU --- G1
   GV --- G2
@@ -361,7 +361,7 @@ flowchart LR
 | G2 | Chấm điểm và nhận xét theo vai trò | GV | `PROCESS_GRADE`, `DEFENSE_GRADE`: C,R,U | `grades`, `grade_details` | Hướng dẫn / Phản biện / Hội đồng |
 | G3 | Điều chỉnh điểm bảo vệ | Giáo vụ | `DEFENSE_GRADE`: R,U | `grades` |  |
 | G4 | Duyệt điểm bảo vệ (mở khóa điểm đã chốt) | Chủ nhiệm khoa | `DEFENSE_GRADE`: R,A | `grades` (`status = APPROVED`, `approved_by`) |  |
-| G5 | Xem điểm và điểm tổng kết | SV, GV, Giáo vụ, CNBM, Chủ nhiệm khoa | `PROCESS_GRADE`, `DEFENSE_GRADE`: R | `grades`, `v_student_final_scores` |  |
+| G5 | Xem điểm và điểm tổng kết | SV, GV, Giáo vụ, CNBM, Chủ nhiệm khoa | `PROCESS_GRADE`, `DEFENSE_GRADE`: R | `grades`, `defense_sessions`, `council_members` |  |
 | H1 | Xem Dashboard tổng quan và KPI theo vai trò | Mọi vai trò | Theo vai trò đăng nhập | `topics`, `topic_registrations`, `thesis_projects`, `period_milestones`, `notifications` |  |
 | H2 | Xem thống kê đề tài, đăng ký và phân bố điểm | CNBM, Giáo vụ | `TOPIC_CATALOG`, `DEFENSE_GRADE`: R | `v_topic_availability`, `v_student_final_scores`, `thesis_project_members` |  |
 

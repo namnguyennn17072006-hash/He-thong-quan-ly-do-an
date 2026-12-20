@@ -1,12 +1,13 @@
 from datetime import date, datetime, time
-from decimal import Decimal, ROUND_HALF_UP
+from decimal import Decimal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import bindparam, text
 from sqlalchemy.orm import Session
 
 from app.api.dependencies import get_current_user, require_roles
-from app.api.routes.defense import period_score_rows
+from app.api.routes.defense import council_score_rows
+from app.core.grade_calculator import calculate_group_score
 from app.core.semester_guard import require_writable_semester
 from app.db.session import get_db
 from app.repositories.semester_repository import SemesterRepository
@@ -115,25 +116,20 @@ def _get_period_or_404(db: Session, period_id: int) -> dict:
 
 def _compute_project_final_scores(db: Session, semester_id: int) -> dict[int, float]:
     """Trung bình điểm đã chốt của cả nhóm, không tính nhóm còn thiếu điểm."""
-    councils = db.execute(text("""
-        SELECT c.period_id, c.id
+    council_ids = db.execute(text("""
+        SELECT c.id
         FROM defense_councils c JOIN thesis_periods p ON p.id = c.period_id
         WHERE p.semester_id = :semester_id AND c.status = 'COMPLETED'
-    """), {"semester_id": semester_id})
-    by_period: dict[int, list[int]] = {}
-    for period_id, council_id in councils:
-        by_period.setdefault(period_id, []).append(council_id)
-
-    by_project: dict[int, list[float | None]] = {}
-    for period_id, ids in by_period.items():
-        for row in period_score_rows(db, period_id, ids, finalized_only=True):
-            by_project.setdefault(row["project_id"], []).append(row["final_score"])
+    """), {"semester_id": semester_id}).scalars().all()
+    by_project: dict[int, list[Decimal | None]] = {}
+    for row in council_score_rows(db, council_ids, finalized_only=True):
+        by_project.setdefault(row["project_id"], []).append(row["final_score"])
 
     result = {}
     for project_id, scores in by_project.items():
-        if None not in scores:
-            average = sum(Decimal(str(score)) for score in scores) / len(scores)
-            result[project_id] = float(average.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP))
+        average = calculate_group_score(scores)
+        if average is not None:
+            result[project_id] = float(average)
     return result
 
 

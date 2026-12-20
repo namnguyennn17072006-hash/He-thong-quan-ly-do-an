@@ -36,7 +36,8 @@ sequenceDiagram
   %% 2. Chủ tịch hội đồng xem bảng điểm & chốt điểm (R17, R18, R19)
   CT->>UI: Bấm "Bảng điểm <MÃ HĐ>" (openScores)
   UI->>R: GPM.data.councils.scores(id) → GET /api/councils/{id}/scores
-  R->>DB: _council_scores(db, c) → tổng hợp ADVISOR, REVIEWER, trung bình COUNCIL & final_score (ROUND_HALF_UP 1 chữ số)
+  R->>DB: _council_scores(db, c) → tải phiếu đã gửi và được duyệt
+  R->>R: grade_calculator → Decimal, HALF_UP điểm bảo vệ 2 chữ số rồi tổng kết 1 chữ số
   R-->>UI: 200 OK {council (can_finalize = is_chair && complete), rows, complete, missing}
 
   opt Mọi sinh viên đã đủ 3 đầu điểm (complete == true)
@@ -96,5 +97,5 @@ sequenceDiagram
 ## Giả định / Lưu ý kỹ thuật
 
 1. **Quy tắc không chấm kép (R16):** Trong `_grading_items()` và `_council_scores()`, thành viên hội đồng đồng thời là GV phản biện của một đồ án nào đó chỉ chấm phiếu `REVIEWER` cho đồ án đó và **không** chấm phiếu `COUNCIL` của chính đồ án đó.
-2. **Công thức tính điểm đồ án (R18):** Điểm bảo vệ (`council_score`) là trung bình cộng các phiếu `COUNCIL` đã gửi (`SUBMITTED`/`APPROVED`), làm tròn 2 chữ số; điểm đồ án (`final_score`) là trung bình cộng có trọng số theo `grade_rubrics.weight` (mặc định `1:1:1`) của 3 đầu điểm `ADVISOR`, `REVIEWER`, `COUNCIL`, làm tròn 1 chữ số thập phân theo `ROUND_HALF_UP` (`_round1()`).
+2. **Công thức tính điểm đồ án (R17, R18)** dùng `Decimal` và `ROUND_HALF_UP`. Khi đủ phiếu `COUNCIL` hợp lệ, tính trung bình cộng và làm tròn đến 2 chữ số thập phân. Cộng điểm bảo vệ đã làm tròn với điểm hướng dẫn và phản biện, chia 3 rồi làm tròn đến 1 chữ số. Ví dụ, các phiếu 7,44, 7,45 và 7,45 cho điểm bảo vệ 7,45. Nếu hướng dẫn và phản biện đều là 7, điểm tổng kết là 7,2. Kết quả được tính lại khi đọc, kể cả trong kho lưu trữ.
 3. **Ẩn/hiện kết quả với sinh viên (R19):** Sinh viên chỉ nhìn thấy 3 đầu điểm, nhận xét và `final_score` khi `defense_councils.status = 'COMPLETED'`. Khi Chủ nhiệm khoa mở khóa (`unlock`), hội đồng trở về `APPROVED` nên kết quả tạm ẩn cho tới khi Chủ tịch chốt điểm lại.

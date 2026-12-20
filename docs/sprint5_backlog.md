@@ -107,8 +107,8 @@ Các quyết định ở mục 4 được nhóm chốt ngày 13/12/2026.
 | R14 | Mỗi phiếu: 1 điểm 0–10 (tối đa 2 chữ số thập phân) + nhận xét, cho từng sinh viên. Lưu nháp hoặc gửi; sửa được tới khi chốt                                  |
 | R15 | Điểm hướng dẫn: GVHD. Điểm phản biện: GV phản biện. Chỉ chấm khi hội đồng đã chốt lịch                                                                            |
 | R16 | Điểm bảo vệ: mỗi thành viên. GV phản biện ngồi hội đồng thì không chấm điểm bảo vệ đồ án mình phản biện                                                     |
-| R17 | Điểm bảo vệ = trung bình điểm các thành viên được chấm; cần đủ mọi người                                                                                          |
-| R18 | Điểm đồ án = (Hướng dẫn + Phản biện + Bảo vệ) / 3, làm tròn 1 chữ số                                                                                                  |
+| R17 | Điểm bảo vệ là trung bình cộng của đủ các phiếu hội đồng hợp lệ, làm tròn `ROUND_HALF_UP` đến 2 chữ số thập phân. |
+| R18 | Dùng `Decimal` để tính (Hướng dẫn + Phản biện + Bảo vệ đã làm tròn theo R17) / 3, làm tròn `ROUND_HALF_UP` đến 1 chữ số. `grade_rubrics.weight` dành cho mở rộng sau Sprint 5. |
 | R19 | Chủ tịch chốt điểm khi mọi SV đủ 3 đầu điểm → phiếu khóa, SV thấy điểm, đồ án "Đã bảo vệ", hội đồng "Đã chốt điểm". Mỗi lần chốt, SV nhận thông báo không kèm điểm. Khi Chủ nhiệm khoa mở khóa, hệ thống ẩn kết quả đến lần chốt tiếp theo, đánh dấu thông báo công bố cũ của SV đã hết hiệu lực và thông báo cho Chủ tịch cùng các SV của hội đồng. |
 
 ## 6. Màn hình

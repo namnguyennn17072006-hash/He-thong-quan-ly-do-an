@@ -121,7 +121,7 @@ classDiagram
   ThesisProject "0..*" ..> "1" TopicTheme : qua topics.theme_id
   TopicTheme "0..*" --> "0..1" Faculty : xác định khoa hội đồng (R4b)
   ThesisProject "1" <-- "0..*" Grade : phiếu điểm theo từng SV
-  GradeRubric "1" <-- "0..*" Grade : trọng số theo vai trò chấm
+  GradeRubric "1" <-- "0..*" Grade : barem của vai trò chấm
   DefenseCouncil ..> Notification : phát thông báo lịch & điểm
 ```
 
@@ -134,7 +134,7 @@ classDiagram
 | `DefenseCouncil.canEdit / canApprove / canReopen / canCancel / canFinalize / canUnlock` | Tính trong `_council_out()` (`backend/app/api/routes/defense.py`, dòng 219–242) và cập nhật `can_finalize = can_finalize and complete` trong `council_scores()` (dòng 1037) |
 | Xác định khoa hội đồng (`R4b`) | `_council_faculty()` và `_require_head_of()` (`routes/defense.py`, dòng 192–216); lớp chặn cuối tại trigger `trg_defense_sessions_bi/bu` (`01-schema.sql`, dòng 739–751, 782–796) |
 | `GraderRole` & `GradeStatus` | `ENUM('ADVISOR','REVIEWER','COUNCIL')` và `ENUM('DRAFT','SUBMITTED','APPROVED')` trên bảng `grades` (unique theo `(project_id, student_id, grader_role, grader_id)`) |
-| Bảng mở rộng & View tổng hợp điểm | CSDL còn có `rubric_criteria`, `grade_details` (trigger `trg_grade_details_bi/bu`) và view `v_student_final_scores` (`01-schema.sql`, dòng 530–581, 615–630); luồng MVP Sprint 5 chấm trực tiếp `grades.total_score` (0–10) và tổng hợp trong `_council_scores()` với làm tròn `_round1()` (`ROUND_HALF_UP`, R18) |
+| Bảng mở rộng và view | `rubric_criteria`, `grade_details`, `grade_rubrics.weight` và view có trọng số `v_student_final_scores` dành cho mở rộng. API dùng `grades.total_score` và `grade_calculator.py` để tính điểm chính thức theo R17–R18. |
 
 ---
 
@@ -256,7 +256,14 @@ classDiagram
     councils_router: GET /api/councils/id/scores → council_scores()
     councils_router: POST /api/councils/id/finalize → finalize_council()
     councils_router: POST /api/councils/id/unlock → unlock_council()
-    _grading_items() / _council_scores() / _rubric_id() / _round1()
+    _grading_items() / _council_scores() / _rubric_id() / council_score_rows()
+  }
+
+  class calculator["backend/app/core/grade_calculator.py"] {
+    <<module>>
+    calculate_council_score()
+    calculate_final_score()
+    calculate_group_score()
   }
 
   class defense_schema["backend/app/schemas/defense.py"] {
@@ -275,10 +282,9 @@ classDiagram
     +_notify() → publish(GRADE_PUBLISHED / GRADE_UNLOCKED)
   }
 
-  class MySQL["MySQL 8.4 (Grades + Triggers + View)"] {
+  class MySQL["MySQL 8.4 (Grades + Triggers)"] {
     <<database>>
     grades, grade_rubrics, defense_councils, thesis_projects, notifications
-    v_student_final_scores
     trg_grades_bi/bu, trg_grade_details_bi/bu
   }
 
@@ -288,8 +294,9 @@ classDiagram
   defense_js --> data_js
   data_js ..> defense_py : HTTP JSON
   defense_py --> defense_schema : Pydantic Validation
+  defense_py --> calculator : Decimal và ROUND_HALF_UP
   defense_py ..> dependencies_py : JWT & RBAC
   defense_py --> event_bus : Observer (_notify)
   event_bus --> MySQL : INSERT notifications
-  defense_py --> MySQL : FOR UPDATE + tính điểm & cập nhật trạng thái
+  defense_py --> MySQL : Đọc phiếu và cập nhật trạng thái
 ```

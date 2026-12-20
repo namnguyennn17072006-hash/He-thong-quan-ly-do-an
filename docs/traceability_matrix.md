@@ -35,7 +35,7 @@
 | **US-6.3** | VIS-08 | PB-19 / `US4.2` | `F5`, `AD8` | `defense_sessions`, `defense_councils`, `council_members`, `rooms` | `GET /api/defense/me` | `defense.html`, `js/pages/defense.js` | `test_sprint5.py` (`test_approve_reopen_cancel_and_visibility`) | **Sprint 5 — Done** |
 | **US-6.4** | VIS-08 | PB-20 / `US4.3` | `G1`, `AD9` | `grade_rubrics` (dữ liệu mẫu theo đợt), `rubric_criteria` | — | — | — | **Ngoài phạm vi Sprint 5** (chấm 3 đầu điểm 0–10) |
 | **US-6.5** | VIS-08 | PB-20 / `US4.3` | `G2`, `G4`, `AD9` | `grades`, triggers `trg_grades_bi/bu` | `GET/PUT /api/grading`, `POST /api/councils/{id}/finalize`, `POST /api/councils/{id}/unlock` | `grading.html`, `js/pages/grading.js`, `js/defense-ui.js` | `test_sprint5.py` (`test_grading_finalize_and_unlock`, `test_grading_list_for_lecturer`) | **Sprint 5 — Done** |
-| **US-6.6** | VIS-08 | PB-20 / `US4.3` | `G5`, `H2`, `AD9` | `grades` | `GET /api/councils/{id}/scores`, `GET /api/defense/me` | `defense.html`, `councils.html` (Bảng điểm) | `test_sprint5.py` (`test_grading_finalize_and_unlock`) | **Sprint 5 — Done** |
+| **US-6.6** | VIS-08 | PB-20 / `US4.3` | `G5`, `H2`, `AD9` | `grades` | `GET /api/councils/{id}/scores`, `GET /api/defense/me` | `defense.html`, `councils.html` (Bảng điểm) | `test_grade_calculator.py`, `test_sprint5.py`, `integration_tests/test_mysql.py`, `sprint-5/check_fix08.py` | **Sprint 5 — Done** |
 
 ---
 

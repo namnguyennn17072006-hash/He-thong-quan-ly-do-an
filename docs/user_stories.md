@@ -167,7 +167,7 @@
   2. Hỗ trợ mở trực tiếp một học kỳ qua URL (`archive.html?semester={id}`).
   3. Hiển thị thông tin học kỳ, timeline mốc thời gian và 2 tab dữ liệu có thanh tìm kiếm không phân biệt dấu:
      - Tab **Đề tài** hiển thị tên đề tài, giảng viên, số SV đã đăng ký / tối đa và trạng thái. Mọi vai trò đều xem được tất cả trạng thái, kể cả chờ duyệt, yêu cầu sửa, từ chối và đã đóng.
-     - Tab **Đồ án** hiển thị tên đồ án, danh sách SV, GVHD, trạng thái và điểm trung bình nhóm. Hệ thống lấy trung bình điểm tổng kết chính thức của từng thành viên, làm tròn đến hai chữ số thập phân. Chỉ hiển thị điểm khi hội đồng đã chốt và đủ phiếu đã duyệt cho cả nhóm. Các trường hợp còn lại hiển thị `—`.
+     - Tab **Đồ án** hiển thị tên đồ án, danh sách SV, GVHD, trạng thái và điểm trung bình nhóm. Hệ thống lấy trung bình điểm tổng kết chính thức của từng thành viên, làm tròn đến hai chữ số thập phân theo `ROUND_HALF_UP`. Chỉ hiển thị điểm khi hội đồng đã chốt và đủ phiếu đã duyệt cho cả nhóm. Các trường hợp còn lại hiển thị `—`.
   4. Với tài khoản chỉ có vai trò `STUDENT`, API trả `final_score = null` và giao diện ẩn cột điểm.
 - **Tham chiếu:** `frontend/archive.html`, `GET /api/semesters/{id}/archive`, `GET /api/semesters/{id}/topics`, `GET /api/semesters/{id}/projects`.
 
@@ -421,7 +421,7 @@
 - **User Story:** Là Sinh viên, tôi muốn xem điểm hướng dẫn, phản biện, bảo vệ và điểm đồ án sau khi hội đồng chốt điểm.
 - **Tiêu chí chấp nhận (AC):**
   1. Sinh viên chỉ thấy điểm **sau khi Chủ tịch chốt điểm**. Mỗi lần chốt, thông báo hướng dẫn sinh viên vào Lịch bảo vệ và không ghi giá trị điểm. Khi mở khóa, hệ thống ẩn kết quả, đánh dấu thông báo công bố cũ của sinh viên đã hết hiệu lực, giữ trạng thái đã đọc và gửi thông báo mới về việc điều chỉnh. Điểm chỉ hiện lại sau khi chốt lại.
-  2. Điểm bảo vệ = trung bình điểm các thành viên được chấm (R17); **điểm đồ án = (Hướng dẫn + Phản biện + Bảo vệ) / 3**, làm tròn 1 chữ số (R18).
+  2. Tính bằng `Decimal`, làm tròn theo `ROUND_HALF_UP` ở cả hai bước. Khi đủ phiếu hợp lệ, lấy trung bình điểm của các thành viên được chấm bảo vệ và làm tròn đến 2 chữ số thập phân (R17). Dùng chính điểm bảo vệ này để tính **điểm đồ án = (Hướng dẫn + Phản biện + Bảo vệ) / 3**, làm tròn đến 1 chữ số thập phân (R18). Ba đầu điểm có vai trò ngang nhau. Quy tắc áp dụng cho cả kết quả đã chốt và học kỳ lưu trữ, giữ nguyên điểm thành phần.
   3. Bảng điểm hội đồng cho Giáo vụ, Chủ nhiệm khoa, CNBM, Chủ tịch: số phiếu đã gửi / cần có của từng sinh viên.
 - **Tham chiếu:** `GET /api/councils/{id}/scores`, `GET /api/defense/me`, `G5`, `AD9`.
 

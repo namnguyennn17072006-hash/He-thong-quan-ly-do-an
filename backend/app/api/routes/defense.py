@@ -9,7 +9,6 @@ Quy tắc chi tiết: docs/sprint5_backlog.md. Trigger trong MySQL (01-schema.sq
 backend kiểm tra trước để trả thông báo dễ hiểu (unit test chạy SQLite, không có trigger).
 """
 from datetime import date, datetime, time, timedelta
-from decimal import ROUND_HALF_UP, Decimal
 
 from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy import bindparam, text
@@ -17,6 +16,7 @@ from sqlalchemy.orm import Session
 
 from app.api.dependencies import get_current_user, require_roles
 from app.api.routes.topics import _dt, _http, _lock, _notify, _now, _window, _writing
+from app.core.grade_calculator import calculate_council_score, calculate_final_score
 from app.core.semester_guard import require_writable_semester
 from app.db.session import get_db
 from app.repositories.notification_repository import NotificationRepository
@@ -59,11 +59,6 @@ def _dmy(value: datetime) -> str:
 
 def _num(value) -> float | None:
     return None if value is None else float(value)
-
-
-def _round1(value: float) -> float:
-    """Làm tròn 1 chữ số thập phân, .05 làm tròn lên (R18)."""
-    return float(Decimal(str(value)).quantize(Decimal("0.1"), rounding=ROUND_HALF_UP))
 
 
 def _period(db: Session) -> dict:
@@ -986,33 +981,28 @@ def cancel_council(
 # =====================================================================
 # S5.3 — Điểm: tổng hợp, chốt điểm (chủ tịch), mở khóa (Chủ nhiệm khoa)
 # =====================================================================
-def _rubrics(db: Session, period_id: int) -> dict[str, dict]:
-    rows = db.execute(
-        text("SELECT id, grader_role, weight FROM grade_rubrics WHERE period_id = :pid AND is_active = 1"),
-        {"pid": period_id},
-    ).mappings().all()
-    return {r["grader_role"]: {"id": r["id"], "weight": float(r["weight"])} for r in rows}
-
-
 def _rubric_id(db: Session, period_id: int, role: str) -> int:
-    """Barem của vai trò trong đợt; chưa có thì tạo (trọng số 1 = trung bình cộng 3 đầu điểm, R18)."""
-    rid = _rubrics(db, period_id).get(role)
-    if rid:
-        return rid["id"]
-    db.execute(
+    """Barem dùng để lưu phiếu, không áp dụng trọng số khi tính điểm (R18)."""
+    rid = db.execute(
+        text("SELECT id FROM grade_rubrics WHERE period_id = :pid AND grader_role = :role AND is_active = 1"),
+        {"pid": period_id, "role": role},
+    ).scalar()
+    if rid is not None:
+        return rid
+    result = db.execute(
         text("INSERT INTO grade_rubrics (period_id, grader_role, name, weight) VALUES (:pid, :role, :name, 1)"),
         {"pid": period_id, "role": role, "name": f"Barem {GRADE_LABEL[role]}"},
     )
-    return _rubrics(db, period_id)[role]["id"]
+    return result.lastrowid
 
 
 def _council_scores(db: Session, c: dict) -> list[dict]:
     """Bảng điểm từng sinh viên của hội đồng: 3 đầu điểm + điểm đồ án (R15–R18)."""
-    return period_score_rows(db, c["period_id"], [c["id"]])
+    return council_score_rows(db, [c["id"]])
 
 
-def period_score_rows(db: Session, period_id: int, council_ids: list[int], *, finalized_only: bool = False) -> list[dict]:
-    """Dùng chung cách tính điểm cho bảng điểm và kho lưu trữ, tải theo đợt."""
+def council_score_rows(db: Session, council_ids: list[int], *, finalized_only: bool = False) -> list[dict]:
+    """Dùng chung cách tính điểm cho bảng điểm và kho lưu trữ."""
     members_by_council = _members_of(db, council_ids)
     sessions = [s for group in _sessions_of(db, council_ids).values() for s in group]
     project_ids = [s["project_id"] for s in sessions]
@@ -1028,9 +1018,7 @@ def period_score_rows(db: Session, period_id: int, council_ids: list[int], *, fi
             {"ids": project_ids},
         ).mappings().all()
         for r in rows:
-            grades[(r["project_id"], r["student_id"], r["grader_role"], r["grader_id"])] = {
-                **dict(r), "total_score": _num(r["total_score"])}
-    weights = {k: v["weight"] for k, v in _rubrics(db, period_id).items()}
+            grades[(r["project_id"], r["student_id"], r["grader_role"], r["grader_id"])] = dict(r)
     accepted = ("APPROVED",) if finalized_only else ("SUBMITTED", "APPROVED")
 
     def sheet(pid, sid, role, gid, name):
@@ -1049,20 +1037,14 @@ def period_score_rows(db: Session, period_id: int, council_ids: list[int], *, fi
             adv = sheet(pid, sid, "ADVISOR", s["advisor_id"], s["advisor_name"])
             rev = sheet(pid, sid, "REVIEWER", s["reviewer_id"], s["reviewer_name"])
             cou = [sheet(pid, sid, "COUNCIL", m["lecturer_id"], m["full_name"]) for m in council_graders]
-            council_done = bool(cou) and all(x["submitted"] for x in cou)
-            council_score = round(sum(x["score"] for x in cou) / len(cou), 2) if council_done else None
-            parts = {"ADVISOR": adv["score"], "REVIEWER": rev["score"], "COUNCIL": council_score}
-            complete = all(v is not None for v in parts.values())
-            final = None
-            if complete:
-                w = {k: weights.get(k, 1.0) for k in GRADE_ROLES}
-                final = _round1(sum(parts[k] * w[k] for k in GRADE_ROLES) / sum(w.values()))
+            council_score = calculate_council_score([x["score"] for x in cou])
+            final = calculate_final_score(adv["score"], rev["score"], council_score)
             out.append({
                 "session_id": s["id"], "order_no": s["order_no"], "project_id": pid, "topic_title": s["topic_title"],
                 "student_id": sid, "student_name": st["full_name"], "student_code": st["student_code"],
                 "advisor": adv, "reviewer": rev, "council": cou,
                 "council_submitted": sum(1 for x in cou if x["submitted"]), "council_expected": len(cou),
-                "council_score": council_score, "final_score": final, "complete": complete,
+                "council_score": council_score, "final_score": final, "complete": final is not None,
             })
     return out
 

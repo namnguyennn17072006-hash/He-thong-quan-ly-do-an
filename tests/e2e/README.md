@@ -19,6 +19,8 @@ Không cần `playwright install` vì script dùng Edge có sẵn trên máy (`c
 
 ## Chạy
 
+FIX-08 dùng stack demo mới, tách biệt ở `http://127.0.0.1:18008`. Từ `tests/e2e`, chạy `python -X utf8 sprint-5/check_fix08.py`. Script nhập điểm, kiểm tra làm tròn trên bảng điểm của Chủ tịch và trang của sinh viên, rồi mở khóa hội đồng ATKGS01. Kết quả in ra terminal. Chỉ chạy trên dữ liệu thử vì script thay đổi phiếu điểm và trạng thái hội đồng.
+
 Riêng FIX-07 dùng stack demo tạm ở `http://127.0.0.1:18307`. Từ `tests/e2e`, chạy `python -X utf8 sprint-2/check_fix07.py` để kiểm tra hai tab cùng sửa một học kỳ. Script tạo một học kỳ rồi lưu trữ kỳ đó, kiểm tra lỗi 409 và các nút chỉ đọc. Kết quả in ra terminal. Không cần reset database cho bài kiểm tra này.
 
 Hệ thống phải chạy ở `http://127.0.0.1:8000`. Mọi script cần **DB vừa reset** vì dữ liệu bị thay đổi trong lúc test:

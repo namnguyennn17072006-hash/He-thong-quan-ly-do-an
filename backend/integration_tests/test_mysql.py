@@ -19,6 +19,7 @@ Chạy (cần stack đang chạy với dữ liệu mẫu):
 Mỗi test tự tạo dữ liệu riêng và tự dọn (hoặc chạy trong giao dịch rồi ROLLBACK), không làm hỏng dữ liệu demo.
 """
 from concurrent.futures import ThreadPoolExecutor
+from decimal import Decimal
 from datetime import datetime
 import json
 import threading
@@ -32,6 +33,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.orm import Session
 
+from app.api.routes.defense import council_score_rows
 from app.core.semester_guard import require_writable_semester
 from app.db.session import engine
 
@@ -587,6 +589,20 @@ class EndpointSmokeTests(MySQLTestCase):
 # 4. Luồng Sprint 5 trên MySQL: gợi ý -> tạo -> chốt -> mở lại
 # =====================================================================
 class DefenseFlowTests(MySQLTestCase):
+    def test_decimal_scores_from_mysql(self):
+        # Session.close rolls back these changes to the demo sheets.
+        with Session(engine) as db:
+            db.execute(text("""
+                UPDATE grades SET total_score = CASE
+                    WHEN grader_role <> 'COUNCIL' THEN 7.00
+                    WHEN grader_id = 12 THEN 7.44 ELSE 7.45 END
+                WHERE project_id = 5 AND student_id = 30
+            """))
+            row = next(r for r in council_score_rows(db, [1]) if r["student_id"] == 30)
+            self.assertIsInstance(row["advisor"]["score"], Decimal)
+            self.assertEqual(row["council_score"], Decimal("7.45"))
+            self.assertEqual(row["final_score"], Decimal("7.2"))
+
     def test_suggest_create_approve_reopen(self):
         code_name = f"DLL{datetime.now().strftime('%H%M%S')}"
         body = {"date": "2027-01-08", "start_time": "13:30", "end_time": "16:00", "slot_minutes": 40,

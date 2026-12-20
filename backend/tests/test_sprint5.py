@@ -342,6 +342,30 @@ class Sprint5Tests(unittest.TestCase):
     # =================================================================
     # S5.3 — Chấm điểm và chốt điểm
     # =================================================================
+    def test_equal_roles_with_nonuniform_rubric_weights(self):
+        cid = self.create()["id"]
+        self.assertEqual(self.call(DEAN, "POST", f"/api/councils/{cid}/approve")[0], 200)
+        with self.SessionLocal() as db:
+            db.execute(text("UPDATE grade_rubrics SET weight=3 WHERE grader_role='COUNCIL'"))
+            db.commit()
+
+        def scores():
+            code, data = self.call(HEAD, "GET", f"/api/councils/{cid}/scores")
+            self.assertEqual(code, 200, data)
+            return next(r for r in data["rows"] if r["student_id"] == 10)
+
+        for who, role, score in [(GV3, "ADVISOR", 7), (GV4, "REVIEWER", 7),
+                                 (HEAD, "COUNCIL", 7.44), (GV5, "COUNCIL", 7.45)]:
+            self.assertEqual(self.grade(who, 1, 10, role, score)[0], 200)
+        self.assertEqual(self.grade(GV7, 1, 10, "COUNCIL", 7.45, submit=False)[0], 200)
+        draft = scores()
+        self.assertFalse(draft["complete"])
+        self.assertIsNone(draft["council_score"])
+        self.assertIsNone(draft["final_score"])
+        self.assertEqual(self.grade(GV7, 1, 10, "COUNCIL", 7.45)[0], 200)
+        row = scores()
+        self.assertEqual((row["council_score"], row["final_score"]), (7.45, 7.2))
+
     def test_grading_finalize_and_unlock(self):
         cid = self.create()["id"]
         # Chưa chốt lịch thì chưa chấm được
@@ -363,7 +387,7 @@ class Sprint5Tests(unittest.TestCase):
             (GV4, 1, 10, "REVIEWER", 7.0), (GV4, 1, 11, "REVIEWER", 7.0),
             (GV4, 2, 12, "ADVISOR", 9.0), (GV5, 2, 12, "REVIEWER", 8.0),
             (HEAD, 1, 10, "COUNCIL", 8.0), (GV5, 1, 10, "COUNCIL", 8.5), (GV7, 1, 10, "COUNCIL", 9.0),
-            (HEAD, 1, 11, "COUNCIL", 7.0), (GV5, 1, 11, "COUNCIL", 7.0),
+            (HEAD, 1, 11, "COUNCIL", 7.44), (GV5, 1, 11, "COUNCIL", 7.45),
             (HEAD, 2, 12, "COUNCIL", 9.0),
         ]:
             code, data = self.grade(who, pid, sid, role, score)
@@ -381,7 +405,7 @@ class Sprint5Tests(unittest.TestCase):
         row12 = next(r for r in data["rows"] if r["student_id"] == 12)
         self.assertEqual(row12["council_expected"], 2)   # GV5 là phản biện nên không tính
         self.assertFalse(data["council"]["can_finalize"])   # BUG-S5-03: còn thiếu điểm -> không hiện nút Chốt điểm
-        self.assertEqual(self.grade(GV7, 1, 11, "COUNCIL", 8.0)[0], 200)
+        self.assertEqual(self.grade(GV7, 1, 11, "COUNCIL", 7.45)[0], 200)
         self.assertEqual(self.grade(GV7, 2, 12, "COUNCIL", 8.0)[0], 200)
         self.assertEqual(self.call(GV7, "POST", f"/api/councils/{cid}/finalize")[0], 403)
         self.assertTrue(self.call(HEAD, "GET", f"/api/councils/{cid}/scores")[1]["council"]["can_finalize"])   # đủ điểm -> hiện nút
@@ -390,8 +414,10 @@ class Sprint5Tests(unittest.TestCase):
         self.assertEqual(code, 200, data)
         self.assertEqual(data["council"]["status"], "COMPLETED")
         finals = {r["student_id"]: r["final_score"] for r in data["rows"]}
-        # SV10: (8.5 + 7.0 + (8.0+8.5+9.0)/3) / 3 = 8.0 ; SV11: (7 + 7 + 22/3) / 3 = 7.11 -> 7.1 ; SV12: (9 + 8 + 8.5) / 3 = 8.5
-        self.assertEqual(finals, {10: 8.0, 11: 7.1, 12: 8.5})
+        # SV11: 7.4466... → 7.45, (7 + 7 + 7.45) / 3 = 7.15 → 7.2.
+        self.assertEqual(finals, {10: 8.0, 11: 7.2, 12: 8.5})
+        published = self.call(SV11, "GET", "/api/defense/me")[1]["item"]["result"]
+        self.assertEqual((published["council_score"], published["final_score"]), (7.45, 7.2))
         with self.SessionLocal() as db:
             self.assertEqual(set(db.execute(text("SELECT status FROM thesis_projects WHERE id IN (1, 2)")).scalars()), {"DEFENDED"})
             self.assertEqual(set(db.execute(text("SELECT status FROM grades")).scalars()), {"APPROVED"})
@@ -452,7 +478,7 @@ class Sprint5Tests(unittest.TestCase):
             return {p["id"]: p["final_score"] for p in archive["projects"]}
 
         scores = archive_scores(GV3)
-        self.assertEqual((scores[1], scores[2]), (7.55, 8.5))
+        self.assertEqual((scores[1], scores[2]), (7.6, 8.5))
         self.assertIsNone(archive_scores(SV10)[1])
         with self.SessionLocal() as db:
             db.execute(text("UPDATE grades SET status='SUBMITTED' WHERE student_id=11 AND grader_role='REVIEWER'"))
