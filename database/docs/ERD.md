@@ -181,6 +181,7 @@ erDiagram
   users {
     bigint id PK
     varchar email UK
+    varchar staff_code UK
   }
   defense_councils ||--o{ council_members : "council_id"
   lecturer_profiles ||--o{ council_members : "lecturer_id"

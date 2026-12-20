@@ -332,9 +332,9 @@ class Sprint2Tests(MySQLTestCase):
         new = f"itest.{stamp}@sis.demo.edu.vn"
         max_batch = scalar("SELECT COALESCE(MAX(id), 0) FROM user_import_batches")
         rows = [
-            {"line": 2, "email": new, "full_name": "Sinh viên Test", "user_code": f"T{stamp}", "roles": ["STUDENT"]},
-            {"line": 3, "email": new, "full_name": "Sinh viên Test Trùng", "user_code": f"U{stamp}", "roles": ["STUDENT"]},
-            {"line": 4, "email": "quan.lm234906@sis.demo.edu.vn", "full_name": "Đã có", "user_code": f"V{stamp}", "roles": ["STUDENT"]},
+            {"line": 2, "email": new, "full_name": "Sinh viên Test", "user_code": f"T{stamp}", "roles": ["STUDENT"], "department_code": "CS"},
+            {"line": 3, "email": new, "full_name": "Sinh viên Test Trùng", "user_code": f"U{stamp}", "roles": ["STUDENT"], "department_code": "CS"},
+            {"line": 4, "email": "quan.lm234906@sis.demo.edu.vn", "full_name": "Đã có", "user_code": f"V{stamp}", "roles": ["STUDENT"], "department_code": "CS"},
         ]
         try:
             code, data = call("admin@demo.edu.vn", "POST", "/users/import", {"file_name": "itest.xlsx", "rows": rows})
@@ -346,13 +346,26 @@ class Sprint2Tests(MySQLTestCase):
             sql("DELETE e FROM user_import_errors e JOIN user_import_batches b ON b.id = e.batch_id WHERE b.id > :m", {"m": max_batch})
             sql("DELETE FROM user_import_batches WHERE id > :m", {"m": max_batch})
 
+    def test_concurrent_department_heads(self):
+        code = "IT" + datetime.now().strftime("%H%M%S%f")
+        dept = sql("INSERT INTO departments (code, name) VALUES (:code, :code)", {"code": code}).lastrowid
+        people = [dict(full_name="Test", email=f"{code}{i}@demo.edu.vn", password="Password@123",
+                       roles=["HEAD_OF_DEPT"], department_id=dept, user_code=f"{code}{i}") for i in range(2)]
+        try:
+            replies = at_once(*[("admin@demo.edu.vn", "POST", "/users", p) for p in people])
+            self.assertEqual(sorted(r[0] for r in replies), [201, 409], replies)
+            self.assertEqual(scalar("SELECT COUNT(*) FROM lecturer_profiles WHERE department_id=:id", {"id": dept}), 1)
+        finally:
+            self._delete_users([p["email"] for p in people])
+            sql("DELETE FROM departments WHERE id=:id", {"id": dept})
+
     def test_import_same_email_at_once(self):
         """Hai quản trị nhập CÙNG LÚC hai file có chung một email mới -> chỉ tạo 1 tài khoản, file kia báo trùng (không lỗi 500)."""
         stamp = datetime.now().strftime("%H%M%S%f")[:10]
         new = f"itest.c{stamp}@sis.demo.edu.vn"
         max_batch = scalar("SELECT COALESCE(MAX(id), 0) FROM user_import_batches")
         body = lambda code: {"file_name": "itest.xlsx", "rows": [  # noqa: E731
-            {"line": 2, "email": new, "full_name": "Sinh viên Đồng thời", "user_code": code, "roles": ["STUDENT"]}]}
+            {"line": 2, "email": new, "full_name": "Sinh viên Đồng thời", "user_code": code, "roles": ["STUDENT"], "department_code": "CS"}]}
         try:
             results = at_once(("admin@demo.edu.vn", "POST", "/users/import", body(f"A{stamp}")),
                               ("admin@demo.edu.vn", "POST", "/users/import", body(f"B{stamp}")))

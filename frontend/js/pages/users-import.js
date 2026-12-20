@@ -17,11 +17,12 @@
         email: ["email", "e_mail", "thu_dien_tu"],
         full_name: ["ho_ten", "ho_va_ten", "full_name", "ten", "hoten"],
         roles: ["vai_tro", "vaitro", "role", "roles"],
+        department_code: ["ma_bo_mon", "mabomon", "department_code"],
         user_code: ["ma_so", "maso", "mssv", "ma_sv", "ma_gv", "user_code", "ma"],
         phone: ["so_dien_thoai", "sdt", "dien_thoai", "phone"],
     };
 
-    /* Cách ghi vai trò chấp nhận -> mã vai trò. Không cho nhập Quản trị qua file. */
+    /* Cách ghi vai trò chấp nhận -> mã vai trò. Chỉ cho nhập SV hoặc GV qua file. */
     const ROLE_ALIASES = {
         STUDENT: ["sinh vien", "sv", "student"],
         LECTURER: ["giang vien", "gv", "lecturer"],
@@ -141,17 +142,18 @@
         return { roles, unknown };
     }
 
-    function validate(table, existing) {
+    function validate(table, existing, units) {
         const map = mapHeaders(table[0] || []);
-        const missing = ["email", "full_name", "roles"].filter((f) => !(f in map));
+        const missing = ["email", "full_name", "roles", "user_code", "department_code"].filter((f) => !(f in map));
         if (missing.length) {
-            const names = { email: "email", full_name: "ho_ten", roles: "vai_tro" };
+            const names = { email: "email", full_name: "ho_ten", roles: "vai_tro", user_code: "ma_so", department_code: "ma_bo_mon" };
             throw new Error(`File thiếu cột: ${missing.map((m) => names[m]).join(", ")}. Tải file mẫu để xem đúng định dạng.`);
         }
 
         const existingEmails = new Set(existing.map((u) => u.email.toLowerCase()));
-        const existingCodes = new Set(existing.filter((u) => u.user_code).map((u) => String(u.user_code)));
+        const existingCodes = new Set(existing.filter((u) => u.user_code).map((u) => String(u.user_code).toUpperCase()));
         const seenEmails = new Map();
+        const departments = new Set(units.departments.map(d => d.code.toUpperCase()));
         const seenCodes = new Map();
         const cell = (r, f) => (f in map ? String(r[map[f]] ?? "").trim() : "");
 
@@ -163,6 +165,7 @@
                 line,
                 email: cell(r, "email").toLowerCase(),
                 full_name: cell(r, "full_name").replace(/\s+/g, " "),
+                department_code: cell(r, "department_code").toUpperCase(),
                 user_code: cell(r, "user_code"),
                 phone: cell(r, "phone"),
                 rolesText: cell(r, "roles"),
@@ -178,18 +181,20 @@
 
             if (!row.full_name) row.errors.push("Thiếu họ tên");
 
+            if (!departments.has(row.department_code)) row.errors.push("Mã bộ môn thiếu hoặc không tồn tại");
+            if (!row.user_code) row.errors.push("Thiếu mã số");
             if (row.user_code) {
                 if (!CODE_RE.test(row.user_code)) row.errors.push("Mã số chỉ gồm chữ, số, dấu chấm, gạch (tối đa 20 ký tự)");
-                else if (existingCodes.has(row.user_code)) row.errors.push("Mã số đã có tài khoản");
-                else if (seenCodes.has(row.user_code)) row.errors.push(`Trùng mã số với dòng ${seenCodes.get(row.user_code)}`);
+                else if (existingCodes.has(row.user_code.toUpperCase())) row.errors.push("Mã số đã có tài khoản");
+                else if (seenCodes.has(row.user_code.toUpperCase())) row.errors.push(`Trùng mã số với dòng ${seenCodes.get(row.user_code.toUpperCase())}`);
             }
 
             if (unknown.length) row.errors.push(`Vai trò không hợp lệ: ${unknown.join(", ")}`);
             else if (!roles.length) row.errors.push("Thiếu vai trò");
-            else if (roles.includes("ADMIN")) row.errors.push("Không nhập vai trò Quản trị qua file");
+            else if (roles.length !== 1 || !["LECTURER", "STUDENT"].includes(roles[0])) row.errors.push("Chỉ nhập sinh viên hoặc giảng viên");
 
             if (row.email && !seenEmails.has(row.email)) seenEmails.set(row.email, line);
-            if (row.user_code && !seenCodes.has(row.user_code)) seenCodes.set(row.user_code, line);
+            if (row.user_code && !seenCodes.has(row.user_code.toUpperCase())) seenCodes.set(row.user_code.toUpperCase(), line);
             out.push(row);
         });
 
@@ -204,8 +209,8 @@
         if (file.size > MAX_BYTES) { showPickError("File lớn hơn 5 MB."); return; }
         els.dropzone.classList.add("is-dragover");
         try {
-            const [table, existing] = await Promise.all([readTable(file), GPM.data.users.list()]);
-            rows = validate(table, existing);
+            const [table, existing, units] = await Promise.all([readTable(file), GPM.data.users.list(), GPM.data.users.units()]);
+            rows = validate(table, existing, units);
             els.fileName.textContent = file.name;
             filter = "all";
             page = 1;
@@ -248,13 +253,13 @@
         els.rows.innerHTML = `
             <div class="table-wrap"><table class="table table-stack">
                 <thead><tr>
-                    <th scope="col">Họ tên</th><th scope="col" class="col-num">Dòng</th><th scope="col">Mã số</th>
+                    <th scope="col">Họ tên</th><th scope="col" class="col-num">Dòng</th><th scope="col">Mã số</th><th scope="col">Bộ môn</th>
                     <th scope="col">Vai trò</th><th scope="col">Kiểm tra</th>
                 </tr></thead>
                 <tbody>${slice.map((r) => `<tr>
                     <td><div class="cell-main">${esc(r.full_name || "—")}</div><div class="cell-sub">${esc(r.email || "—")}</div></td>
                     <td data-label="Dòng" class="col-num">${r.line}</td>
-                    <td data-label="Mã số" class="num">${esc(r.user_code || "—")}</td>
+                    <td data-label="Mã số" class="num">${esc(r.user_code || "—")}</td><td data-label="Bộ môn">${esc(r.department_code || "—")}</td>
                     <td data-label="Vai trò"><div class="tags">${r.roles.length
                         ? r.roles.map((c) => `<span class="tag">${esc(GPM.ROLE_LABELS[c])}</span>`).join("")
                         : `<span class="muted">${esc(r.rolesText || "—")}</span>`}</div></td>
@@ -269,7 +274,7 @@
     /* ---------- Bước 3: nhập ---------- */
     async function runImport() {
         const valid = rows.filter((r) => !r.errors.length)
-            .map(({ line, email, full_name, user_code, phone, roles }) => ({ line, email, full_name, user_code: user_code || null, phone: phone || null, roles }));
+            .map(({ line, email, full_name, user_code, department_code, phone, roles }) => ({ line, email, full_name, department_code, user_code: user_code || null, phone: phone || null, roles }));
         GPM.busy(els.importBtn, true);
         try {
             const res = await GPM.data.users.importRows(valid);
@@ -368,9 +373,9 @@
     }
 
     document.getElementById("template-btn").addEventListener("click", () => downloadCsv("mau_nhap_tai_khoan.csv", [
-        ["email", "ho_ten", "vai_tro", "ma_so", "so_dien_thoai"],
-        ["duc.nm226001@sis.hust.edu.vn", "Nguyễn Minh Đức", "Sinh viên", "20226001", ""],
-        ["binh.lt@hust.edu.vn", "Lê Thị Bình", "Giảng viên / Chủ nhiệm bộ môn", "GV002", "0912345678"],
+        ["email", "ho_ten", "vai_tro", "ma_so", "ma_bo_mon", "so_dien_thoai"],
+        ["duc.nm226001@sis.hust.edu.vn", "Nguyễn Minh Đức", "Sinh viên", "20226001", "CS", ""],
+        ["binh.lt@hust.edu.vn", "Lê Thị Bình", "Giảng viên", "GV002", "CE", "0912345678"],
     ]));
 
     /* ---------- Sự kiện ---------- */

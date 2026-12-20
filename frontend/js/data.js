@@ -311,6 +311,7 @@
         },
 
         users: {
+            units: () => useMock() ? GPM.mock.userUnits() : GPM.api("/api/users/units"),
             list: () => (useMock() ? GPM.mock.listUsers() : GPM.api("/api/users")),
             create: (body) => (useMock() ? GPM.mock.createUser(body) : GPM.api("/api/users", { method: "POST", body })),
             update: (id, body) => (useMock() ? GPM.mock.updateUser(id, body) : GPM.api(`/api/users/${id}`, { method: "PUT", body })),

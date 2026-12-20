@@ -31,6 +31,7 @@ CREATE TABLE users (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     email TEXT NOT NULL UNIQUE,
     password_hash TEXT NOT NULL,
+    staff_code TEXT UNIQUE,
     full_name TEXT NOT NULL,
     phone TEXT,
     status TEXT NOT NULL DEFAULT 'ACTIVE',
@@ -512,7 +513,7 @@ class BackendSprint2Tests(unittest.TestCase):
         future_lock = (datetime.now() + timedelta(minutes=15)).strftime("%Y-%m-%d %H:%M:%S")
         with self.SessionLocal() as db:
             for stmt in [
-                "INSERT INTO roles (id, code, name) VALUES (1,'STUDENT','SV'),(2,'LECTURER','GV'),(3,'HEAD_OF_DEPT','CNBM'),(4,'ACADEMIC_STAFF','GVu'),(5,'ADMIN','Admin')",
+                "INSERT INTO roles (id, code, name) VALUES (1,'STUDENT','SV'),(2,'LECTURER','GV'),(3,'HEAD_OF_DEPT','CNBM'),(4,'ACADEMIC_STAFF','GVu'),(5,'ADMIN','Admin'),(6,'HEAD_OF_FACULTY','CNK')",
                 "INSERT INTO departments (id, code, name) VALUES (1,'CS','Khoa KHMT'),(2,'CE','Khoa KTMT')",
                 f"INSERT INTO users (id, email, password_hash, full_name, phone, status, failed_login_count, locked_until, must_change_password) VALUES "
                 f"(1,'admin@demo.edu.vn','{self.demo_hash}','Quản trị hệ thống',NULL,'ACTIVE',0,NULL,0),"
@@ -668,6 +669,55 @@ class BackendSprint2Tests(unittest.TestCase):
         code, _, _ = self.client.request("GET", "/api/auth/me", headers={"Authorization": "Bearer bad-token"})
         self.assertEqual(code, 401)
 
+    def test_unit_assignments(self):
+        headers = self._auth_header(self._login("admin@demo.edu.vn"))
+
+        def request(path, body=None, expected=200, method="PUT"):
+            status, data, _ = self.client.request(method, "/api/users" + path, headers=headers, json_body=body)
+            self.assertEqual(status, expected, data)
+            return data
+
+        with self.SessionLocal() as db:
+            db.execute(text("INSERT INTO faculties (id,code,name) VALUES (1,'A','A'),(2,'B','B')"))
+            db.commit()
+        request("/4", {"user_code": "STAFF01"})
+        self.assertEqual(request("/4", {"phone": "0900000000"})["user_code"], "STAFF01")
+        request("/3", {"roles": ["HEAD_OF_FACULTY"]}, 400)
+        request("/3", {"department_id": 999}, 400)
+        request("/3", {"department_id": None}, 400)
+        request("/3", {"user_code": "STAFF01"}, 409)
+        request("/2", {"is_active": False}, 409)
+        request("/2", {"department_id": 2}, 409)
+        request("/2", {"roles": ["HEAD_OF_DEPT", "HEAD_OF_FACULTY"], "faculty_ids": [1, 2]})
+        appointment = {"roles": ["HEAD_OF_FACULTY", "HEAD_OF_DEPT"], "faculty_ids": [1]}
+        request("/3", appointment, 409)
+        appointment["confirmed_heads"] = {"departments:1": 2, "faculties:1": 99}
+        request("/3", appointment, 409)
+        appointment["confirmed_heads"]["faculties:1"] = 2
+        new = request("/3", appointment)
+        self.assertEqual(set(new["roles"]), {"LECTURER", "HEAD_OF_FACULTY", "HEAD_OF_DEPT"})
+        request("/3", appointment, 409)
+        old = request("/2", {"phone": "0123456789"})
+        self.assertEqual(old["faculty_ids"], [2])
+        self.assertEqual(set(old["roles"]), {"LECTURER", "HEAD_OF_FACULTY"})
+        request("/3", {"faculty_ids": [1, 2], "confirmed_heads": {"faculties:2": 2}})
+        self.assertEqual(request("/2", {"department_id": 2})["roles"], ["LECTURER"])
+        units = request("/units", method="GET")
+        self.assertEqual([f["head_id"] for f in units["faculties"]], [3, 3])
+        self.assertEqual(units["departments"][0]["head_id"], 3)
+        request("/3", {"is_active": False}, 409)
+        request("/3", {"roles": ["LECTURER"], "faculty_ids": []}, 409)
+        user = dict(full_name="New", email="new@demo.edu.vn", roles=["STUDENT"], password="Initial123")
+        request("", user, 400, "POST")
+        request("", dict(user, user_code="SV001"), 400, "POST")
+        rows = [dict(line=i, full_name="Test", email=f"test{i}@demo.edu.vn", user_code=f"S{i}",
+                     roles=[role], department_code=dept)
+                for i, (role, dept) in enumerate([("HEAD_OF_DEPT", "CS"), ("STUDENT", "BAD"),
+                                                 ("LECTURER", ""), ("STUDENT", "ce")], 2)]
+        result = request("/import", {"rows": rows}, method="POST")
+        self.assertEqual([e["line"] for e in result["errors"]], [2, 3, 4])
+        self.assertEqual(result["success"], 1)
+
     def test_users_crud_unlock_and_import(self):
         sv_token = self._login("sv01@sis.demo.edu.vn")
         code, _, _ = self.client.request("GET", "/api/users", headers=self._auth_header(sv_token))
@@ -688,7 +738,7 @@ class BackendSprint2Tests(unittest.TestCase):
         code, created, _ = self.client.request("POST", "/api/users", headers=headers, json_body={
             "full_name": "Sinh Viên Mới",
             "email": "newsv@sis.hust.edu.vn",
-            "user_code": "20226999",
+            "user_code": "20226999", "department_id": 1,
             "phone": "0912345678",
             "roles": ["STUDENT"],
             "password": "InitPass123",
@@ -710,7 +760,7 @@ class BackendSprint2Tests(unittest.TestCase):
         code, _, _ = self.client.request("POST", "/api/users", headers=headers, json_body={
             "full_name": "Trùng mã",
             "email": "other@sis.hust.edu.vn",
-            "user_code": "20226999",
+            "user_code": "20226999", "department_id": 1,
             "roles": ["STUDENT"],
             "password": "InitPass123",
         })
@@ -786,8 +836,8 @@ class BackendSprint2Tests(unittest.TestCase):
         long_email = ("a" * 250) + "@hust.edu.vn"
         code, imp, _ = self.client.request("POST", "/api/users/import", headers=headers, json_body={
             "rows": [
-                {"line": 2, "email": "imp1@sis.hust.edu.vn", "full_name": "SV Import 1", "user_code": "20227001", "phone": None, "roles": ["STUDENT"]},
-                {"line": 3, "email": "imp2@hust.edu.vn", "full_name": "GV Import", "user_code": "GV777", "phone": "0988777666", "roles": ["LECTURER", "HEAD_OF_DEPARTMENT"]},
+                {"line": 2, "email": "imp1@sis.hust.edu.vn", "full_name": "SV Import 1", "user_code": "20227001", "department_code": "CS", "phone": None, "roles": ["STUDENT"]},
+                {"line": 3, "email": "imp2@hust.edu.vn", "full_name": "GV Import", "user_code": "GV777", "phone": "0988777666", "roles": ["LECTURER"], "department_code": "CE"},
                 {"line": 4, "email": "sv01@sis.demo.edu.vn", "full_name": "Dup Email", "user_code": "20227002", "phone": None, "roles": ["STUDENT"]},
                 {"line": 5, "email": "imp3@sis.hust.edu.vn", "full_name": "Dup Code", "user_code": "20226001", "phone": None, "roles": ["STUDENT"]},
                 {"line": 6, "email": "bad@gmail.com", "full_name": "Bad Email", "user_code": None, "phone": None, "roles": ["STUDENT"]},

@@ -334,6 +334,7 @@ def tests(r: Run):
         pg.fill("#f-name", name); pg.fill("#f-email", email); pg.fill("#f-code", code)
         for rl in roles:
             pg.check(f"input[name=roles][value={rl}]")
+        pg.select_option("#f-dept", "1")
         if pw is not None:
             pg.fill("#f-password", pw)
 
@@ -354,7 +355,7 @@ def tests(r: Run):
     safe("TC-S2-19", tc19)
 
     def tc20():
-        pg = admin_users(); fill_user(pg, "Trùng Email", "sv01@sis.demo.edu.vn", pw="Test12345"); modal_submit(pg)
+        pg = admin_users(); fill_user(pg, "Trùng Email", "sv01@sis.demo.edu.vn", "20229998", pw="Test12345"); modal_submit(pg)
         msg = modal_msgs(pg)
         record("TC-S2-20", "Email đã được dùng" in msg, f"Báo: \"{msg}\"; form vẫn mở, không tạo thêm", [r.shot(pg, "TC-S2-20")])
         pg.context.close()
@@ -443,18 +444,18 @@ def tests(r: Run):
 
     # ---------- Nhập danh sách ----------
     files = SCR / "files"; files.mkdir(exist_ok=True)
-    head = "email,ho_ten,vai_tro,ma_so,so_dien_thoai\n"
-    (files / "nhap_hop_le.csv").write_text(head + "nhap01@sis.demo.edu.vn,Nhập Một,Sinh viên,20229911,\n"
-                                           "nhap02@sis.demo.edu.vn,Nhập Hai,Sinh viên,20229912,\nnhap03@sis.demo.edu.vn,Nhập Ba,Sinh viên,20229913,\n", encoding="utf-8-sig")
-    (files / "nhap_co_loi.csv").write_text(head + "nhap05@sis.demo.edu.vn,Hợp Lệ Năm,Sinh viên,20229915,\n"
-                                           "sv01@sis.demo.edu.vn,Email Đã Có,Sinh viên,,\nx@gmail.com,Email Gmail,Sinh viên,,\n"
-                                           "trung01@sis.demo.edu.vn,Trùng Một,Sinh viên,,\ntrung01@sis.demo.edu.vn,Trùng Hai,Sinh viên,,\n"
-                                           "thieuvaitro@sis.demo.edu.vn,Thiếu Vai Trò,,,\nadmin2@demo.edu.vn,Vai Trò Admin,Quản trị,,\n", encoding="utf-8-sig")
+    head = "email,ho_ten,vai_tro,ma_so,ma_bo_mon,so_dien_thoai\n"
+    (files / "nhap_hop_le.csv").write_text(head + "nhap01@sis.demo.edu.vn,Nhập Một,Sinh viên,20229911,CS,\n"
+                                           "nhap02@sis.demo.edu.vn,Nhập Hai,Sinh viên,20229912,CS,\nnhap03@sis.demo.edu.vn,Nhập Ba,Sinh viên,20229913,CS,\n", encoding="utf-8-sig")
+    (files / "nhap_co_loi.csv").write_text(head + "nhap05@sis.demo.edu.vn,Hợp Lệ Năm,Sinh viên,20229915,CS,\n"
+                                           "sv01@sis.demo.edu.vn,Email Đã Có,Sinh viên,,CS,\nx@gmail.com,Email Gmail,Sinh viên,,CS,\n"
+                                           "trung01@sis.demo.edu.vn,Trùng Một,Sinh viên,20229916,CS,\ntrung01@sis.demo.edu.vn,Trùng Hai,Sinh viên,,CS,\n"
+                                           "thieuvaitro@sis.demo.edu.vn,Thiếu Vai Trò,,,CS,\nadmin2@demo.edu.vn,Vai Trò Admin,Quản trị,,CS,\n", encoding="utf-8-sig")
     (files / "thieu_cot.csv").write_text("email,ho_ten,ma_so\nabc@sis.demo.edu.vn,Thiếu Cột,1\n", encoding="utf-8-sig")
     (files / "sai_dinh_dang.txt").write_text("day la file text", encoding="utf-8")
     import openpyxl
     wb = openpyxl.Workbook(); ws = wb.active
-    ws.append(["email", "ho_ten", "vai_tro", "ma_so", "so_dien_thoai"]); ws.append(["nhap04@sis.demo.edu.vn", "Nhập Bốn", "Sinh viên", "20229914", ""])
+    ws.append(["email", "ho_ten", "vai_tro", "ma_so", "ma_bo_mon", "so_dien_thoai"]); ws.append(["nhap04@sis.demo.edu.vn", "Nhập Bốn", "Sinh viên", "20229914", "CE", ""])
     wb.save(files / "nhap_excel.xlsx")
 
     def import_page():
@@ -654,7 +655,7 @@ def scenarios(r: Run):
     def kb01():
         pg = r.page(); r.login(pg, "admin@demo.edu.vn"); pg.goto(BASE + "/users.html"); pg.wait_for_load_state("networkidle")
         pg.click("#create-btn"); pg.wait_for_timeout(300)
-        pg.fill("#f-name", "Kịch Bản Một"); pg.fill("#f-email", "kb01@sis.demo.edu.vn"); pg.check("input[name=roles][value=STUDENT]"); pg.fill("#f-password", "KichBan01")
+        pg.fill("#f-name", "Kịch Bản Một"); pg.fill("#f-email", "kb01@sis.demo.edu.vn"); pg.check("input[name=roles][value=STUDENT]"); pg.fill("#f-code", "20229981"); pg.select_option("#f-dept", "1"); pg.fill("#f-password", "KichBan01")
         pg.locator(".modal-footer .btn").last.click(); pg.wait_for_timeout(900); s1 = r.shot(pg, "KB-S2-01a")
         p2 = r.page(); r.login(p2, "kb01@sis.demo.edu.vn", "KichBan01"); u1 = p2.url; s2 = r.shot(p2, "KB-S2-01b")
         p2.fill("#current-password", "KichBan01"); p2.fill("#new-password", "KichBan02"); p2.fill("#confirm-password", "KichBan02")
@@ -723,9 +724,9 @@ def scenarios(r: Run):
 
     def kb05():
         files = SCR / "files"
-        (files / "kb05.csv").write_text("email,ho_ten,vai_tro,ma_so,so_dien_thoai\nkb51@sis.demo.edu.vn,KB Năm Một,Sinh viên,20229951,\n"
-                                        "kb52@sis.demo.edu.vn,KB Năm Hai,Sinh viên,20229952,\nkb53@demo.edu.vn,KB Năm Ba,Giảng viên,GV951,\n"
-                                        "sv01@sis.demo.edu.vn,Đã có,Sinh viên,,\nkb55@gmail.com,Sai email,Sinh viên,,\n", encoding="utf-8-sig")
+        (files / "kb05.csv").write_text("email,ho_ten,vai_tro,ma_so,ma_bo_mon,so_dien_thoai\nkb51@sis.demo.edu.vn,KB Năm Một,Sinh viên,20229951,CS,\n"
+                                        "kb52@sis.demo.edu.vn,KB Năm Hai,Sinh viên,20229952,CS,\nkb53@demo.edu.vn,KB Năm Ba,Giảng viên,GV951,CS,\n"
+                                        "sv01@sis.demo.edu.vn,Đã có,Sinh viên,,CS,\nkb55@gmail.com,Sai email,Sinh viên,,CS,\n", encoding="utf-8-sig")
         pg = r.page(); r.login(pg, "admin@demo.edu.vn"); pg.goto(BASE + "/users-import.html"); pg.wait_for_load_state("networkidle")
         pg.set_input_files("#file", str(files / "kb05.csv")); pg.wait_for_timeout(1500); pg.click("#import-btn"); pg.wait_for_timeout(1500)
         res = r.text(pg, "#result .alert"); errs = pg.locator("#result tbody tr").all_inner_texts(); s1 = r.shot(pg, "KB-S2-05a")

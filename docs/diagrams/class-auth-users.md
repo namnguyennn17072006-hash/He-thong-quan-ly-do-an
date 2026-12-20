@@ -1,6 +1,6 @@
 # Class Diagram — Module Tài khoản, Xác thực và Phân quyền (Sprint 2: EP1)
 
-Tài liệu mô tả mô hình lớp thực thể (khớp bảng `users`, `roles`, `resources`, `role_permissions`, `student_profiles`, `lecturer_profiles`, `departments`, `user_import_batches`, `user_import_errors` trong CSDL) và các lớp xử lý nghiệp vụ phục vụ US1.1 (đăng nhập, đổi mật khẩu, phân quyền JWT/RBAC) và US1.2 (quản lý tài khoản và import hàng loạt từ Excel/CSV). Tầng thực thể và tầng xử lý được tách riêng thành hai sơ đồ để đảm bảo ranh giới trách nhiệm rõ ràng.
+Tài liệu mô tả mô hình lớp thực thể (khớp bảng `users`, `roles`, `resources`, `role_permissions`, `student_profiles`, `lecturer_profiles`, `departments`, `faculties`, `user_import_batches`, `user_import_errors` trong CSDL) và các lớp xử lý nghiệp vụ phục vụ US1.1 (đăng nhập, đổi mật khẩu, phân quyền JWT/RBAC) và US1.2 (quản lý tài khoản và import hàng loạt từ Excel/CSV). Tầng thực thể và tầng xử lý được tách riêng thành hai sơ đồ để đảm bảo ranh giới trách nhiệm rõ ràng.
 
 ## 1. Sơ đồ lớp Thực thể (Entity / Domain Model)
 
@@ -9,6 +9,7 @@ classDiagram
   class User {
     +id: bigint
     +email: string
+    +staff_code: string?
     +password_hash: string
     +full_name: string
     +phone: string?
@@ -149,6 +150,9 @@ classDiagram
   class users_py["backend/app/api/routes/users.py"] {
     <<module>>
     GET /api/users → list_users(role, q)
+    GET /api/users/units → list_units()
+    _prepare_assignment(...)
+    _apply_assignment(...)
     POST /api/users → create_user(payload)
     PUT /api/users/id → update_user(user_id, payload)
     POST /api/users/id/unlock → unlock_user(user_id)
@@ -195,6 +199,10 @@ classDiagram
   UserRepository --> MySQL
   users_py --> MySQL : SQL trực tiếp
 ```
+
+## Phạm vi quản lý tài khoản
+
+`GET /api/users/units` trả về bộ môn, khoa và người phụ trách. CNBM thuộc bộ môn trong hồ sơ GV. Chủ nhiệm khoa phụ trách các khoa có `faculties.head_id` trỏ đến tài khoản của mình. Khi bổ nhiệm, backend kiểm tra người cũ với `confirmed_heads` rồi cập nhật hồ sơ, vai trò và đơn vị trong cùng giao dịch.
 
 ## Giả định / Câu hỏi mở
 

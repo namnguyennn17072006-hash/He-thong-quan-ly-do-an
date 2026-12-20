@@ -60,6 +60,7 @@ CREATE TABLE departments (
 CREATE TABLE users (
   id                   BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   email                VARCHAR(255) NOT NULL COMMENT 'Email đuôi .edu do trường cấp (kiểm tra định dạng ở backend)',
+  staff_code           VARCHAR(20) NULL UNIQUE,
   password_hash        VARCHAR(255) NOT NULL,
   full_name            VARCHAR(150) NOT NULL,
   phone                VARCHAR(20)  NULL,

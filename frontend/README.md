@@ -70,8 +70,8 @@ Khai báo trang trong `PAGES` ở `js/layout.js` (và thêm id vào `NAV` nếu 
 |---|---|---|---|
 | `login.html` | S2.1 | Tất cả | Đăng nhập, báo lỗi sai mật khẩu / khoá 15 phút / vô hiệu hoá; tài khoản có `must_change_password` vào thẳng `profile.html#password` |
 | `profile.html` | S2.1 | Tất cả | Xem thông tin tài khoản và vai trò (chỉ xem, Admin sửa ở trang Tài khoản); đổi mật khẩu (kiểm tra ≥ 8 ký tự, có chữ và số, khác mật khẩu cũ, nhập lại khớp); nhắc khi còn dùng mật khẩu nhà trường cấp. Xem thử: mật khẩu hiện tại là `Password@123` |
-| `users.html` | S2.2 | Admin | Tìm, lọc theo vai trò và trạng thái, phân trang; thêm / sửa; gán nhiều vai trò; đặt lại mật khẩu; mở khoá; vô hiệu hoá / kích hoạt |
-| `users-import.html` | S2.2 | Admin | Nhập từ .xlsx / .xls / .csv; kiểm tra từng dòng trước khi nhập (thiếu cột, email sai, trùng trong file, trùng tài khoản có sẵn, vai trò sai); tải file mẫu; tải danh sách lỗi |
+| `users.html` | S2.2 | Admin | Tìm, lọc theo vai trò và trạng thái, phân trang; thêm / sửa; chọn bộ môn và khoa phụ trách, xác nhận chuyển giao chức vụ, đặt lại mật khẩu; mở khoá; vô hiệu hoá / kích hoạt |
+| `users-import.html` | S2.2 | Admin | Nhập SV hoặc GV có mã số và mã bộ môn từ .xlsx / .xls / .csv; kiểm tra từng dòng trước khi nhập (thiếu cột, email sai, trùng trong file, trùng tài khoản có sẵn, vai trò sai); tải file mẫu; tải danh sách lỗi |
 | `semesters.html` | S2.3 | Giáo vụ, Admin | Tạo / sửa học kỳ, đặt học kỳ hiện tại; thêm / sửa đợt đồ án với 4 mốc; kiểm tra mốc nằm trong học kỳ và đúng thứ tự |
 | `archive.html` | S2.4 | Tất cả | Chọn học kỳ đã kết thúc; xem mốc, đề tài, đồ án (tài khoản sinh viên không thấy điểm); link sang đề tài kỳ hiện tại |
 

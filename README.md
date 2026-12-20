@@ -14,6 +14,18 @@
 
 ## Chạy hệ thống local
 
+### Nâng cấp volume đã có trước FIX-05
+
+Với database cũ, kiểm tra cột `users.staff_code` trước khi cập nhật backend. Nếu cột chưa tồn tại, chạy [migration FIX-05](database/db/migrations/005-staff-code.sql) một lần. Database tạo mới đã có cột này. Không cần reset dữ liệu.
+
+Lệnh PowerShell dưới đây dùng cấu hình của container MySQL đang chạy.
+
+```powershell
+"SHOW COLUMNS FROM users LIKE 'staff_code';" | docker compose exec -T mysql sh -c 'MYSQL_PWD="$MYSQL_PASSWORD" mysql -u "$MYSQL_USER" "$MYSQL_DATABASE"'
+# Chỉ chạy khi truy vấn trên thành công và không có dòng nào
+Get-Content -Raw database/db/migrations/005-staff-code.sql | docker compose exec -T mysql sh -c 'MYSQL_PWD="$MYSQL_PASSWORD" mysql -u "$MYSQL_USER" "$MYSQL_DATABASE"'
+```
+
 ### Cách 1: Chạy toàn bộ bằng Docker (khuyên dùng — Linux, Windows, macOS)
 
 Chỉ cần cài Docker Desktop (Windows/macOS) hoặc Docker Engine + Docker Compose (Linux), không cần cài Python:

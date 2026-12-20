@@ -13,7 +13,8 @@ sequenceDiagram
   participant DB as MySQL
 
   ADM->>UI: Chọn file .xlsx / .csv
-  UI->>UI: handleFile(file) → readTable(file), validate(table, existing)
+  UI->>R: GET /api/users và GET /api/users/units
+  UI->>UI: readTable(file), validate(table, existing, units)
   ADM->>UI: Bấm Nhập
   UI->>UI: runImport() (chỉ gửi các dòng hợp lệ phía trình duyệt)
   UI->>R: POST /api/users/import {file_name, rows}
@@ -29,7 +30,7 @@ sequenceDiagram
     DB-->>R: role_map, existing_emails, existing_codes
 
     loop Với mỗi row trong payload.rows
-      R->>R: Kiểm tra email .edu/.edu.vn, trùng email/mã số, họ tên, vai trò (chặn ADMIN)
+      R->>R: Kiểm tra email .edu/.edu.vn, trùng email/mã số, họ tên, mã bộ môn tồn tại, đúng một vai trò SV hoặc GV
       alt Dòng lỗi
         R->>R: errors.append(INVALID_FORMAT / DUPLICATE_EMAIL / DUPLICATE_CODE / OTHER)
       else Dòng hợp lệ
@@ -66,4 +67,4 @@ sequenceDiagram
 
 1. **Bàn giao mật khẩu ban đầu:** Mật khẩu tạm chỉ được trả về **một lần** trong phản hồi import (`created[].initial_password`, lớp `UserImportCreatedOut`); DB chỉ lưu bản băm `bcrypt` và đặt `must_change_password = 1`. Admin xem bảng mật khẩu trên màn hình hoặc tải `tai_khoan_da_tao.csv` để gửi cho người dùng (sửa theo BUG-S2-01, commit `4140ba6`). Gửi email tự động theo US1.2 chưa làm vì chưa tích hợp SMTP/Mail Service.
 2. **Phân tích tệp Excel/CSV phía trình duyệt:** `users-import.js` đọc và kiểm tra sơ bộ định dạng tệp `.xlsx`/`.csv` trên trình duyệt rồi gửi mảng JSON `rows` lên `POST /api/users/import`, giúp `import_users()` xử lý thống nhất một cấu trúc đầu vào.
-3. **Không nhập tài khoản `ADMIN` qua file:** Quy tắc an toàn trong `users.py` chặn việc import hàng loạt với vai trò `ADMIN` (ghi nhận mã lỗi `OTHER`).
+3. **Chỉ nhập SV và GV.** Mỗi dòng cần mã số và mã bộ môn. Giao diện ánh xạ `ma_bo_mon` sang `department_code`. Backend xác minh lại dữ liệu trước khi ghi.

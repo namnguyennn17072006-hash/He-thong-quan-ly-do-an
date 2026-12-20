@@ -290,7 +290,66 @@
         return JSON.parse(JSON.stringify(SEED));
     }
 
+    const departments = ["CS", "CE", "DS"].map((code, index) => ({
+        id: index + 1, code, name: ["An ninh mạng", "Hệ thống nhúng", "Khoa học dữ liệu"][index],
+    }));
+    const faculties = [{ id: 1, code: "KHMT", name: "Khoa học máy tính" },
+                       { id: 2, code: "KTMT", name: "Kỹ thuật máy tính" }];
+    for (const u of SEED.users) {
+        if (u.user_code) u.department_id = u.id === 2 ? 1 : u.id % 3 + 1;
+        u.faculty_ids = [];
+    }
     let db = load();
+    for (const u of db.users) {
+        u.faculty_ids ??= [];
+        u.department_id ??= SEED.users.find(s => s.email === u.email)?.department_id;
+    }
+
+    function userUnits() {
+        return {
+            departments: departments.map(d => ({ ...d, head_id: db.users.find(u =>
+                u.department_id === d.id && u.roles.includes("HEAD_OF_DEPT"))?.id })),
+            faculties: faculties.map(f => ({ ...f, head_id: db.users.find(u => u.faculty_ids?.includes(f.id))?.id })),
+        };
+    }
+
+    function assign(data, user) {
+        const roles = [...(data.roles || user.roles)];
+        const dept = "department_id" in data ? data.department_id : user?.department_id;
+        const ids = data.faculty_ids || user?.faculty_ids || [];
+        const head = roles.includes("HEAD_OF_DEPT");
+        const dean = roles.includes("HEAD_OF_FACULTY");
+        if (user && (user.faculty_ids?.some(id => !ids.includes(id)) ||
+            (user.roles.includes("HEAD_OF_DEPT") && (!head || dept !== user.department_id))))
+            fail(409, "Hãy chuyển giao chức vụ trước");
+        if ((head || dean) && !(data.is_active ?? user?.is_active ?? true)) fail(409, "Hãy chuyển giao chức vụ trước");
+        if ((head || dean) && !roles.includes("LECTURER")) roles.push("LECTURER");
+        if (roles.includes("LECTURER") && roles.includes("STUDENT")) fail(400, "Chỉ chọn một loại hồ sơ");
+        if (roles.some(r => ["LECTURER", "STUDENT"].includes(r)) &&
+            (!("user_code" in data ? data.user_code : user?.user_code) || !departments.some(d => d.id === dept)))
+            fail(400, "Cần mã số và bộ môn");
+        if (dean !== Boolean(ids.length) || ids.some(id => !faculties.some(f => f.id === id)))
+            fail(400, "Kiểm tra khoa phụ trách");
+        const changes = [];
+        for (const [kind, units] of Object.entries(userUnits())) {
+            for (const unit of units) {
+                if (!(kind === "departments" ? head && dept === unit.id : ids.includes(unit.id))) continue;
+                if (!unit.head_id || unit.head_id === user?.id) continue;
+                if (data.confirmed_heads?.[kind + ":" + unit.id] !== unit.head_id)
+                    fail(409, "Cần xác nhận người chuyển giao");
+                changes.push([kind, unit]);
+            }
+        }
+        for (const [kind, unit] of changes) {
+            const old = db.users.find(u => u.id === unit.head_id);
+            if (kind === "faculties") {
+                old.faculty_ids = old.faculty_ids.filter(id => id !== unit.id);
+                if (old.faculty_ids.length) continue;
+            }
+            old.roles = old.roles.filter(r => r !== (kind === "departments" ? "HEAD_OF_DEPT" : "HEAD_OF_FACULTY"));
+        }
+        return { roles, department_id: dept, faculty_ids: ids };
+    }
     // Phiên xem thử mở từ trước Sprint 4 chưa có phần tiến độ
     if (!db.progress) db.progress = JSON.parse(JSON.stringify(SEED.progress));
     if (!db.reports) db.reports = JSON.parse(JSON.stringify(SEED.reports));
@@ -418,6 +477,7 @@
         },
 
         /* ---------- Tài khoản ---------- */
+        async userUnits() { return delay(userUnits()); },
         async listUsers() {
             return delay(db.users);
         },
@@ -427,7 +487,7 @@
             if (data.user_code && db.users.some((u) => u.user_code === data.user_code)) fail(409, "Mã số đã được dùng cho tài khoản khác");
             const user = {
                 id: nextId(), email: data.email, full_name: data.full_name, user_code: data.user_code || null,
-                phone: data.phone || null, roles: data.roles, is_active: data.is_active !== false,
+                phone: data.phone || null, ...assign(data), is_active: data.is_active !== false,
                 locked_until: null, created_at: new Date().toISOString(),
             };
             db.users.push(user);
@@ -440,7 +500,8 @@
             if (!user) fail(404, "Không tìm thấy tài khoản");
             if (data.email && db.users.some((u) => u.email === data.email && u.id !== id)) fail(409, "Email đã được dùng cho tài khoản khác");
             if (data.user_code && db.users.some((u) => u.user_code === data.user_code && u.id !== id)) fail(409, "Mã số đã được dùng cho tài khoản khác");
-            ["email", "full_name", "user_code", "phone", "roles", "is_active"].forEach((key) => {
+            Object.assign(user, assign(data, user));
+            ["email", "full_name", "user_code", "phone", "is_active"].forEach((key) => {
                 if (key in data) user[key] = data[key];
             });
             save();
@@ -460,7 +521,10 @@
             const errors = [];
             let success = 0;
             rows.forEach((row) => {
-                if (db.users.some((u) => u.email === row.email)) {
+                const department = departments.find(d => d.code === row.department_code?.toUpperCase());
+                if (!department || !row.user_code || row.roles.length !== 1 || !["STUDENT", "LECTURER"].includes(row.roles[0])) {
+                    errors.push({ line: row.line, code: "INVALID_FORMAT", message: "Kiểm tra vai trò, mã số và mã bộ môn" });
+                } else if (db.users.some((u) => u.email === row.email)) {
                     errors.push({ line: row.line, code: "DUPLICATE_EMAIL", message: `Email ${row.email} đã tồn tại` });
                 } else if (row.user_code && db.users.some((u) => u.user_code === row.user_code)) {
                     errors.push({ line: row.line, code: "DUPLICATE_CODE", message: `Mã số ${row.user_code} đã tồn tại` });
@@ -468,7 +532,7 @@
                     const id = nextId();
                     db.users.push({
                         id, email: row.email, full_name: row.full_name, user_code: row.user_code || null,
-                        phone: row.phone || null, roles: row.roles, is_active: true, locked_until: null,
+                        phone: row.phone || null, roles: row.roles, department_id: department.id, faculty_ids: [], is_active: true, locked_until: null,
                         created_at: new Date().toISOString(),
                     });
                     created.push({

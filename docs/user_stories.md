@@ -107,12 +107,14 @@
 - **User Story:** Là Quản trị hệ thống, tôi muốn xem, tìm kiếm, tạo mới, chỉnh sửa, gán vai trò, đặt lại mật khẩu, mở khóa và vô hiệu hóa/kích hoạt tài khoản để kiểm soát toàn bộ người dùng trong hệ thống.
 - **Tiêu chí chấp nhận (AC):**
   1. Hiển thị danh sách tài khoản có phân trang (10 dòng/trang), tìm kiếm theo họ tên/email/mã số, lọc theo vai trò và trạng thái (`Hoạt động` / `Khóa tạm thời` / `Vô hiệu hóa`), kèm số liệu tổng tài khoản, số SV, số GV và số tài khoản cần xử lý.
-  2. Tạo tài khoản mới bắt buộc: họ tên (≤ 150 ký tự), email `.edu`/`.edu.vn` duy nhất, ít nhất 1 vai trò, mật khẩu ban đầu (có nút sinh mật khẩu ngẫu nhiên ≥ 8 ký tự gồm chữ & số, tự bật `must_change_password = true`). Mã số (≤ 20 ký tự, duy nhất) và số điện thoại là tùy chọn.
+  2. Tạo tài khoản mới bắt buộc: họ tên (≤ 150 ký tự), email `.edu`/`.edu.vn` duy nhất, ít nhất 1 vai trò, mật khẩu ban đầu (có nút sinh mật khẩu ngẫu nhiên ≥ 8 ký tự gồm chữ & số, tự bật `must_change_password = true`). Mã số (≤ 20 ký tự, duy nhất) và bộ môn bắt buộc với SV/GV, kể cả người kiêm chức vụ. Admin và Giáo vụ không kiêm SV/GV có thể để trống mã số. Số điện thoại tùy chọn.
   3. Sửa tài khoản cho phép cập nhật thông tin, gán nhiều vai trò cùng lúc, hoặc tick **Đặt lại mật khẩu** (tự động đặt `must_change_password = 1`).
-  4. Tự động đồng bộ bảng `student_profiles` / `lecturer_profiles` khi có mã số; chặn xóa/đổi hồ sơ nếu tài khoản đã liên kết đề tài hoặc đồ án (`409`).
+  4. Tự động đồng bộ bảng `student_profiles` / `lecturer_profiles` theo vai trò và bộ môn. Một tài khoản dùng một loại hồ sơ SV hoặc GV. Chặn xóa/đổi hồ sơ nếu tài khoản đã liên kết đề tài hoặc đồ án (`409`).
   5. Hỗ trợ **Mở khóa** tài khoản đang bị khóa tạm (`failed_login_count = 0`, `locked_until = NULL`) và **Vô hiệu hóa / Kích hoạt lại** (`ACTIVE` ↔ `DISABLED`, giữ nguyên dữ liệu lịch sử).
   6. Chặn Admin tự vô hiệu hóa tài khoản của chính mình và chặn tự bỏ vai trò `ADMIN` của chính mình (`400`).
-- **Tham chiếu:** `frontend/users.html`, `GET/POST /api/users`, `PUT /api/users/{id}`, `POST /api/users/{id}/unlock`, bảng `users`, `user_roles`, `student_profiles`, `lecturer_profiles`.
+  7. Chủ nhiệm bộ môn và Chủ nhiệm khoa tự động kiêm Giảng viên. Mỗi bộ môn và mỗi khoa có tối đa một Chủ nhiệm. Phạm vi bộ môn theo hồ sơ GV, khoa phụ trách theo `faculties.head_id`, độc lập với bộ môn.
+  8. Admin xác nhận chuyển giao trên tài khoản người nhận trước khi gỡ chức vụ, đổi bộ môn của CNBM hoặc vô hiệu hóa người đang phụ trách. Người cũ giữ vai trò GV và các quyền khác. Quyền Chủ nhiệm khoa chỉ bị gỡ khi không còn phụ trách khoa nào. Nếu người phụ trách đã thay đổi, từ chối toàn bộ giao dịch (`409`).
+- **Tham chiếu:** `GET /api/users/units`, `frontend/users.html`, `GET/POST /api/users`, `PUT /api/users/{id}`, `POST /api/users/{id}/unlock`, bảng `users`, `user_roles`, `student_profiles`, `lecturer_profiles`.
 
 #### US-1.5: Nhập danh sách người dùng hàng loạt từ Excel / CSV
 - **Vai trò:** Quản trị hệ thống (`ADMIN`)
@@ -120,8 +122,8 @@
 - **Tiêu chí chấp nhận (AC):**
   1. Quy trình 3 bước rõ ràng: **(1) Chọn file** → **(2) Xem trước & kiểm tra** → **(3) Kết quả nhập**.
   2. Hỗ trợ kéo thả hoặc chọn file `.xlsx`, `.xls`, `.csv` (dung lượng ≤ 5 MB, tối đa 2.000 dòng dữ liệu); cung cấp nút **Tải file mẫu CSV** (UTF-8 BOM mở đúng tiếng Việt trên Excel).
-  3. Chấp nhận linh hoạt tên cột (vd: `email`, `ho_ten`, `vai_tro`, `ma_so`/`mssv`/`ma_gv`, `sdt`) và tên vai trò tiếng Việt/tiếng Anh (có thể gán nhiều vai trò phân cách bằng `;`, `,`, `/`).
-  4. Kiểm tra và báo lỗi từng dòng trước khi nhập: thiếu cột bắt buộc, thiếu họ tên/email/vai trò, email không phải đuôi `.edu`/`.edu.vn`, trùng email hoặc trùng mã số (trong file hoặc đã tồn tại trong DB), sai định dạng mã số, vai trò không hợp lệ, **chặn nhập vai trò `ADMIN` qua file**.
+  3. Các cột bắt buộc gồm `email`, `ho_ten`, `vai_tro`, `ma_so` và `ma_bo_mon`. Hỗ trợ bí danh cột và tên vai trò tiếng Việt/tiếng Anh. Mỗi dòng chỉ được nhập một vai trò Sinh viên hoặc Giảng viên. Số điện thoại tùy chọn.
+  4. Kiểm tra và báo lỗi từng dòng trước khi nhập: thiếu cột bắt buộc, thiếu họ tên/email/vai trò, email không phải đuôi `.edu`/`.edu.vn`, trùng email hoặc trùng mã số (trong file hoặc đã tồn tại trong DB), sai định dạng mã số, vai trò không hợp lệ, thiếu mã số hoặc mã bộ môn không tồn tại. Admin bổ nhiệm chức vụ riêng trên giao diện quản lý tài khoản.
   5. Cho phép nhập các dòng hợp lệ và bỏ qua dòng lỗi; mỗi tài khoản tạo mới được sinh mật khẩu tạm ngẫu nhiên (`must_change_password = 1`) và trả về một lần duy nhất trong danh sách `created[].initial_password` để Admin cấp cho người dùng *(tích hợp dịch vụ gửi Email SMTP tự động được quy hoạch ở giai đoạn mở rộng)*.
   6. Lưu lịch sử đợt nhập vào `user_import_batches` và chi tiết từng dòng lỗi vào `user_import_errors` (`DUPLICATE_EMAIL`, `DUPLICATE_CODE`, `INVALID_FORMAT`, `OTHER` + `raw_data` JSON).
   7. Bước kết quả hiển thị số dòng thành công/lỗi và cho phép **Tải danh sách lỗi (.csv)** để Admin sửa lại.

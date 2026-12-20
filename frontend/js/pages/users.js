@@ -13,6 +13,7 @@
     const propsBox = document.getElementById("props");
 
     let users = [];
+    let units = { departments: [], faculties: [] };
     let page = 1;
     const filterState = {};
 
@@ -146,7 +147,7 @@
     async function load() {
         renderLoading();
         try {
-            users = await GPM.data.users.list();
+            [users, units] = await Promise.all([GPM.data.users.list(), GPM.data.users.units()]);
             render();
         } catch (err) {
             listBox.innerHTML = `<div class="card-body"><div class="alert alert-danger" role="alert">${icon("alert")}<p>${esc(err.message)}</p></div>
@@ -259,7 +260,7 @@
                     <div class="field">
                         <label class="label" for="f-code">Mã số</label>
                         <input class="input" id="f-code" name="user_code" value="${v("user_code")}" maxlength="20">
-                        <p class="hint">MSSV hoặc mã giảng viên</p>
+                        <p class="hint">MSSV, mã giảng viên hoặc mã nhân viên</p>
                     </div>
                     <div class="field">
                         <label class="label" for="f-phone">Số điện thoại</label>
@@ -271,6 +272,19 @@
                     <div class="choice-group" id="f-roles" tabindex="-1">${roleChoices}</div>
                     <p class="hint">Có thể chọn nhiều vai trò, ví dụ giảng viên kiêm chủ nhiệm bộ môn.${isMe ? " Bạn không thể tự bỏ vai trò Quản trị của mình." : ""}</p>
                 </fieldset>
+                <div class="field" id="department-field" hidden>
+                    <label class="label" for="f-dept">Bộ môn <span class="required">*</span></label>
+                    <select class="input" id="f-dept" name="department_id">
+                        <option value="">Chọn bộ môn</option>
+                        ${units.departments.map(d => `<option value="${d.id}"${d.id === user?.department_id ? " selected" : ""}>${esc(d.code)} · ${esc(d.name)}</option>`).join("")}
+                    </select>
+                </div>
+                <fieldset class="field" id="faculty-field" hidden tabindex="-1">
+                    <legend class="label">Khoa phụ trách <span class="required">*</span></legend>
+                    <div class="choice-group">${units.faculties.map(f => `<label class="choice">
+                        <input type="checkbox" name="faculty" value="${f.id}"${user?.faculty_ids?.includes(f.id) ? " checked" : ""}>${esc(f.name)}
+                    </label>`).join("")}</div>
+                </fieldset>
                 ${passwordBlock}
             </form>`,
             actions: [
@@ -280,6 +294,20 @@
         });
 
         const form = document.getElementById("user-form");
+        const role = code => form.querySelector(`[name="roles"][value="${code}"]`);
+        const facultyField = form.querySelector("#faculty-field");
+        function refreshRoles() {
+            const lecturer = role("LECTURER");
+            lecturer.disabled = role("HEAD_OF_DEPT").checked || role("HEAD_OF_FACULTY").checked;
+            if (lecturer.disabled) lecturer.checked = true;
+            const profile = lecturer.checked || role("STUDENT").checked;
+            form.querySelector("#department-field").hidden = !profile;
+            facultyField.hidden = !role("HEAD_OF_FACULTY").checked;
+            form.user_code.required = form.department_id.required = profile;
+            form.querySelector('label[for="f-code"]').textContent = profile ? "Mã số *" : "Mã số";
+        }
+        form.querySelector("#f-roles").addEventListener("change", refreshRoles);
+        refreshRoles();
         const submitBtn = document.querySelector(".modal-footer .btn:last-child");
         const passwordInput = form.querySelector("#f-password");
         const resetToggle = form.querySelector("#f-reset");
@@ -315,29 +343,54 @@
             if (wantsPassword && (password.length < 8 || !/[a-z]/i.test(password) || !/\d/.test(password))) {
                 invalid(passwordInput, "Ít nhất 8 ký tự, có cả chữ và số");
             }
+            const department_id = form.department_id.required ? Number(form.department_id.value) || null : null;
+            const faculty_ids = facultyField.hidden ? [] :
+                [...form.querySelectorAll("[name=faculty]:checked")].map(el => Number(el.value));
+            if (form.user_code.required && !code) invalid(form.user_code, "Nhập mã số");
+            if (form.department_id.required && !department_id) invalid(form.department_id, "Chọn bộ môn");
+            if (!facultyField.hidden && !faculty_ids.length) invalid(facultyField, "Chọn khoa phụ trách");
+            if (roles.includes("LECTURER") && roles.includes("STUDENT"))
+                invalid(rolesBox, "Chỉ chọn một loại hồ sơ sinh viên hoặc giảng viên");
             if (firstInvalid) { firstInvalid.focus(); return; }
+
+            const confirmed_heads = {};
+            const transfers = [];
+            function checkHead(kind, unit) {
+                if (!unit.head_id || unit.head_id === user?.id) return;
+                const old = users.find(u => u.id === unit.head_id);
+                confirmed_heads[`${kind}:${unit.id}`] = unit.head_id;
+                transfers.push(`${unit.name} (${old?.full_name || "#" + unit.head_id} → ${name})`);
+            }
+            if (roles.includes("HEAD_OF_DEPT"))
+                units.departments.filter(d => d.id === department_id).forEach(d => checkHead("departments", d));
+            units.faculties.filter(f => faculty_ids.includes(f.id)).forEach(f => checkHead("faculties", f));
 
             const body = {
                 full_name: name,
                 email,
                 user_code: form.user_code.value.trim() || null,
                 phone: form.phone.value.trim() || null,
-                roles,
+                roles, department_id, faculty_ids, confirmed_heads,
             };
             if (!editing) { body.password = password; body.must_change_password = true; }
             if (editing && wantsPassword) { body.new_password = password; body.must_change_password = true; }
 
+            if (transfers.length && !await GPM.confirm({
+                title: "Xác nhận chuyển giao chức vụ",
+                message: transfers.join(". ") + ". Người cũ mất quyền quản lý đơn vị được chuyển giao và vẫn giữ vai trò Giảng viên.",
+                confirmLabel: "Xác nhận chuyển giao", danger: true,
+            })) return;
             GPM.busy(submitBtn, true);
             try {
                 if (editing) {
-                    Object.assign(user, await GPM.data.users.update(user.id, body));
+                    await GPM.data.users.update(user.id, body);
                     GPM.toast("Đã lưu thay đổi");
                 } else {
-                    users.push(await GPM.data.users.create(body));
+                    await GPM.data.users.create(body);
                     GPM.toast(`Đã tạo tài khoản cho ${name}`);
                 }
                 close();
-                render();
+                await load();
             } catch (err) {
                 GPM.busy(submitBtn, false);
                 GPM.formError(form, err.message);

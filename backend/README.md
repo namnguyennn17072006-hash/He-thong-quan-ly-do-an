@@ -14,6 +14,8 @@ docker compose ps
 
 Đợi container `thesis_mysql` ở trạng thái `healthy`.
 
+> **FIX-05** Với volume cũ, kiểm tra `SHOW COLUMNS FROM users LIKE 'staff_code'`. Nếu chưa có cột, chạy [005-staff-code.sql](../database/db/migrations/005-staff-code.sql) một lần trên database ứng dụng trước khi nâng cấp backend. Cột này lưu mã tùy chọn cho tài khoản không có hồ sơ SV/GV. Không cần xóa volume.
+
 > **Lưu ý khi DB thay đổi schema:** Các file trong `database/db/init/` chỉ tự chạy khi volume `mysql_data` mới tạo (trống). Nếu gặp lỗi HTTP 500 dạng `Table 'thesis_mgmt....' doesn't exist`, chạy lại để tạo mới volume *(sẽ xóa dữ liệu hiện có trong DB local)*:
 > ```bash
 > cd database
@@ -47,11 +49,13 @@ uvicorn app.main:app --reload
 Tài khoản tạo mới, nhập từ file hoặc được Admin đặt lại mật khẩu phải đổi mật khẩu trước khi sử dụng hệ thống. Trong phiên này chỉ `GET /api/auth/me` và `POST /api/auth/change-password` được phép truy cập trong số các API cần đăng nhập. API nghiệp vụ trả `403` kèm header `X-Password-Change-Required: true`. Quy tắc cũng áp dụng cho các bí danh `/api/v1`. Admin không thể gửi `must_change_password: false` để bỏ yêu cầu này (`422`).
 
 ### Quản lý tài khoản (`ADMIN`)
+- `GET /api/users/units` trả về `departments`, `faculties` và `head_id` từng đơn vị.
+- SV/GV cần `user_code`, `department_id`. Chức vụ tự thêm `LECTURER`. Chọn khoa bằng `faculty_ids`. Muốn thay người phụ trách phải gửi `confirmed_heads` chứa ID người cũ theo từng đơn vị, ví dụ `{"departments:1":2,"faculties:2":46}`. Nếu dữ liệu đã thay đổi, tải lại trước khi xác nhận.
 - `GET /api/users` (hỗ trợ `?role=...&q=...`)
 - `POST /api/users`
 - `PUT /api/users/{user_id}`
 - `POST /api/users/{user_id}/unlock`
-- `POST /api/users/import` (`{ "rows": [{ "line", "email", "full_name", "user_code", "phone", "roles" }] }`) — trả thêm `created` (kèm `initial_password` một lần duy nhất) và `errors`
+- `POST /api/users/import` (`{ "rows": [{ "line", "email", "full_name", "user_code", "department_code", "phone", "roles" }] }`) — trả thêm `created` (kèm `initial_password` một lần duy nhất) và `errors`
 
 ### Học kỳ, đợt đồ án & lưu trữ
 - `GET /api/semesters` (trả kèm `periods` và `milestones`; hỗ trợ `?current_only=true`)

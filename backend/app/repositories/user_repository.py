@@ -116,9 +116,12 @@ class UserRepository(BaseRepository):
         sql = """
             SELECT u.id, u.email, u.full_name, u.phone, u.status,
                    u.locked_until, u.must_change_password, u.created_at,
-                   COALESCE(lp.lecturer_code, sp.student_code) AS user_code,
+                   COALESCE(lp.lecturer_code, sp.student_code, u.staff_code) AS user_code,
+                   COALESCE(lp.department_id, sp.department_id) AS department_id,
+                   f.id AS faculty_id,
                    r.code AS role_code
             FROM users u
+            LEFT JOIN faculties f ON f.head_id = u.id
             LEFT JOIN student_profiles sp ON sp.user_id = u.id
             LEFT JOIN lecturer_profiles lp ON lp.user_id = u.id
             LEFT JOIN user_roles ur ON ur.user_id = u.id
@@ -140,6 +143,8 @@ class UserRepository(BaseRepository):
                     "email": row["email"],
                     "full_name": row["full_name"],
                     "user_code": row["user_code"],
+                    "department_id": row["department_id"],
+                    "faculty_ids": [],
                     "phone": row["phone"],
                     "roles": [],
                     "is_active": row["status"] == "ACTIVE",
@@ -148,6 +153,8 @@ class UserRepository(BaseRepository):
                     "created_at": row["created_at"],
                 },
             )
+            if row["faculty_id"] is not None and row["faculty_id"] not in item["faculty_ids"]:
+                item["faculty_ids"].append(row["faculty_id"])
             if row["role_code"] is not None and row["role_code"] not in item["roles"]:
                 item["roles"].append(row["role_code"])
         return list(users_by_id.values())

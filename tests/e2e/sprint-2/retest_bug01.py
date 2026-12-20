@@ -4,7 +4,7 @@ from playwright.sync_api import sync_playwright
 from PIL import Image
 import io, csv
 from pathlib import Path
-RETEST_CSV = 'email,ho_ten,vai_tro,ma_so,so_dien_thoai\nretest11@sis.demo.edu.vn,Kiểm Thử Một,Sinh viên,20229711,\nretest12@sis.demo.edu.vn,Kiểm Thử Hai,Sinh viên,20229712,\nretest.gv1@demo.edu.vn,Giảng Viên Thử,Giảng viên,GV972,\n'
+RETEST_CSV = 'email,ho_ten,vai_tro,ma_so,ma_bo_mon,so_dien_thoai\nretest11@sis.demo.edu.vn,Kiểm Thử Một,Sinh viên,20229711,CS,\nretest12@sis.demo.edu.vn,Kiểm Thử Hai,Sinh viên,20229712,CE,\nretest.gv1@demo.edu.vn,Giảng Viên Thử,Giảng viên,GV972,CS,\n'
 HERE = Path(__file__).parent
 SHOTS = HERE / "shots"; SHOTS.mkdir(exist_ok=True)
 CSV = HERE / "files" / "retest.csv"; CSV.parent.mkdir(exist_ok=True)
