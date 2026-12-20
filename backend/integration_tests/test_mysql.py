@@ -25,10 +25,14 @@ import threading
 import unittest
 import urllib.error
 import urllib.request
+from uuid import uuid4
 
+from fastapi import HTTPException
 from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
+from sqlalchemy.orm import Session
 
+from app.core.semester_guard import require_writable_semester
 from app.db.session import engine
 
 BASE = "http://localhost:8000/api"
@@ -500,6 +504,30 @@ class Sprint4Tests(MySQLTestCase):
 # 3. Câu SQL chạy được trên MySQL: các API chính của mọi vai trò
 # =====================================================================
 class EndpointSmokeTests(MySQLTestCase):
+    def test_archive_after_transaction_snapshot(self):
+        # A transaction started before archival must recheck the committed semester state.
+        staff = "ha.nguyen@demo.edu.vn"
+        body = {"code": uuid4().hex[:10], "name": "Test archive",
+                "start_date": "2099-01-01", "end_date": "2099-06-01"}
+        status, semester = call(staff, "POST", "/semesters", body)
+        self.assertEqual(status, 201, semester)
+        sid = semester["id"]
+        try:
+            with Session(engine) as db:
+                db.execute(text("SELECT end_date FROM semesters WHERE id=:sid"), {"sid": sid}).one()
+                body.update(start_date="2000-01-01", end_date="2000-06-01")
+                status, archived = call(staff, "PUT", f"/semesters/{sid}", body)
+                self.assertEqual(status, 200, archived)
+                self.assertTrue(archived["is_archived"])
+                with self.assertRaises(HTTPException) as exc:
+                    require_writable_semester(db, semester_id=sid)
+                self.assertEqual(exc.exception.status_code, 409)
+            status, error = call(staff, "PUT", f"/semesters/{sid}", body)
+            self.assertEqual(status, 409, error)
+            self.assertIn("Học kỳ đã được lưu trữ", error["detail"])
+        finally:
+            sql("DELETE FROM semesters WHERE id=:sid", {"sid": sid})
+
     def test_main_endpoints_per_role(self):
         cases = {
             "quan.lm234906@sis.demo.edu.vn": ["/topics", "/topics/themes", "/registrations/me", "/defense/me?as_role=STUDENT"],

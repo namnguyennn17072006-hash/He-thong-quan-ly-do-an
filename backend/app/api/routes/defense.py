@@ -17,6 +17,7 @@ from sqlalchemy.orm import Session
 
 from app.api.dependencies import get_current_user, require_roles
 from app.api.routes.topics import _dt, _http, _lock, _notify, _now, _window, _writing
+from app.core.semester_guard import require_writable_semester
 from app.db.session import get_db
 from app.repositories.notification_repository import NotificationRepository
 from app.repositories.semester_repository import SemesterRepository
@@ -209,6 +210,22 @@ def _headed_faculties(db: Session, user: dict) -> set[int]:
 def _is_head_of(db: Session, sessions: list[dict], user: dict) -> bool:
     faculty = _council_faculty(sessions)
     return faculty is not None and faculty["id"] in _headed_faculties(db, user)
+
+
+def _require_writable_results(db: Session, council: dict) -> None:
+    require_writable_semester(db, period_id=council["period_id"])
+    # Chốt/mở khóa cập nhật cả đồ án. Dữ liệu cũ có thể lệch đợt vì
+    # defense_sessions không có khóa ngoại ghép để đảm bảo cùng đợt.
+    other_periods = db.execute(
+        text("""
+            SELECT DISTINCT p.period_id FROM defense_sessions ds
+            JOIN thesis_projects p ON p.id = ds.project_id
+            WHERE ds.council_id = :cid AND p.period_id <> :pid
+        """),
+        {"cid": council["id"], "pid": council["period_id"]},
+    ).scalars().all()
+    for period_id in other_periods:
+        require_writable_semester(db, period_id=period_id)
 
 
 def _require_head_of(db: Session, council_id: int, user: dict) -> None:
@@ -829,6 +846,7 @@ def create_council(
     db: Session = Depends(get_db),
 ):
     period = _period(db)
+    require_writable_semester(db, period_id=period["id"])
     data = _payload_dict(payload)
     _lock_resources(db, data)
     schedule = _validate(db, period, data, None)
@@ -857,8 +875,11 @@ def update_council(
     user: dict = Depends(require_roles("ACADEMIC_STAFF")),
     db: Session = Depends(get_db),
 ):
-    period = _period(db)
     c = _council_row(db, council_id, lock=True)
+    require_writable_semester(db, period_id=c["period_id"])
+    period = _period(db)
+    if c["period_id"] != period["id"]:
+        raise _http(status.HTTP_400_BAD_REQUEST, "Hội đồng không thuộc đợt hiện tại")
     if c["status"] != "DRAFT":
         raise _http(status.HTTP_409_CONFLICT, f"Hội đồng đang ở trạng thái {STATUS_LABEL[c['status']]}, chỉ sửa được khi Nháp")
     data = _payload_dict(payload)
@@ -890,7 +911,6 @@ def approve_council(
     user: dict = Depends(require_roles(FACULTY_HEAD)),
     db: Session = Depends(get_db),
 ):
-    period = _period(db)
     c = _council_row(db, council_id, lock=True)
     if c["status"] != "DRAFT":
         raise _http(status.HTTP_409_CONFLICT, f"Hội đồng đang ở trạng thái {STATUS_LABEL[c['status']]}, không chốt được")
@@ -898,6 +918,8 @@ def approve_council(
     if not data["sessions"]:
         raise _http(status.HTTP_400_BAD_REQUEST, "Hội đồng chưa có đồ án nào")
     _require_head_of(db, council_id, user)
+    require_writable_semester(db, period_id=c["period_id"])
+    period = _period(db)
     _lock_resources(db, data)
     if _council_row(db, council_id, lock=True)["status"] != "DRAFT":   # người khác vừa chốt / giáo vụ vừa hủy
         raise _http(status.HTTP_409_CONFLICT, "Hội đồng vừa được chốt hoặc hủy, tải lại trang")
@@ -923,6 +945,7 @@ def reopen_council(
     if c["status"] != "APPROVED":
         raise _http(status.HTTP_409_CONFLICT, "Chỉ mở lại được hội đồng đã chốt")
     _require_head_of(db, council_id, user)
+    require_writable_semester(db, period_id=c["period_id"])
     if _has_grades(db, council_id):
         raise _http(status.HTTP_409_CONFLICT, "Đã có người chấm điểm trong hội đồng này, không mở lại được")
     with _writing(db):
@@ -942,6 +965,7 @@ def cancel_council(
     db: Session = Depends(get_db),
 ):
     c = _council_row(db, council_id, lock=True)
+    require_writable_semester(db, period_id=c["period_id"])
     if c["status"] not in ("DRAFT", "APPROVED"):
         raise _http(status.HTTP_409_CONFLICT, f"Hội đồng đang ở trạng thái {STATUS_LABEL[c['status']]}, không hủy được")
     if _has_grades(db, council_id):
@@ -1065,6 +1089,7 @@ def finalize_council(council_id: int, user: dict = Depends(get_current_user), db
     chair = next((m for m in _members_of(db, [council_id])[council_id] if m["role"] == "CHAIR"), None)
     if chair is None or chair["lecturer_id"] != user["id"] or "LECTURER" not in user["roles"]:
         raise _http(status.HTTP_403_FORBIDDEN, "Chỉ Chủ tịch hội đồng được chốt điểm")
+    _require_writable_results(db, c)
     if c["status"] == "COMPLETED":
         raise _http(status.HTTP_409_CONFLICT, "Điểm của hội đồng này đã được chốt")
     if c["status"] != "APPROVED":
@@ -1117,6 +1142,7 @@ def unlock_council(
     if c["status"] != "COMPLETED":
         raise _http(status.HTTP_409_CONFLICT, "Hội đồng chưa chốt điểm")
     _require_head_of(db, council_id, user)
+    _require_writable_results(db, c)
     now = _now()
     sessions = _sessions_of(db, [council_id])[council_id]
     project_ids = [s["project_id"] for s in sessions]
@@ -1336,15 +1362,23 @@ def my_grading(user: dict = Depends(require_roles("LECTURER")), db: Session = De
 
 @grading_router.put("", summary="Lưu nháp / gửi một phiếu điểm (R14)")
 def save_grade(payload: GradeSaveRequest, user: dict = Depends(require_roles("LECTURER")), db: Session = Depends(get_db)):
-    period = _period(db)
+    project_period = db.execute(
+        text("SELECT period_id FROM thesis_projects WHERE id = :id"), {"id": payload.project_id}
+    ).scalar()
+    if project_period is None:
+        raise _http(status.HTTP_404_NOT_FOUND, "Không tìm thấy đồ án")
     item = next(
-        (x for x in _grading_items(db, user["id"], period["id"])
+        (x for x in _grading_items(db, user["id"], project_period)
          if x["project"]["id"] == payload.project_id and x["student"]["id"] == payload.student_id and x["role"] == payload.role),
         None,
     )
     if item is None:
         raise _http(status.HTTP_403_FORBIDDEN, f"Bạn không chấm {GRADE_LABEL[payload.role]} cho sinh viên này")
     council = _council_row(db, item["council"]["id"], lock=True)
+    require_writable_semester(db, period_id=council["period_id"])
+    period = _period(db)
+    if project_period != period["id"]:
+        raise _http(status.HTTP_403_FORBIDDEN, "Đồ án không thuộc đợt hiện tại")
     if council["status"] == "COMPLETED":
         raise _http(status.HTTP_409_CONFLICT, "Điểm của hội đồng đã được chốt, không sửa được")
     if council["status"] != "APPROVED":

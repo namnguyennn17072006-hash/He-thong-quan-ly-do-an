@@ -11,6 +11,7 @@ import sqlite3
 import unittest
 from datetime import date, datetime, timedelta
 
+from tests.archive_checks import assert_archived_writes_blocked
 from sqlalchemy import create_engine, event, text
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
@@ -420,6 +421,29 @@ class Sprint5Tests(unittest.TestCase):
             original_end = db.execute(text("SELECT end_date FROM semesters WHERE id=1")).scalar_one()
             db.execute(text("UPDATE semesters SET is_current=0, end_date=:end WHERE id=1"),
                        {"end": date.today() - timedelta(days=2)})
+            db.commit()
+
+        self.assertEqual(self.call(DEAN2, "POST", f"/api/councils/{cid}/unlock")[0], 403)
+        assert_archived_writes_blocked(self, [
+            (DEAN, "POST", f"/api/councils/{cid}/unlock", None),
+            (HEAD, "POST", f"/api/councils/{cid}/finalize", None),
+            (STAFF, "POST", f"/api/councils/{cid}/cancel", None),
+            (GV3, "PUT", "/api/grading", {"project_id": 1, "student_id": 10, "role": "ADVISOR", "score": 9}),
+        ], ["grades", "defense_councils", "thesis_projects", "notifications"])
+
+        # Even a legacy council pointing to a different, open period must not
+        # change the archived projects attached to its defense sessions.
+        with self.SessionLocal() as db:
+            db.execute(text("INSERT INTO semesters (id,code,name,start_date,end_date,is_current) "
+                            "VALUES (2,'20991','Kỳ mới','2099-01-01','2099-06-01',0)"))
+            db.execute(text("INSERT INTO thesis_periods (id,semester_id,name) VALUES (2,2,'Đợt mới')"))
+            db.execute(text("UPDATE defense_councils SET period_id=2 WHERE id=:id"), {"id": cid})
+            db.commit()
+        assert_archived_writes_blocked(self, [
+            (DEAN, "POST", f"/api/councils/{cid}/unlock", None),
+        ], ["grades", "defense_councils", "thesis_projects", "notifications"])
+        with self.SessionLocal() as db:
+            db.execute(text("UPDATE defense_councils SET period_id=1 WHERE id=:id"), {"id": cid})
             db.commit()
 
         def archive_scores(who):

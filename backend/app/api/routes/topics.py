@@ -30,6 +30,7 @@ from sqlalchemy.orm import Session
 
 from app.api.dependencies import get_current_user, require_roles
 from app.core.events import DomainEvent, event_bus
+from app.core.semester_guard import require_writable_semester
 from app.db.session import get_db
 from app.repositories.semester_repository import SemesterRepository
 from app.repositories.topic_repository import TOPIC_SELECT, TopicRepository
@@ -357,6 +358,7 @@ def create_topic(
     db: Session = Depends(get_db),
 ):
     period = _current_period(db)
+    require_writable_semester(db, period_id=period["id"])
     _require_open(period["proposal"], "đề xuất đề tài")
     dept = _lecturer_department(db, user["id"])
     _check_theme(db, payload.theme_id)
@@ -402,6 +404,7 @@ def _own_topic_for_update(db: Session, topic_id: int, user: dict) -> dict:
         raise _http(status.HTTP_404_NOT_FOUND, "Không tìm thấy đề tài")
     if row["lecturer_id"] != user["id"]:
         raise _http(status.HTTP_403_FORBIDDEN, "Bạn chỉ sửa được đề tài của mình")
+    require_writable_semester(db, period_id=row["period_id"])
     return dict(row)
 
 
@@ -472,13 +475,14 @@ def review_topic(
     db: Session = Depends(get_db),
 ):
     row = db.execute(
-        text(f"SELECT id, title, status, department_id, lecturer_id, theme_id FROM topics WHERE id = :id{_lock(db)}"),
+        text(f"SELECT id, title, status, department_id, lecturer_id, theme_id, period_id FROM topics WHERE id = :id{_lock(db)}"),
         {"id": topic_id},
     ).mappings().first()
     if row is None:
         raise _http(status.HTTP_404_NOT_FOUND, "Không tìm thấy đề tài")
     if row["department_id"] != _lecturer_department(db, user["id"]):
         raise _http(status.HTTP_403_FORBIDDEN, "Đề tài không thuộc bộ môn bạn phụ trách")
+    require_writable_semester(db, period_id=row["period_id"])
     if row["status"] != "PENDING_APPROVAL":
         raise _http(status.HTTP_409_CONFLICT, "Đề tài không còn ở trạng thái chờ duyệt")
 
@@ -599,6 +603,7 @@ def save_my_registrations(
     """
     _require_student_profile(db, user["id"])
     period = _current_period(db)
+    require_writable_semester(db, period_id=period["id"])
     _require_open(period["registration"], "đăng ký đề tài")
     sid, pid = user["id"], period["id"]
 
@@ -660,14 +665,19 @@ def cancel_registration(
     user: dict = Depends(require_roles("STUDENT")),
     db: Session = Depends(get_db),
 ):
-    period = _current_period(db)
-    _require_open(period["registration"], "đăng ký đề tài")
     row = db.execute(
-        text(f"SELECT id, student_id, status FROM topic_registrations WHERE id = :id{_lock(db)}"),
+        text(f"""SELECT r.id, r.student_id, r.status, t.period_id
+                 FROM topic_registrations r JOIN topics t ON t.id = r.topic_id
+                 WHERE r.id = :id{_lock(db)}"""),
         {"id": registration_id},
     ).mappings().first()
     if row is None or row["student_id"] != user["id"]:
         raise _http(status.HTTP_404_NOT_FOUND, "Không tìm thấy nguyện vọng")
+    require_writable_semester(db, period_id=row["period_id"])
+    period = _current_period(db)
+    if row["period_id"] != period["id"]:
+        raise _http(status.HTTP_400_BAD_REQUEST, "Nguyện vọng không thuộc đợt đồ án hiện tại")
+    _require_open(period["registration"], "đăng ký đề tài")
     if row["status"] != "PENDING":
         raise _http(status.HTTP_400_BAD_REQUEST, "Chỉ huỷ được nguyện vọng đang chờ giảng viên duyệt")
     with _writing(db):
@@ -778,6 +788,7 @@ def decide_registration(
     if reg is None or reg["lecturer_id"] != user["id"]:
         raise _http(status.HTTP_404_NOT_FOUND, "Không tìm thấy nguyện vọng trong các đề tài của bạn")
 
+    require_writable_semester(db, period_id=reg["period_id"])
     # Khoá đề tài để hai lượt duyệt cùng lúc không vượt số lượng
     topic = db.execute(
         text(f"SELECT id, max_students, status FROM topics WHERE id = :id{_lock(db)}"), {"id": reg["topic_id"]}
@@ -1067,6 +1078,7 @@ def assign_student(
         raise _http(status.HTTP_404_NOT_FOUND, "Không tìm thấy đề tài trong đợt hiện tại")
     if topic["department_id"] != dept:
         raise _http(status.HTTP_403_FORBIDDEN, "Chỉ phân công vào đề tài của bộ môn bạn phụ trách")
+    require_writable_semester(db, period_id=topic["period_id"])
     if topic["status"] != "APPROVED":
         raise _http(status.HTTP_400_BAD_REQUEST, "Chỉ phân công vào đề tài đã được duyệt")
     approved = db.execute(

@@ -6,6 +6,7 @@ import sqlite3
 import unittest
 from datetime import date, datetime, timedelta
 
+from tests.archive_checks import assert_archived_writes_blocked
 from sqlalchemy import create_engine, event, text
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
@@ -137,6 +138,36 @@ class Sprint3Tests(unittest.TestCase):
     def notifications(self, user_id: int) -> list[str]:
         with self.SessionLocal() as db:
             return list(db.execute(text("SELECT type FROM notifications WHERE user_id = :u ORDER BY id"), {"u": user_id}).scalars())
+
+    def test_archive_protects_period_topics_and_registrations(self):
+        self._windows("closed", "open")
+        self.assertEqual(self.call(SV_A, "PUT", "/api/registrations/me", {"preferences": [{"topic_id": 1}]})[0], 200)
+        reg = f"/api/registrations/{self.reg_id(SV_A, 1)}"
+        with self.SessionLocal() as db:
+            db.execute(text("UPDATE semesters SET is_current=0, end_date='2001-01-01', start_date='2000-01-01'"))
+            db.commit()
+
+        semester = {"code": "20261", "name": "Kích hoạt lại", "start_date": "2000-01-01",
+                    "end_date": "2001-01-01", "is_current": True}
+        self.assertEqual(self.call(HEAD_CE, "POST", "/api/topics/4/review", {"decision": "APPROVED"})[0], 403)
+        assert_archived_writes_blocked(self, [
+            (STAFF, "PUT", "/api/semesters/1", semester),
+            (STAFF, "POST", "/api/semesters/1/periods", {"name": "Đợt mới"}),
+            (STAFF, "PUT", "/api/periods/1", {"name": "Đổi tên"}),
+            (GV_CS, "DELETE", "/api/topics/4", None),
+            (HEAD_CS, "POST", "/api/topics/4/review", {"decision": "APPROVED"}),
+            (SV_A, "POST", reg + "/cancel", None),
+            (GV_CS, "POST", reg + "/decision", {"decision": "APPROVED"}),
+            (GV_CS, "POST", reg + "/decision", {"decision": "REJECTED", "note": "Không phù hợp"}),
+        ], ["semesters", "thesis_periods", "period_milestones", "topics", "topic_reviews",
+            "topic_registrations", "thesis_projects", "notifications"])
+
+        # Học kỳ tương lai chưa kích hoạt vẫn được chuẩn bị đợt.
+        code, future = self.call(STAFF, "POST", "/api/semesters", {
+            "code": "20991", "name": "Kỳ mới", "start_date": "2099-01-01", "end_date": "2099-06-01",
+        })
+        self.assertEqual(code, 201, future)
+        self.assertEqual(self.call(STAFF, "POST", f"/api/semesters/{future['id']}/periods", {"name": "Đợt mới"})[0], 201)
 
     # =================================================================
     # S3.1 — Đề xuất & duyệt đề tài

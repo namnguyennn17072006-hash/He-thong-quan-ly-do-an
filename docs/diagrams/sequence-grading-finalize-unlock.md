@@ -79,7 +79,9 @@ sequenceDiagram
   else Kiểm tra quyền khoa phụ trách (_require_head_of)
     alt Không thuộc khoa phụ trách
       R-->>UI: 403 Hội đồng không thuộc khoa bạn phụ trách
-    else Đúng Chủ nhiệm khoa
+    else Đúng Chủ nhiệm khoa nhưng học kỳ đã lưu trữ
+      R-->>UI: 409 Giữ nguyên điểm, trạng thái và thông báo
+    else Đúng Chủ nhiệm khoa và học kỳ chưa lưu trữ
       R->>DB: UPDATE grades SET status = 'SUBMITTED', approved_by = NULL, approved_at = NULL WHERE status = 'APPROVED'
       R->>DB: UPDATE thesis_projects SET status = 'ELIGIBLE_FOR_DEFENSE' WHERE status = 'DEFENDED'
       R->>DB: UPDATE defense_councils SET status = 'APPROVED' WHERE id = council_id

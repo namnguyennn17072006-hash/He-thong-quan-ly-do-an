@@ -10,6 +10,7 @@ from app.api.dependencies import get_current_user, require_roles
 from app.api.routes.projects import _notify_members, _parse_dt, _user_department_id
 from app.api.routes.topics import _http, _lock, _notify, _now, _writing
 from app.core.config import settings
+from app.core.semester_guard import require_writable_semester
 from app.db.session import get_db
 from app.repositories.project_repository import ProjectRepository
 from app.repositories.user_repository import UserRepository
@@ -138,6 +139,14 @@ def _upsert_available_slot(
 ) -> int:
     """Tạo mới slot `AVAILABLE` hoặc khôi phục dòng `CANCELLED` cùng `start_at` (Q13)."""
     if cancelled_row_id is not None:
+        cancelled = db.execute(
+            text(f"SELECT project_id, status FROM meeting_slots WHERE id = :id{_lock(db)}"),
+            {"id": cancelled_row_id},
+        ).first()
+        if not cancelled or cancelled.status != "CANCELLED":
+            raise _http(status.HTTP_409_CONFLICT, "Lịch họp đã thay đổi, vui lòng tải lại")
+        if cancelled.project_id is not None:
+            require_writable_semester(db, project_id=cancelled.project_id)
         db.execute(
             text("""
                 UPDATE meeting_slots
@@ -190,6 +199,7 @@ def _resolve_booking_project(db: Session, student_id: int, lecturer_id: int, req
             raise _http(status.HTTP_403_FORBIDDEN, "Bạn không phải thành viên của đồ án này")
         if int(project["advisor_id"]) != lecturer_id:
             raise _http(status.HTTP_403_FORBIDDEN, "Bạn chỉ có thể đặt lịch họp với giảng viên hướng dẫn của đồ án mình")
+        require_writable_semester(db, period_id=project["period_id"])
         if project["status"] in ("DEFENDED", "CANCELLED"):
             raise _http(status.HTTP_400_BAD_REQUEST, "Đồ án đã kết thúc hoặc đã hủy, không thể đặt lịch họp")
         return project
@@ -203,6 +213,7 @@ def _resolve_booking_project(db: Session, student_id: int, lecturer_id: int, req
         raise _http(status.HTTP_403_FORBIDDEN, "Bạn chỉ có thể đặt lịch họp với giảng viên hướng dẫn của đồ án mình")
     if len(matched) > 1:
         raise _http(status.HTTP_400_BAD_REQUEST, "Bạn có nhiều đồ án cùng giảng viên hướng dẫn, vui lòng truyền project_id")
+    require_writable_semester(db, project_id=matched[0]["id"])
     return matched[0]
 
 
@@ -229,6 +240,7 @@ def _sv_cancel_booking(db: Session, slot_id: int, user: dict) -> dict:
         if not is_member:
             raise _http(status.HTTP_403_FORBIDDEN, "Bạn không có quyền hủy lịch họp của nhóm khác")
 
+        require_writable_semester(db, project_id=slot["project_id"])
         slot_start = _parse_dt(slot["start_at"])
         min_hours = settings.meeting_cancel_min_hours
         if slot_start is not None:
@@ -279,6 +291,8 @@ def _gv_cancel_or_delete_slot(db: Session, slot_id: int, user: dict) -> tuple[bo
         if int(slot["lecturer_id"]) != user["id"]:
             raise _http(status.HTTP_403_FORBIDDEN, "Bạn chỉ được hủy hoặc xóa lịch họp của chính mình")
 
+        if slot["project_id"] is not None:
+            require_writable_semester(db, project_id=slot["project_id"])
         if slot["status"] == "BOOKED":
             db.execute(
                 text("UPDATE meeting_slots SET status = 'CANCELLED', updated_at = :now WHERE id = :sid"),
@@ -542,6 +556,8 @@ def update_meeting_slot(
             raise _http(status.HTTP_404_NOT_FOUND, "Không tìm thấy khung lịch họp")
         if int(existing["lecturer_id"]) != user["id"]:
             raise _http(status.HTTP_403_FORBIDDEN, "Bạn chỉ được chỉnh sửa lịch họp của chính mình")
+        if existing["project_id"] is not None:
+            require_writable_semester(db, project_id=existing["project_id"])
         if existing["status"] == "CANCELLED":
             raise _http(status.HTTP_400_BAD_REQUEST, "Không thể chỉnh sửa lịch họp đã hủy")
 

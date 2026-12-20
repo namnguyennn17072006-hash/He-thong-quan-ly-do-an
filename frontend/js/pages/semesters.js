@@ -40,7 +40,7 @@
                                 <p class="period-name">${esc(p.name)}</p>
                                 ${p.description ? `<p class="period-desc">${esc(p.description)}</p>` : ""}
                             </div>
-                            <button type="button" class="btn btn-sm btn-ghost" data-edit-period="${s.id}:${p.id}">${icon("pencil", "icon-sm")}Sửa đợt</button>
+                            ${s.is_archived ? "" : `<button type="button" class="btn btn-sm btn-ghost" data-edit-period="${s.id}:${p.id}">${icon("pencil", "icon-sm")}Sửa đợt</button>`}
                         </div>
                         ${GPM.renderTimeline(p.milestones)}
                     </div>`).join("")
@@ -52,10 +52,10 @@
                         <h2 id="sem-${s.id}">${esc(s.name)}</h2>
                         <span class="badge${tone ? ` badge-${tone}` : ""}">${esc(phase)}</span>
                     </div>
-                    <div class="row sem-actions">
+                    ${s.is_archived ? `<span class="text-sm muted">Chỉ đọc</span>` : `<div class="row sem-actions">
                         <button type="button" class="btn btn-sm btn-ghost" data-edit="${s.id}">${icon("pencil", "icon-sm")}Sửa học kỳ</button>
                         <button type="button" class="btn btn-sm btn-ghost" data-add-period="${s.id}">${icon("plus", "icon-sm")}Thêm đợt</button>
-                    </div>
+                    </div>`}
                 </div>
                 <div class="props">
                     <span class="prop"><span class="prop-label">Mã</span> <span class="num">${esc(s.code)}</span></span>
@@ -144,12 +144,10 @@
             const body = { code, name, start_date: form.start_date.value, end_date: form.end_date.value, is_current: form.is_current.checked };
             GPM.busy(submitBtn, true);
             try {
-                const saved = await GPM.data.semesters.save(editing ? semester.id : null, body);
-                if (body.is_current) semesters.forEach((s) => { s.is_current = false; });
-                if (editing) Object.assign(semester, saved);
-                else semesters.push({ periods: [], ...saved });
+                await GPM.data.semesters.save(editing ? semester.id : null, body);
                 close();
-                render();
+                // Đổi kỳ hiện tại có thể làm kỳ trước trở thành chỉ đọc.
+                await load();
                 GPM.toast(editing ? "Đã lưu học kỳ" : `Đã tạo ${name}`);
             } catch (err) {
                 GPM.busy(submitBtn, false);

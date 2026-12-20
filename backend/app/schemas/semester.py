@@ -5,6 +5,11 @@ from pydantic import BaseModel, ConfigDict, Field, computed_field, model_validat
 
 LOCAL_TZ = timezone(timedelta(hours=7))
 
+
+def semester_is_archived(is_current: bool, end_date: date) -> bool:
+    return not is_current and end_date < datetime.now(LOCAL_TZ).date()
+
+
 MILESTONE_DEFAULT_NAMES = {
     "TOPIC_PROPOSAL": "GV đề xuất đề tài",
     "TOPIC_REGISTRATION": "Sinh viên đăng ký đề tài",
@@ -60,7 +65,7 @@ class SemesterOut(ORMModel):
     @computed_field
     @property
     def is_archived(self) -> bool:
-        return not self.is_current and self.end_date < datetime.now(LOCAL_TZ).date()
+        return semester_is_archived(self.is_current, self.end_date)
 
 
 class MilestoneIn(BaseModel):

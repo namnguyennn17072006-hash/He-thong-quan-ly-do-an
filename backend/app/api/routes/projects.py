@@ -21,6 +21,7 @@ from app.api.routes.topics import _http, _lock, _notify, _now, _writing
 from app.core.config import settings
 from app.core.events import DomainEvent, event_bus
 from app.core.strategies.milestone_schedule import get_milestone_schedule_strategy
+from app.core.semester_guard import require_writable_semester
 from app.db.session import get_db
 from app.repositories.project_repository import ProjectRepository
 from app.repositories.semester_repository import SemesterRepository
@@ -210,6 +211,7 @@ def _require_project_advisor(
     project = _get_project_row(db, project_id, lock=lock)
     if project["advisor_id"] != user["id"]:
         raise _http(status.HTTP_403_FORBIDDEN, "Chỉ giảng viên hướng dẫn của đồ án mới được thực hiện thao tác này")
+    require_writable_semester(db, period_id=project["period_id"])
     if not allow_ended and project["status"] in ("DEFENDED", "CANCELLED"):
         raise _http(status.HTTP_400_BAD_REQUEST, "Đồ án đã kết thúc hoặc đã hủy, không thể chỉnh sửa")
     return project
@@ -227,6 +229,7 @@ def _require_project_member(
     project = _get_project_row(db, project_id, lock=lock)
     if not ProjectRepository(db).is_member(project_id, user["id"]):
         raise _http(status.HTTP_403_FORBIDDEN, "Bạn không phải thành viên của đồ án này")
+    require_writable_semester(db, period_id=project["period_id"])
     if project["status"] in ("DEFENDED", "CANCELLED"):
         raise _http(status.HTTP_400_BAD_REQUEST, "Đồ án đã kết thúc hoặc đã hủy, không thể nộp hoặc cập nhật")
     return project
@@ -1302,9 +1305,6 @@ def update_task_status(
 
         project_id = int(task["project_id"])
         project = _get_project_row(db, project_id)
-        if project["status"] in ("DEFENDED", "CANCELLED"):
-            raise _http(status.HTTP_400_BAD_REQUEST, "Đồ án đã kết thúc hoặc đã hủy, không thể cập nhật công việc")
-
         roles = set(user["roles"])
         is_advisor = "LECTURER" in roles and project["advisor_id"] == user["id"]
         is_student = "STUDENT" in roles and bool(
@@ -1322,6 +1322,9 @@ def update_task_status(
             if task["status"] == "DONE" and payload.status != "DONE":
                 raise _http(status.HTTP_403_FORBIDDEN, "Chỉ giảng viên hướng dẫn mới có quyền mở lại công việc đã hoàn thành")
 
+        require_writable_semester(db, period_id=project["period_id"])
+        if project["status"] in ("DEFENDED", "CANCELLED"):
+            raise _http(status.HTTP_400_BAD_REQUEST, "Đồ án đã kết thúc hoặc đã hủy, không thể cập nhật công việc")
         now = _now()
         completed_at = now if payload.status == "DONE" else None
         db.execute(

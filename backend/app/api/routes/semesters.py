@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.api.dependencies import get_current_user, require_roles
 from app.api.routes.defense import period_score_rows
+from app.core.semester_guard import require_writable_semester
 from app.db.session import get_db
 from app.repositories.semester_repository import SemesterRepository
 from app.schemas.semester import (
@@ -203,6 +204,7 @@ def update_semester(
     _: dict = Depends(require_roles("ACADEMIC_STAFF", "ADMIN")),
     db: Session = Depends(get_db),
 ):
+    require_writable_semester(db, semester_id=semester_id, editing_semester=True)
     existing = _get_semester_or_404(db, semester_id)
     dup = db.execute(
         text("SELECT id FROM semesters WHERE code = :code AND id <> :id"),
@@ -263,6 +265,7 @@ def create_period(
     _: dict = Depends(require_roles("ACADEMIC_STAFF", "ADMIN")),
     db: Session = Depends(get_db),
 ):
+    require_writable_semester(db, semester_id=semester_id)
     semester = _get_semester_or_404(db, semester_id)
     dup = db.execute(
         text("SELECT id FROM thesis_periods WHERE semester_id = :semester_id AND name = :name"),
@@ -293,6 +296,7 @@ def update_period(
     _: dict = Depends(require_roles("ACADEMIC_STAFF", "ADMIN")),
     db: Session = Depends(get_db),
 ):
+    require_writable_semester(db, period_id=period_id)
     existing = _get_period_or_404(db, period_id)
     semester = _get_semester_or_404(db, existing["semester_id"])
 
