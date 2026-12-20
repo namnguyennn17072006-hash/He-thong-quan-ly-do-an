@@ -409,7 +409,7 @@
   1. Mỗi phiếu: 1 điểm 0–10 (tối đa 2 chữ số thập phân) + nhận xét cho từng sinh viên; lưu nháp hoặc gửi, sửa được tới khi chốt. Chỉ chấm khi hội đồng đã chốt lịch.
   2. Điểm hướng dẫn: GVHD; điểm phản biện: GV phản biện; điểm bảo vệ: mỗi thành viên (GV phản biện ngồi hội đồng không chấm điểm bảo vệ đồ án mình phản biện).
   3. **Chủ tịch hội đồng** chốt điểm khi mọi sinh viên đủ 3 đầu điểm → phiếu khóa, đồ án "Đã bảo vệ", hội đồng "Đã chốt điểm".
-  4. **Chủ nhiệm khoa của khoa hội đồng** mở khóa điểm để sửa (Chủ tịch nhận thông báo); CNBM, Chủ nhiệm khoa khác → `403`.
+  4. **Chủ nhiệm khoa của khoa hội đồng** mở khóa điểm để sửa. Chủ tịch và từng sinh viên của hội đồng nhận thông báo. CNBM, Chủ nhiệm khoa khác → `403`.
   5. *Giáo vụ điều chỉnh điểm của đặc tả ban đầu: không làm (giữ nguyên tắc người lập hội đồng không sửa điểm).*
 - **Tham chiếu:** `grades`, `GET/PUT /api/grading`, `POST /api/councils/{id}/finalize`, `POST /api/councils/{id}/unlock`, `frontend/grading.html`, `G2`–`G4`, `AD9`.
 
@@ -417,7 +417,7 @@
 - **Vai trò:** Sinh viên (`STUDENT`), Giảng viên (`LECTURER`) — Giáo vụ, Chủ nhiệm khoa, CNBM xem bảng điểm hội đồng
 - **User Story:** Là Sinh viên, tôi muốn xem điểm hướng dẫn, phản biện, bảo vệ và điểm đồ án sau khi hội đồng chốt điểm.
 - **Tiêu chí chấp nhận (AC):**
-  1. Sinh viên chỉ thấy điểm **sau khi Chủ tịch chốt điểm**; mở khóa thì tạm ẩn lại.
+  1. Sinh viên chỉ thấy điểm **sau khi Chủ tịch chốt điểm**. Mỗi lần chốt, thông báo hướng dẫn sinh viên vào Lịch bảo vệ và không ghi giá trị điểm. Khi mở khóa, hệ thống ẩn kết quả, đánh dấu thông báo công bố cũ của sinh viên đã hết hiệu lực, giữ trạng thái đã đọc và gửi thông báo mới về việc điều chỉnh. Điểm chỉ hiện lại sau khi chốt lại.
   2. Điểm bảo vệ = trung bình điểm các thành viên được chấm (R17); **điểm đồ án = (Hướng dẫn + Phản biện + Bảo vệ) / 3**, làm tròn 1 chữ số (R18).
   3. Bảng điểm hội đồng cho Giáo vụ, Chủ nhiệm khoa, CNBM, Chủ tịch: số phiếu đã gửi / cần có của từng sinh viên.
 - **Tham chiếu:** `GET /api/councils/{id}/scores`, `GET /api/defense/me`, `G5`, `AD9`.

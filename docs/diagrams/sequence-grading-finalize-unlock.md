@@ -53,7 +53,7 @@ sequenceDiagram
       R->>DB: UPDATE grades SET status = 'APPROVED', approved_by = chair_id, approved_at = now WHERE status = 'SUBMITTED'
       R->>DB: UPDATE thesis_projects SET status = 'DEFENDED' WHERE id IN project_ids
       R->>DB: UPDATE defense_councils SET status = 'COMPLETED' WHERE id = council_id
-      R->>BUS: _notify() → publish(GRADE_PUBLISHED tới từng SV kèm final_score và tới từng GVHD)
+      R->>BUS: _notify() → publish(GRADE_PUBLISHED tới từng SV và từng GVHD, không kèm điểm)
       BUS->>DB: INSERT INTO notifications + COMMIT
       R-->>UI: 200 OK CouncilScores (status = 'COMPLETED')
     end
@@ -83,7 +83,8 @@ sequenceDiagram
       R->>DB: UPDATE grades SET status = 'SUBMITTED', approved_by = NULL, approved_at = NULL WHERE status = 'APPROVED'
       R->>DB: UPDATE thesis_projects SET status = 'ELIGIBLE_FOR_DEFENSE' WHERE status = 'DEFENDED'
       R->>DB: UPDATE defense_councils SET status = 'APPROVED' WHERE id = council_id
-      R->>BUS: _notify() → publish(GRADE_UNLOCKED tới Chủ tịch hội đồng)
+      R->>DB: Đánh dấu GRADE_PUBLISHED cũ của SV thuộc hội đồng đã hết hiệu lực, giữ is_read
+      R->>BUS: _notify() → publish(GRADE_UNLOCKED tới từng SV và Chủ tịch hội đồng)
       BUS->>DB: INSERT INTO notifications + COMMIT
       R-->>UI: 200 OK CouncilScores (status = 'APPROVED', SV tạm không thấy điểm)
     end

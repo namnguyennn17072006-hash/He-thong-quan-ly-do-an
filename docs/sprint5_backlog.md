@@ -109,7 +109,7 @@ Các quyết định ở mục 4 được nhóm chốt ngày 13/12/2026.
 | R16 | Điểm bảo vệ: mỗi thành viên. GV phản biện ngồi hội đồng thì không chấm điểm bảo vệ đồ án mình phản biện                                                     |
 | R17 | Điểm bảo vệ = trung bình điểm các thành viên được chấm; cần đủ mọi người                                                                                          |
 | R18 | Điểm đồ án = (Hướng dẫn + Phản biện + Bảo vệ) / 3, làm tròn 1 chữ số                                                                                                  |
-| R19 | Chủ tịch chốt điểm khi mọi SV đủ 3 đầu điểm → phiếu khóa, SV thấy điểm, đồ án "Đã bảo vệ", hội đồng "Đã chốt điểm". Chủ nhiệm khoa mở khóa được để sửa |
+| R19 | Chủ tịch chốt điểm khi mọi SV đủ 3 đầu điểm → phiếu khóa, SV thấy điểm, đồ án "Đã bảo vệ", hội đồng "Đã chốt điểm". Mỗi lần chốt, SV nhận thông báo không kèm điểm. Khi Chủ nhiệm khoa mở khóa, hệ thống ẩn kết quả đến lần chốt tiếp theo, đánh dấu thông báo công bố cũ của SV đã hết hiệu lực và thông báo cho Chủ tịch cùng các SV của hội đồng. |
 
 ## 6. Màn hình
 

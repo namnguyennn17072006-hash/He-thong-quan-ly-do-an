@@ -18,6 +18,7 @@ from sqlalchemy.orm import Session
 from app.api.dependencies import get_current_user, require_roles
 from app.api.routes.topics import _dt, _http, _lock, _notify, _now, _window, _writing
 from app.db.session import get_db
+from app.repositories.notification_repository import NotificationRepository
 from app.repositories.semester_repository import SemesterRepository
 from app.schemas.defense import (
     LUNCH_END,
@@ -1097,7 +1098,7 @@ def finalize_council(council_id: int, user: dict = Depends(get_current_user), db
         advisors = set()
         for r in rows:
             _notify(db, r["student_id"], "GRADE_PUBLISHED", "Đã có điểm đồ án tốt nghiệp",
-                    f"Điểm đồ án của bạn: {r['final_score']:.1f} (hội đồng {c['code']}). Xem chi tiết ở trang Lịch bảo vệ.",
+                    f"Hội đồng {c['code']} đã công bố điểm đồ án tốt nghiệp. Xem chi tiết ở trang Lịch bảo vệ.",
                     "DEFENSE_COUNCIL", council_id)
             advisors.add(r["advisor"]["grader_id"])
         for uid in sorted(advisors):
@@ -1117,7 +1118,9 @@ def unlock_council(
         raise _http(status.HTTP_409_CONFLICT, "Hội đồng chưa chốt điểm")
     _require_head_of(db, council_id, user)
     now = _now()
-    project_ids = [s["project_id"] for s in _sessions_of(db, [council_id])[council_id]]
+    sessions = _sessions_of(db, [council_id])[council_id]
+    project_ids = [s["project_id"] for s in sessions]
+    student_ids = sorted({student["student_id"] for s in sessions for student in s["students"]})
     with _writing(db):
         if project_ids:
             db.execute(
@@ -1136,6 +1139,11 @@ def unlock_council(
             text("UPDATE defense_councils SET status = 'APPROVED', updated_at = :now WHERE id = :id"),
             {"now": now, "id": council_id},
         )
+        NotificationRepository(db).retire_grade_publications(council_id, student_ids)
+        for student_id in student_ids:
+            _notify(db, student_id, "GRADE_UNLOCKED", "Điểm đồ án đang được điều chỉnh",
+                    f"Hội đồng {c['code']} đã mở khóa điểm. Bạn sẽ nhận được thông báo khi có kết quả mới.",
+                    "DEFENSE_COUNCIL", council_id)
         chair = next((m for m in _members_of(db, [council_id])[council_id] if m["role"] == "CHAIR"), None)
         if chair:
             _notify(db, chair["lecturer_id"], "GRADE_UNLOCKED", "Điểm hội đồng được mở khóa",

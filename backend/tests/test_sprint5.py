@@ -395,6 +395,26 @@ class Sprint5Tests(unittest.TestCase):
             self.assertEqual(set(db.execute(text("SELECT status FROM thesis_projects WHERE id IN (1, 2)")).scalars()), {"DEFENDED"})
             self.assertEqual(set(db.execute(text("SELECT status FROM grades")).scalars()), {"APPROVED"})
         self.assertIn("GRADE_PUBLISHED", self.notes(10))
+
+        def grade_notes():
+            status, notes = self.call(SV10, "GET", "/api/announcements")
+            self.assertEqual(status, 200, notes)
+            return [n for n in notes if n["ref_id"] == cid and n["type"].startswith("GRADE_")]
+
+        publication, = grade_notes()
+        self.assertIn("Lịch bảo vệ", publication["body"])
+        self.assertNotIn("8.0", publication["body"])
+        # Mô phỏng thông báo đã lưu trước FIX-04 và một hội đồng khác.
+        with self.SessionLocal() as db:
+            db.execute(text("UPDATE notifications SET body='Điểm đồ án của bạn: 8.0 (hội đồng cũ).' WHERE id=:id"),
+                       {"id": publication["id"]})
+            db.execute(text("INSERT INTO notifications (user_id,type,title,body,ref_type,ref_id) "
+                            "VALUES (10,'GRADE_PUBLISHED','Khác','Giữ nguyên','DEFENSE_COUNCIL',999)"))
+            db.commit()
+        self.assertNotIn("8.0", grade_notes()[0]["body"])
+        status, read = self.call(SV10, "POST", f"/api/announcements/{publication['id']}/read")
+        self.assertEqual(status, 200, read)
+        self.assertNotIn("8.0", read["body"])
         # Archive the semester temporarily to check published group means and student privacy.
         with self.SessionLocal() as db:
             original_end = db.execute(text("SELECT end_date FROM semesters WHERE id=1")).scalar_one()
@@ -430,10 +450,30 @@ class Sprint5Tests(unittest.TestCase):
         code, data = self.call(DEAN, "POST", f"/api/councils/{cid}/unlock")
         self.assertEqual((code, data["council"]["status"]), (200, "APPROVED"))
         self.assertIn("GRADE_UNLOCKED", self.notes(2))
+        for uid in (10, 11, 12):
+            self.assertEqual(self.notes(uid).count("GRADE_UNLOCKED"), 1)
+        with self.SessionLocal() as db:
+            history = db.execute(text("SELECT user_id, body, is_read FROM notifications "
+                                      "WHERE type='GRADE_PUBLISHED' AND ref_id=:id"), {"id": cid}).all()
+            self.assertEqual({uid: flag for uid, body, flag in history if "thu hồi" in body},
+                             {10: 1, 11: 0, 12: 0})
+            self.assertEqual(db.execute(text("SELECT body FROM notifications WHERE ref_id=999")).scalar_one(),
+                             "Giữ nguyên")
+        self.assertIsNone(self.call(SV10, "GET", "/api/defense/me")[1]["item"]["result"])
         self.assertEqual(self.grade(GV3, 1, 10, "ADVISOR", 9.0)[0], 200)
         self.assertIsNone(self.call(SV10, "GET", "/api/defense/me")[1]["item"]["result"])
         # Đã có điểm thì không mở lại / hủy hội đồng
         self.assertEqual(self.call(DEAN, "POST", f"/api/councils/{cid}/reopen")[0], 409)
+        for cycle in (1, 2):
+            self.assertEqual(self.call(HEAD, "POST", f"/api/councils/{cid}/finalize")[0], 200)
+            result = self.call(SV10, "GET", "/api/defense/me")[1]["item"]["result"]
+            self.assertEqual(result["final_score"], 8.2)
+            notes = grade_notes()
+            self.assertEqual(sum("thu hồi" in n["body"] for n in notes), cycle)
+            self.assertEqual(sum("Lịch bảo vệ" in n["body"] for n in notes), 1)
+            self.assertFalse(any("8.2" in n["body"] or "8.0" in n["body"] for n in notes))
+            if cycle == 1:
+                self.assertEqual(self.call(DEAN, "POST", f"/api/councils/{cid}/unlock")[0], 200)
 
     # =================================================================
     # Form hội đồng: chủ đề, lịch bận, gợi ý thành viên / phản biện
