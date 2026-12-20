@@ -19,7 +19,7 @@ Sau khi xác định cấu trúc thành phần theo mô hình **Modular Monolith
 
 **Định hướng hạ tầng dẫn xuất từ lựa chọn này:**
 - **Phục vụ hợp nhất trong một Application Container (`thesis_backend`):** Đóng gói trên base image `python:3.12-slim` (chạy bằng user hệ thống không có đặc quyền `appuser`), chứa cả mã nguồn Backend (`FastAPI` chạy trên `Uvicorn` cổng `8000`) và thư mục `frontend/` gắn tại `/` để trả giao diện và API trên cùng một cổng.
-- **Tách riêng Database Container (`thesis_mysql`):** Sử dụng image chính thức `mysql:8.4` với cấu hình cố định (`utf8mb4`, `Asia/Ho_Chi_Minh`), dữ liệu lưu bền vững trong volume `mysql_data`, script trong `./database/db/init` gắn chỉ đọc (`ro`) để tự động tạo bảng và dữ liệu tham chiếu/demo khi khởi tạo mới. Backend chỉ khởi động sau khi MySQL vượt qua `healthcheck` (`service_healthy`).
+- **Tách riêng Database Container (`thesis_mysql`):** Sử dụng image chính thức `mysql:8.4` với cấu hình cố định (`utf8mb4`, `Asia/Ho_Chi_Minh`), dữ liệu lưu bền vững trong volume `mysql_demo`, script trong `./database/db/init` gắn chỉ đọc (`ro`) để tự động tạo bảng và dữ liệu tham chiếu/demo khi khởi tạo mới. Backend chỉ khởi động sau khi MySQL vượt qua `healthcheck` (`service_healthy`).
 - **Tách công cụ quản trị DB bằng Profile (`thesis_adminer`):** Dịch vụ `adminer:latest` (cổng `8081:8080`) chỉ bật khi kích hoạt profile `tools` phục vụ kiểm tra/vận hành DB, không mở mặc định khi vận hành thường xuyên.
 - **Hỗ trợ song song chế độ Dev kết hợp (Hybrid Dev):** Khi lập trình và sửa code liên tục, cho phép chỉ bật container `thesis_mysql` (qua `database/docker-compose.yml` hoặc `./run-demo.sh`), còn `Uvicorn --reload` chạy trực tiếp trong virtualenv `backend/.venv` trên máy phát triển; unit test chạy độc lập với SQLite in-memory.
 
@@ -51,7 +51,7 @@ flowchart TB
     end
 
     subgraph STORAGE["Lưu trữ trên Host (Docker Volumes & Bind Mounts)"]
-      VOL[("«volume» mysql_data<br/>(/var/lib/mysql)")]
+      VOL[("«volume» mysql_demo<br/>(/var/lib/mysql)")]
       INIT["«directory» ./database/db/init (ro)<br/>01-schema.sql · 02-seed-reference.sql<br/>03-seed-demo.sql"]
     end
   end
@@ -99,7 +99,7 @@ flowchart LR
   subgraph DOCKER_DB["«container» Docker Engine (database/docker-compose.yml)"]
     MYSQL_DEV["thesis_mysql (mysql:8.4)<br/>Mapped Port 127.0.0.1:3306"]
     ADMINER_DEV["thesis_adminer (profile: tools)<br/>Mapped Port 127.0.0.1:8081"]
-    VOL_DEV[("mysql_data")]
+    VOL_DEV[("mysql_demo")]
     MYSQL_DEV --- VOL_DEV
   end
 
@@ -121,7 +121,7 @@ flowchart LR
 | Node / Container | Base Image / Môi trường | Cổng ánh xạ | Lưu trữ & Khởi tạo | Kiểm tra sức khỏe & Phụ thuộc |
 |---|---|---|---|---|
 | `thesis_backend` | `python:3.12-slim` (user `appuser`) | `${BACKEND_PORT:-8000}:8000` | Chứa mã nguồn `/app/backend` và `/app/frontend` (stateless) | `HEALTHCHECK`: `GET http://127.0.0.1:8000/health` (mỗi 15s); `depends_on: mysql (service_healthy)` |
-| `thesis_mysql` | `mysql:8.4` (`utf8mb4`, `TZ=Asia/Ho_Chi_Minh`) | `${MYSQL_PORT:-3306}:3306` | Named volume `mysql_data` (`/var/lib/mysql`) + bind mount `./database/db/init` (chỉ đọc) | `healthcheck`: `mysqladmin ping -h 127.0.0.1` (10s/lần, tối đa 12 lần) |
+| `thesis_mysql` | `mysql:8.4` (`utf8mb4`, `TZ=Asia/Ho_Chi_Minh`) | `${MYSQL_PORT:-3306}:3306` | Named volume `mysql_demo` (`/var/lib/mysql`) + bind mount `./database/db/init` (chỉ đọc) | `healthcheck`: `mysqladmin ping -h 127.0.0.1` (10s/lần, tối đa 12 lần) |
 | `thesis_adminer` | `adminer:latest` (profile `tools`) | `${ADMINER_PORT:-8081}:8080` | Stateless; trỏ mặc định `ADMINER_DEFAULT_SERVER=mysql` | `depends_on: mysql (service_healthy)` |
 
 **Biến môi trường chính:**
@@ -135,4 +135,4 @@ Từ kiến trúc triển khai hiện tại, khi đưa hệ thống vào vận h
 
 1. **Reverse Proxy & TLS (HTTPS):** Đặt Nginx hoặc Caddy phía trước `thesis_backend` ở cổng `443` để kết thúc TLS, nén phản hồi HTTP và định tuyến lưu lượng về cổng nội bộ `8000` (đồng thời giới hạn kích thước body phù hợp cho tệp báo cáo ≤ 20MB).
 2. **Thu hẹp bề mặt mạng:** Không ánh xạ cổng `3306` của `thesis_mysql` ra ngoài host và không kích hoạt `thesis_adminer` trên máy chủ public; chỉ cho phép `thesis_backend` giao tiếp với `thesis_mysql` trong mạng Docker nội bộ.
-3. **Cấu hình bảo mật & sao lưu:** Bật `APP_ENV=production` với `JWT_SECRET_KEY` và mật khẩu DB riêng; thiết lập lịch sao lưu định kỳ (`mysqldump` hoặc snapshot `mysql_data`) cho dữ liệu học kỳ, đồ án và điểm bảo vệ.
+3. **Cấu hình bảo mật & sao lưu:** Bật `APP_ENV=production` với `JWT_SECRET_KEY` và mật khẩu DB riêng; thiết lập lịch sao lưu định kỳ (`mysqldump` hoặc snapshot `mysql_demo`) cho dữ liệu học kỳ, đồ án và điểm bảo vệ.

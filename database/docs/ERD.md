@@ -233,7 +233,7 @@ erDiagram
   topics ||--o| thesis_projects : "topic_id+period_id"
   users o|--o{ topic_registrations : "decided_by"
   student_profiles ||--o{ topic_registrations : "student_id"
-  topics ||--o{ topic_registrations : "topic_id"
+  topics ||--o{ topic_registrations : "topic_id, period_id"
   users ||--o{ topic_reviews : "reviewer_id"
   topics ||--o{ topic_reviews : "topic_id"
   departments ||--o{ topics : "department_id"

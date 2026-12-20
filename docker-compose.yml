@@ -22,7 +22,7 @@ services:
     ports:
       - "${MYSQL_PORT:-3306}:3306"
     volumes:
-      - mysql_data:/var/lib/mysql
+      - mysql_demo:/var/lib/mysql
       - ./database/db/init:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
@@ -68,5 +68,5 @@ services:
       - "${ADMINER_PORT:-8081}:8080"
 
 volumes:
-  mysql_data:
+  mysql_demo:
   backend_uploads:

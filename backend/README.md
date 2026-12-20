@@ -4,24 +4,16 @@ FastAPI backend (Python 3.11+) dùng SQLAlchemy 2, Pydantic 2 và MySQL 8.
 
 ## Chạy local
 
-### 1. Khởi động MySQL
+### 1. Khởi động MySQL từ thư mục gốc dự án
 
 ```bash
-cd database
-docker compose up -d
-docker compose ps
+docker compose -f database/docker-compose.yml up -d
+docker compose -f database/docker-compose.yml ps
 ```
 
 Đợi container `thesis_mysql` ở trạng thái `healthy`.
 
-> **FIX-05** Với volume cũ, kiểm tra `SHOW COLUMNS FROM users LIKE 'staff_code'`. Nếu chưa có cột, chạy [005-staff-code.sql](../database/db/migrations/005-staff-code.sql) một lần trên database ứng dụng trước khi nâng cấp backend. Cột này lưu mã tùy chọn cho tài khoản không có hồ sơ SV/GV. Không cần xóa volume.
-
-> **Lưu ý khi DB thay đổi schema:** Các file trong `database/db/init/` chỉ tự chạy khi volume `mysql_data` mới tạo (trống). Nếu gặp lỗi HTTP 500 dạng `Table 'thesis_mgmt....' doesn't exist`, chạy lại để tạo mới volume *(sẽ xóa dữ liệu hiện có trong DB local)*:
-> ```bash
-> cd database
-> docker compose down -v
-> docker compose up -d
-> ```
+MySQL tự nạp schema và dữ liệu demo từ [database/db/init](../database/db/init) khi tạo volume `mysql_demo`. Các lần khởi động sau dùng lại dữ liệu trong volume.
 
 ### 2. Chạy server FastAPI
 
