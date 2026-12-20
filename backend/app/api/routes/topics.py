@@ -323,17 +323,30 @@ def _count_unassigned(db: Session, period_id: int) -> int:
     ).scalar() or 0)
 
 
-def _check_theme(db: Session, theme_id: int | None) -> None:
-    if theme_id is None:
+# R4b: chỉ chọn chủ đề đang hoạt động có khoa phụ trách.
+_AVAILABLE_THEMES = """
+    FROM topic_themes th JOIN faculties f ON f.id = th.faculty_id
+    WHERE th.is_active = 1
+"""
+
+
+def _check_theme(db: Session, theme_id: int | None, *, approving: bool = False) -> None:
+    # Đề tài lịch sử có thể chưa có chủ đề. Khoá tới khi ghi xong để tránh duyệt dữ liệu cũ.
+    if theme_id is not None and db.execute(
+        text(f"SELECT th.id {_AVAILABLE_THEMES} AND th.id = :id{_lock(db)}"), {"id": theme_id}
+    ).first():
         return
-    ok = db.execute(text("SELECT 1 FROM topic_themes WHERE id = :id AND is_active = 1"), {"id": theme_id}).first()
-    if not ok:
-        raise _http(status.HTTP_400_BAD_REQUEST, "Chủ đề không tồn tại hoặc đã ngưng sử dụng")
+    if approving:
+        raise _http(400, "Chủ đề không hợp lệ. Hãy yêu cầu giảng viên cập nhật chủ đề trước khi phê duyệt.")
+    raise _http(400, "Chủ đề không tồn tại, đã ngừng hoạt động hoặc chưa có khoa phụ trách.")
 
 
-@topics_router.get("/themes", summary="Danh mục chủ đề đề tài (dùng khi đề xuất đề tài, lọc, lập hội đồng)")
+@topics_router.get("/themes", summary="Danh mục chủ đề đang hoạt động có khoa phụ trách")
 def list_themes(user: dict = Depends(get_current_user), db: Session = Depends(get_db)):
-    rows = db.execute(text("SELECT id, code, name FROM topic_themes WHERE is_active = 1 ORDER BY sort_order, name")).mappings().all()
+    rows = db.execute(text(f"""
+        SELECT th.id, th.code, th.name, f.code AS faculty_code
+        {_AVAILABLE_THEMES} ORDER BY th.sort_order, th.name
+    """)).mappings()
     return [dict(r) for r in rows]
 
 
@@ -459,7 +472,7 @@ def review_topic(
     db: Session = Depends(get_db),
 ):
     row = db.execute(
-        text(f"SELECT id, title, status, department_id, lecturer_id FROM topics WHERE id = :id{_lock(db)}"),
+        text(f"SELECT id, title, status, department_id, lecturer_id, theme_id FROM topics WHERE id = :id{_lock(db)}"),
         {"id": topic_id},
     ).mappings().first()
     if row is None:
@@ -468,6 +481,9 @@ def review_topic(
         raise _http(status.HTTP_403_FORBIDDEN, "Đề tài không thuộc bộ môn bạn phụ trách")
     if row["status"] != "PENDING_APPROVAL":
         raise _http(status.HTTP_409_CONFLICT, "Đề tài không còn ở trạng thái chờ duyệt")
+
+    if payload.decision == "APPROVED":
+        _check_theme(db, row["theme_id"], approving=True)
 
     now = _now()
     with _writing(db):

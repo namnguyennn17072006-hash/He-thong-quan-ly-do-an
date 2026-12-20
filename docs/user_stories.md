@@ -178,9 +178,9 @@
 - **Vai trò:** Giảng viên (`LECTURER`)
 - **User Story:** Là Giảng viên, tôi muốn tạo đề xuất đề tài mới, chỉnh sửa hoặc gửi lại đề tài theo yêu cầu của bộ môn và xóa đề tài chưa duyệt để sinh viên có danh mục đề tài chất lượng để lựa chọn.
 - **Tiêu chí chấp nhận (AC):**
-  1. Chỉ Giảng viên có hồ sơ giảng viên (`lecturer_profiles`) mới được tạo đề tài; đề tài tự động gắn với đợt đồ án hiện tại và khoa/bộ môn của giảng viên.
-  2. Trường nhập liệu: Tên đề tài (5–255 ký tự), Mô tả (20–5.000 ký tự), Yêu cầu kỹ năng (tùy chọn, ≤ 500 ký tự), Số SV tối đa (**1–5 sinh viên**).
-  3. Trạng thái mặc định khi gửi là `PENDING_APPROVAL` (không tách trạng thái nháp để tránh đề tài kẹt); hệ thống tự gửi thông báo `TOPIC_SUBMITTED` tới các CNBM cùng khoa.
+  1. Chỉ Giảng viên có hồ sơ giảng viên (`lecturer_profiles`) mới được tạo đề tài; đề tài tự động gắn với đợt đồ án hiện tại và bộ môn của giảng viên. Khoa phụ trách hội đồng được xác định theo chủ đề đề tài.
+  2. Khi tạo, sửa hoặc gửi lại, GV phải chọn chủ đề đang hoạt động và có khoa phụ trách. Các trường khác gồm Tên đề tài (5–255 ký tự), Mô tả (20–5.000 ký tự), Yêu cầu kỹ năng (tùy chọn, ≤ 500 ký tự), Số SV tối đa (**1–5 sinh viên**).
+  3. Trạng thái mặc định khi gửi là `PENDING_APPROVAL` (không tách trạng thái nháp để tránh đề tài kẹt); hệ thống tự gửi thông báo `TOPIC_SUBMITTED` tới các CNBM cùng bộ môn.
   4. **Ràng buộc theo mốc thời gian:**
      - Tạo mới đề tài và sửa đề tài đang `PENDING_APPROVAL`: chỉ thực hiện trong mốc **Đề xuất đề tài (`TOPIC_PROPOSAL`)** (sửa khi chờ duyệt không gửi lại thông báo lặp cho CNBM).
      - Sửa và gửi lại đề tài `REVISION_REQUESTED`: được phép tới **hết mốc đăng ký (`TOPIC_REGISTRATION`)**; sau khi lưu, đề tài quay về `PENDING_APPROVAL` và thông báo lại CNBM.
@@ -195,7 +195,7 @@
   1. Chỉ hiển thị và cho phép duyệt các đề tài thuộc **đúng bộ môn** của CNBM đang đăng nhập (`403` nếu khác bộ môn).
   2. Giao diện phân 4 tab theo trạng thái (`Chờ duyệt`, `Cần chỉnh sửa`, `Đã duyệt`, `Từ chối`), hỗ trợ tìm kiếm theo tên đề tài/giảng viên/kỹ năng; tab *Chờ duyệt* xếp đề tài gửi sớm nhất lên đầu và gắn nhãn *"Gửi lại sau chỉnh sửa"* (tự mở lịch sử duyệt) nếu đề tài từng được xét trước đó.
   3. Hiển thị thống kê: tổng số đề tài của bộ môn, tỷ lệ **chỗ trong đề tài đã duyệt của bộ môn đã có sinh viên (`seats_taken / seats_total`)**, và liên kết số **sinh viên toàn trường chưa có đề tài (`students_unassigned`)**.
-  4. Chỉ duyệt được đề tài đang `PENDING_APPROVAL` (`409` nếu đã xử lý); không bị khóa theo mốc thời gian.
+  4. Chỉ duyệt được đề tài đang `PENDING_APPROVAL` (`409` nếu đã xử lý). Khi phê duyệt, hệ thống kiểm tra lại chủ đề. Nếu thiếu chủ đề, chủ đề đã ngừng hoạt động hoặc chưa được gán khoa, trả `400` và giữ trạng thái chờ duyệt. CNBM vẫn có thể yêu cầu sửa hoặc từ chối. Việc duyệt không bị khóa theo mốc thời gian.
   5. Ba quyết định: `APPROVED` (ghi chú tùy chọn → công bố ngay trên danh mục đề tài cho sinh viên), `REVISION_REQUESTED` và `REJECTED` (**bắt buộc nhập lý do** ≤ 1.000 ký tự, kiểm tra cả ở Pydantic và DB `CHECK chk_topic_reviews_note`).
   6. Mỗi lần duyệt đều lưu 1 bản ghi lịch sử vào `topic_reviews` và gửi thông báo `TOPIC_REVIEWED` kèm ghi chú cho giảng viên ra đề.
 - **Tham chiếu:** `frontend/topic-review.html`, `GET /api/topics/review`, `POST /api/topics/{id}/review`, bảng `topics`, `topic_reviews`, `notifications`.

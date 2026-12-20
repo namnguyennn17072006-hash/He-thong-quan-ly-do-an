@@ -4,6 +4,8 @@ Tài liệu mô tả mô hình lớp thực thể (`topics`, `topic_reviews`, `t
 
 ## 1. Sơ đồ lớp Thực thể (Entity / Domain Model)
 
+`Topic.theme_id` có thể trống trong dữ liệu lịch sử. `TopicSaveRequest` yêu cầu mã chủ đề nguyên dương khi tạo hoặc sửa. Khi lưu và khi phê duyệt, `_check_theme` yêu cầu chủ đề đang hoạt động và liên kết với một khoa tồn tại.
+
 ```mermaid
 classDiagram
   class Topic {
@@ -11,6 +13,7 @@ classDiagram
     +period_id: bigint
     +department_id: bigint
     +lecturer_id: bigint
+    +theme_id: bigint?
     +title: string
     +description: string
     +required_skills: string?

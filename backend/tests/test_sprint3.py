@@ -88,6 +88,9 @@ class Sprint3Tests(unittest.TestCase):
                 "INSERT INTO period_milestones (period_id, type, name, start_at, end_at) VALUES "
                 "(1,'TOPIC_PROPOSAL','GV đề xuất đề tài','2000-01-01 00:00:00','2000-01-02 00:00:00'),"
                 "(1,'TOPIC_REGISTRATION','Sinh viên đăng ký đề tài','2000-01-03 00:00:00','2000-01-04 00:00:00')",
+                "INSERT INTO faculties (id, code, name) VALUES (1,'KHMT','Khoa học máy tính')",
+                "INSERT INTO topic_themes (id, code, name, faculty_id, is_active) VALUES "
+                "(1,'AI','AI',1,1),(2,'OFF','Inactive',1,0),(3,'NONE','Unassigned',NULL,1)",
                 "INSERT INTO topics (id, period_id, department_id, lecturer_id, title, description, max_students, status) VALUES "
                 "(1,1,1,3,'Đề tài một chỗ','Mô tả đề tài một chỗ cho sinh viên',1,'APPROVED'),"
                 "(2,1,1,3,'Đề tài hai chỗ','Mô tả đề tài hai chỗ cho sinh viên',2,'APPROVED'),"
@@ -138,9 +141,40 @@ class Sprint3Tests(unittest.TestCase):
     # =================================================================
     # S3.1 — Đề xuất & duyệt đề tài
     # =================================================================
+    def test_theme_required_on_create_and_edit(self):
+        self._windows("open", "upcoming")
+        status, themes = self.call(GV_CS, "GET", "/api/topics/themes")
+        self.assertEqual(status, 200)
+        self.assertEqual([(t["id"], t["faculty_code"]) for t in themes], [(1, "KHMT")])
+        body = {"title": "Đề tài kiểm thử", "description": "Kiểm tra dữ liệu chủ đề khi lưu đề tài"}
+        for method, path in [("POST", "/api/topics"), ("PUT", "/api/topics/4")]:
+            self.assertEqual(self.call(GV_CS, method, path, body)[0], 422)
+            for theme, expected in [(None, 422), (0, 422), (-1, 422), (True, 422), (99, 400), (2, 400), (3, 400)]:
+                with self.subTest(method=method, theme=theme):
+                    self.assertEqual(self.call(GV_CS, method, path, dict(body, theme_id=theme))[0], expected)
+        with self.SessionLocal() as db:
+            self.assertEqual(db.execute(text("SELECT COUNT(*) FROM topics")).scalar_one(), 4)
+            self.assertIsNone(db.execute(text("SELECT theme_id FROM topics WHERE id=4")).scalar_one())
+
+    def test_invalid_theme_blocks_only_approval(self):
+        self._windows("open", "upcoming")
+        path = "/api/topics/4/review"
+        for theme in (None, 2, 3):
+            with self.SessionLocal() as db:
+                db.execute(text("UPDATE topics SET theme_id=:theme WHERE id=4"), {"theme": theme})
+                db.commit()
+            status, error = self.call(HEAD_CS, "POST", path, {"decision": "APPROVED"})
+            self.assertEqual(status, 400, error)
+            self.assertIn("cập nhật chủ đề", error["detail"])
+        with self.SessionLocal() as db:
+            self.assertEqual(db.execute(text("SELECT COUNT(*) FROM topic_reviews")).scalar_one(), 0)
+            self.assertEqual(db.execute(text("SELECT status FROM topics WHERE id=4")).scalar_one(), "PENDING_APPROVAL")
+        self.assertNotIn("TOPIC_REVIEWED", self.notifications(3))
+        self.assertEqual(self.call(HEAD_CS, "POST", path, {"decision": "REJECTED", "note": "Thiếu khoa"})[0], 200)
+
     def test_topic_proposal_review_and_resubmit(self):
         self._windows("open", "upcoming")
-        new_topic = {"title": "Nhận dạng cử chỉ", "description": "Nhận dạng ngôn ngữ cử chỉ hỗ trợ người khiếm thính",
+        new_topic = {"theme_id": 1, "title": "Nhận dạng cử chỉ", "description": "Nhận dạng ngôn ngữ cử chỉ hỗ trợ người khiếm thính",
                      "required_skills": "Python, PyTorch", "max_students": 2}
 
         # Chỉ giảng viên được đề xuất; dữ liệu sai trả 422 với thông báo tiếng Việt

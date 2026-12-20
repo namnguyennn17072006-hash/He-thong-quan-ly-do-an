@@ -72,6 +72,8 @@ Tài khoản tạo mới, nhập từ file hoặc được Admin đặt lại m�
 
 ### Sprint 3 — Đề tài & nguyện vọng 1-2-3 (`app/api/routes/topics.py`)
 
+Khi tạo và sửa đề tài, `theme_id` phải là số nguyên dương trong JSON. Thiếu trường, gửi `null` hoặc sai kiểu trả `422`. Chủ đề không tồn tại, ngừng hoạt động hoặc thiếu khoa trả `400` khi lưu và khi phê duyệt. Dữ liệu cũ có thể trả về `theme_id: null` khi đọc.
+
 Mọi endpoint làm việc trên đợt đồ án (đầu tiên) của học kỳ hiện tại. Kết quả danh sách kèm `period: {id, name, semester_name, proposal, registration}`, trong đó `proposal` / `registration` là mốc `{type, name, start_at, end_at, state: upcoming|open|closed}` hoặc `null`.
 
 | Endpoint | Vai trò | Ghi chú |
@@ -79,10 +81,11 @@ Mọi endpoint làm việc trên đợt đồ án (đầu tiên) của học k�
 | `GET /api/topics` | Mọi vai trò | Đề tài đã duyệt; sinh viên có thêm `my_registration` cho đề tài đã chọn |
 | `GET /api/topics/mine` | `LECTURER` | Đề tài của mình (mọi trạng thái), kèm `reviews[]`, `students[]` |
 | `GET /api/topics/review` | `HEAD_OF_DEPT` | Đề tài thuộc bộ môn của mình + `stats` (`seats_total` / `seats_taken`: chỗ trong đề tài của bộ môn; `students_unassigned`: sinh viên toàn trường chưa có đề tài) |
-| `POST /api/topics` | `LECTURER` | `{title, description, required_skills, max_students (1-5)}` — chỉ trong mốc đề xuất; trạng thái `PENDING_APPROVAL` |
-| `PUT /api/topics/{id}` | `LECTURER` (chủ đề tài) | Sửa đề tài chờ duyệt (trong mốc đề xuất) hoặc cần chỉnh sửa (tới hết mốc đăng ký); sửa xong quay về `PENDING_APPROVAL` |
+| `GET /api/topics/themes` | Đã đăng nhập | Chủ đề đang hoạt động có khoa phụ trách, gồm `id`, `code`, `name`, `faculty_code` |
+| `POST /api/topics` | `LECTURER` | `{title, description, theme_id, required_skills, max_students (1-5)}` — chỉ trong mốc đề xuất; trạng thái `PENDING_APPROVAL` |
+| `PUT /api/topics/{id}` | `LECTURER` (chủ đề tài) | Bắt buộc gửi lại `theme_id`. Sửa đề tài chờ duyệt (trong mốc đề xuất) hoặc cần chỉnh sửa (tới hết mốc đăng ký); sửa xong quay về `PENDING_APPROVAL` |
 | `DELETE /api/topics/{id}` | `LECTURER` (chủ đề tài) | Chỉ đề tài chưa được duyệt và chưa có đăng ký |
-| `POST /api/topics/{id}/review` | `HEAD_OF_DEPT` cùng bộ môn | `{decision: APPROVED \| REJECTED \| REVISION_REQUESTED, note}` — từ chối / yêu cầu sửa bắt buộc `note`; lưu vào `topic_reviews` |
+| `POST /api/topics/{id}/review` | `HEAD_OF_DEPT` cùng bộ môn | `{decision: APPROVED \| REJECTED \| REVISION_REQUESTED, note}` — chỉ phê duyệt khi chủ đề còn hợp lệ. Từ chối / yêu cầu sửa bắt buộc `note`. Lưu vào `topic_reviews` |
 | `GET /api/registrations/me` | `STUDENT` | `{registrations[], accepted, can_edit, blocked_reason}` |
 | `PUT /api/registrations/me` | `STUDENT` | `{preferences: [{topic_id, message}]}` theo thứ tự NV1..NV3 (1-3 đề tài); thay toàn bộ nguyện vọng đang chờ; chỉ trong mốc đăng ký |
 | `POST /api/registrations/{id}/cancel` | `STUDENT` | Huỷ nguyện vọng đang chờ, trong mốc đăng ký |

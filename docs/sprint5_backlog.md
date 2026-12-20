@@ -29,7 +29,7 @@ Các quyết định ở mục 4 được nhóm chốt ngày 13/12/2026.
 | S5.2 | Lịch bảo vệ cho sinh viên và giảng viên                        |     Xong     |
 | S5.3 | Chấm điểm 3 đầu điểm, chủ tịch chốt điểm, Chủ nhiệm khoa mở khóa |     Xong     |
 | S5.4 | Đổi "khoa" thành "bộ môn" (dữ liệu mẫu + giao diện Sprint 3) |     Xong     |
-| S5.5 | Chủ đề đề tài: GV chọn khi đề xuất (S3.1), SV lọc theo chủ đề (S3.2) |     Xong     |
+| S5.5 | Chủ đề đề tài: GV bắt buộc chọn chủ đề đang hoạt động có khoa khi tạo và sửa (S3.1). Hệ thống kiểm tra lại khi phê duyệt. SV lọc theo chủ đề (S3.2) |     Xong     |
 | S5.6 | Form hội đồng nhẹ tay: chọn đồ án theo chủ đề (A), ô chọn giảng viên gõ để tìm + rảnh/bận theo giờ (B), nút Gợi ý (C) |     Xong     |
 | S5.7 | Trang Tổng quan: khối "Bảo vệ đồ án" theo vai trò |     Xong     |
 

@@ -381,6 +381,31 @@ class Sprint2Tests(MySQLTestCase):
 # =====================================================================
 # 2c. Sprint 3 — phân công sau hạn đăng ký
 # =====================================================================
+class TopicThemeTests(MySQLTestCase):
+    def test_theme_deactivated_before_review(self):
+        stamp = datetime.now().strftime("%H%M%S%f")
+        theme = sql("INSERT INTO topic_themes (code,name,faculty_id) VALUES (:code,:code,1)",
+                    {"code": "T" + stamp}).lastrowid
+        topic = None
+        try:
+            topic = sql("""INSERT INTO topics
+                (period_id, department_id, lecturer_id, theme_id, title, description, max_students, status)
+                VALUES (2,1,3,:theme,:title,'Kiểm thử duyệt khi chủ đề ngừng hoạt động',1,'PENDING_APPROVAL')""",
+                        {"theme": theme, "title": "Test " + stamp}).lastrowid
+            sql("UPDATE topic_themes SET is_active=0 WHERE id=:id", {"id": theme})
+            path = f"/topics/{topic}/review"
+            head = "duc.tv@demo.edu.vn"
+            self.assertEqual(call(head, "POST", path, {"decision": "APPROVED"})[0], 400)
+            self.assertEqual(scalar("SELECT COUNT(*) FROM topic_reviews WHERE topic_id=:id", {"id": topic}), 0)
+            status, data = call(head, "POST", path, {"decision": "REVISION_REQUESTED", "note": "Chọn lại chủ đề"})
+            self.assertEqual(status, 200, data)
+        finally:
+            if topic:
+                sql("DELETE FROM topic_reviews WHERE topic_id=:id", {"id": topic})
+                sql("DELETE FROM topics WHERE id=:id", {"id": topic})
+            sql("DELETE FROM topic_themes WHERE id=:id", {"id": theme})
+
+
 class Sprint3AssignTests(MySQLTestCase):
     def test_two_heads_assign_same_student_at_once(self):
         """PB-09: hai CNBM cùng lúc phân công một sinh viên vào đề tài bộ môn mình -> chỉ một người được."""
