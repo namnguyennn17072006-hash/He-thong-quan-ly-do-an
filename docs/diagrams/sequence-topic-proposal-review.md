@@ -1,6 +1,6 @@
 # Sequence Diagram — Đề xuất, Sửa/Xóa và Duyệt Đề tài (Sprint 3: US2.1, US2.2)
 
-Kịch bản mô tả toàn bộ vòng đời xét duyệt đề tài: Giảng viên (`LECTURER`) tạo đề tài và gửi thẳng bộ môn duyệt (`PENDING_APPROVAL`, không có bước lưu nháp), Chủ nhiệm bộ môn (`HEAD_OF_DEPT`) cùng khoa xem xét và ra quyết định (`APPROVED`, `REJECTED` hoặc `REVISION_REQUESTED`), cùng nhánh Giảng viên sửa/gửi lại khi `PENDING_APPROVAL` hoặc `REVISION_REQUESTED` và xóa đề tài chưa duyệt, chưa có SV đăng ký. Participant là file thật trong mã nguồn: `frontend/js/pages/my-topics.js`, `frontend/js/pages/topic-review.js`, `backend/app/api/routes/topics.py`, `backend/app/api/dependencies.py`.
+Kịch bản mô tả toàn bộ vòng đời xét duyệt đề tài: Giảng viên (`LECTURER`) tạo đề tài và gửi thẳng bộ môn duyệt (`PENDING_APPROVAL`, không có bước lưu nháp), Chủ nhiệm bộ môn (`HEAD_OF_DEPT`) cùng bộ môn xem xét và ra quyết định (`APPROVED`, `REJECTED` hoặc `REVISION_REQUESTED`), cùng nhánh Giảng viên sửa/gửi lại khi `PENDING_APPROVAL` hoặc `REVISION_REQUESTED` và xóa đề tài chưa duyệt, chưa có SV đăng ký. Participant là file thật trong mã nguồn: `frontend/js/pages/my-topics.js`, `frontend/js/pages/topic-review.js`, `backend/app/api/routes/topics.py`, `backend/app/api/dependencies.py`.
 
 ```mermaid
 sequenceDiagram
@@ -14,7 +14,11 @@ sequenceDiagram
   participant DB as MySQL
 
   Note over GV,DB: Pha 1 - Giảng viên tạo đề tài và gửi duyệt (POST /api/topics)
-  GV->>UI_GV: openForm() → nhập tên, mô tả, kỹ năng, max_students (1–5), bấm "Gửi đề tài"
+  GV->>UI_GV: Mở form đề xuất
+  UI_GV->>R: GET /api/topics/themes
+  R-->>UI_GV: Chủ đề đang hoạt động có khoa phụ trách
+  GV->>UI_GV: Chọn chủ đề, nhập tên, mô tả, kỹ năng, max_students (1–5), bấm "Gửi đề tài"
+  Note over UI_GV,R: POST và PUT yêu cầu theme_id là số nguyên dương (sai → 422)
   UI_GV->>R: GPM.data.topics.save(null, body) → POST /api/topics
   R->>DEP: Depends(require_roles("LECTURER"))
   DEP-->>R: user (không phải GV thì 403)
@@ -30,10 +34,12 @@ sequenceDiagram
     R->>DB: SELECT department_id FROM lecturer_profiles
     alt Chưa có hồ sơ giảng viên
       R-->>UI_GV: 403 Tài khoản chưa có hồ sơ giảng viên
-    else Có hồ sơ giảng viên
+    else Chủ đề không tồn tại, ngừng hoạt động hoặc thiếu khoa
+      R-->>UI_GV: 400 Chọn chủ đề hợp lệ
+    else Có hồ sơ giảng viên và chủ đề hợp lệ
       R->>DB: INSERT INTO topics (status = 'PENDING_APPROVAL')
       R->>R: _notify_heads(db, dept, user, topic_id, title, resubmitted=False)
-      R->>DB: INSERT INTO notifications (TOPIC_SUBMITTED) cho CNBM cùng khoa
+      R->>DB: INSERT INTO notifications (TOPIC_SUBMITTED) cho CNBM cùng bộ môn
       R->>DB: COMMIT
       R-->>UI_GV: 201 Created TopicItemOut
       UI_GV->>UI_GV: GPM.toast("Đã gửi đề tài lên bộ môn") + load()
@@ -56,6 +62,8 @@ sequenceDiagram
       R-->>UI_HD: 403 Đề tài không thuộc bộ môn bạn phụ trách
     else Trạng thái không còn PENDING_APPROVAL
       R-->>UI_HD: 409 Đề tài không còn ở trạng thái chờ duyệt
+    else APPROVED nhưng chủ đề không còn hợp lệ hoặc bị thiếu
+      R-->>UI_HD: 400 Yêu cầu giảng viên cập nhật chủ đề, giữ nguyên trạng thái
     else Hợp lệ để ra quyết định
       R->>DB: INSERT INTO topic_reviews (decision, note)
       R->>DB: UPDATE topics SET status = decision
@@ -81,6 +89,8 @@ sequenceDiagram
         R-->>UI_GV: 400 Chỉ sửa được đề tài đang chờ duyệt hoặc cần chỉnh sửa
       else Hết thời gian sửa (ngoài mốc đề xuất, riêng REVISION_REQUESTED được sửa đến hết mốc đăng ký)
         R-->>UI_GV: 400 Ngoài thời gian đề xuất đề tài
+      else Chủ đề không hợp lệ
+        R-->>UI_GV: 400 Chọn chủ đề hợp lệ
       else Hợp lệ cập nhật
         R->>DB: UPDATE topics SET ..., status = 'PENDING_APPROVAL'
         opt Gửi lại từ REVISION_REQUESTED

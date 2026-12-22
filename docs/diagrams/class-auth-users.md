@@ -1,6 +1,6 @@
 # Class Diagram — Module Tài khoản, Xác thực và Phân quyền (Sprint 2: EP1)
 
-Tài liệu mô tả mô hình lớp thực thể (khớp bảng `users`, `roles`, `resources`, `role_permissions`, `student_profiles`, `lecturer_profiles`, `departments`, `user_import_batches`, `user_import_errors` trong CSDL) và các lớp xử lý nghiệp vụ phục vụ US1.1 (đăng nhập, đổi mật khẩu, phân quyền JWT/RBAC) và US1.2 (quản lý tài khoản và import hàng loạt từ Excel/CSV). Tầng thực thể và tầng xử lý được tách riêng thành hai sơ đồ để đảm bảo ranh giới trách nhiệm rõ ràng.
+Tài liệu mô tả mô hình lớp thực thể (khớp bảng `users`, `roles`, `resources`, `role_permissions`, `student_profiles`, `lecturer_profiles`, `departments`, `faculties`, `user_import_batches`, `user_import_errors` trong CSDL) và các lớp xử lý nghiệp vụ phục vụ US1.1 (đăng nhập, đổi mật khẩu, phân quyền JWT/RBAC) và US1.2 (quản lý tài khoản và import hàng loạt từ Excel/CSV). Tầng thực thể và tầng xử lý được tách riêng thành hai sơ đồ để đảm bảo ranh giới trách nhiệm rõ ràng.
 
 ## 1. Sơ đồ lớp Thực thể (Entity / Domain Model)
 
@@ -9,6 +9,7 @@ classDiagram
   class User {
     +id: bigint
     +email: string
+    +staff_code: string?
     +password_hash: string
     +full_name: string
     +phone: string?
@@ -106,7 +107,7 @@ classDiagram
 
 | Phương thức | Vị trí trong code |
 |---|---|
-| `User.isActive()` | `status == "ACTIVE"` trong `login()` (`routes/auth.py`) và `get_current_user()` (`dependencies.py`) |
+| `User.isActive()` | `status == "ACTIVE"` trong `login()` (`routes/auth.py`) và `get_authenticated_user()` (`dependencies.py`) |
 | `User.isLocked(now)` | `locked_until > now` → 423 trong `login()` |
 | `User.recordFailedLogin(now)` | `failures = failed_login_count + 1`, khoá 15 phút khi `failures >= 3` (`UPDATE users ...`) trong `login()` |
 | `User.resetLockout(now)` | `UPDATE users SET failed_login_count = 0, locked_until = NULL` trong `login()` (đăng nhập đúng) và `unlock_user()` (`routes/users.py`) |
@@ -149,6 +150,9 @@ classDiagram
   class users_py["backend/app/api/routes/users.py"] {
     <<module>>
     GET /api/users → list_users(role, q)
+    GET /api/users/units → list_units()
+    _prepare_assignment(...)
+    _apply_assignment(...)
     POST /api/users → create_user(payload)
     PUT /api/users/id → update_user(user_id, payload)
     POST /api/users/id/unlock → unlock_user(user_id)
@@ -161,7 +165,8 @@ classDiagram
 
   class dependencies_py["backend/app/api/dependencies.py"] {
     <<module>>
-    get_current_user(token) dict
+    get_authenticated_user(token, db) dict
+    get_current_user(user) dict
     require_roles(*allowed_roles) Callable
   }
 
@@ -183,19 +188,25 @@ classDiagram
 
   login_js ..> auth_py : HTTP JSON
   users_import_js ..> users_py : HTTP JSON
-  auth_py ..> dependencies_py : Depends(get_current_user / require_roles)
+  auth_py ..> dependencies_py : Depends(get_authenticated_user / require_roles)
   users_py ..> dependencies_py : Depends(require_roles("ADMIN"))
   auth_py --> security_py
   users_py --> security_py
   dependencies_py --> security_py
-  auth_py --> MySQL : SQL trực tiếp
+  auth_py --> UserRepository
+  users_py --> UserRepository
+  dependencies_py --> UserRepository
+  UserRepository --> MySQL
   users_py --> MySQL : SQL trực tiếp
-  dependencies_py --> MySQL : SQL trực tiếp
 ```
+
+## Phạm vi quản lý tài khoản
+
+`GET /api/users/units` trả về bộ môn, khoa và người phụ trách. CNBM thuộc bộ môn trong hồ sơ GV. Chủ nhiệm khoa phụ trách các khoa có `faculties.head_id` trỏ đến tài khoản của mình. Khi bổ nhiệm, backend kiểm tra người cũ với `confirmed_heads` rồi cập nhật hồ sơ, vai trò và đơn vị trong cùng giao dịch.
 
 ## Giả định / Câu hỏi mở
 
 1. **Kế thừa vs. mở rộng bảng hồ sơ:** Về mặt hướng đối tượng, `StudentProfile` và `LecturerProfile` kế thừa `User`; trong CSDL vật lý (`01-schema.sql`), chúng được ánh xạ theo quan hệ 1–0..1 chia sẻ khóa chính `user_id` để một tài khoản vẫn có thể gắn nhiều vai trò trong `user_roles` (ví dụ giảng viên kiêm Chủ nhiệm bộ môn).
 2. **Bàn giao mật khẩu ban đầu khi import (US1.2):** `users.py` sinh mật khẩu tạm (`generate_temp_password()`), lưu bản băm `bcrypt`, đặt `must_change_password = 1` và trả mật khẩu gốc **một lần** trong `UsersImportOut.created[]` (`UserImportCreatedOut.initial_password`); `users-import.js` hiện bảng mật khẩu và cho tải `tai_khoan_da_tao.csv` (sửa theo BUG-S2-01, commit `4140ba6`). Gửi email tự động theo đặc tả chưa làm vì chưa tích hợp SMTP/Mail Gateway.
 3. **Mức kiểm tra quyền RBAC:** `dependencies.py` hiện kiểm tra ở mức mã vai trò (`require_roles(...)`), chưa truy vấn động bảng `role_permissions` + `resources` theo từng thao tác C/R/U/D/A tại runtime. Cần thống nhất có áp dụng kiểm tra chi tiết theo `RolePermission` ở các sprint sau hay giữ kiểm tra theo vai trò ở mức endpoint.
-4. **Không có tầng Service/Repository:** Sơ đồ module ở mục 2 vẽ đúng cấu trúc code hiện tại: mỗi endpoint trong `auth.py`, `users.py` tự kiểm tra nghiệp vụ và chạy SQL trực tiếp; các hàm dùng chung tách riêng ở `dependencies.py` (xác thực, phân quyền) và `core/security.py` (mật khẩu, JWT).
+4. **Đổi mật khẩu bắt buộc.** `get_authenticated_user()` đọc tài khoản và vai trò qua `UserRepository`. Hồ sơ và đổi mật khẩu dùng trực tiếp hàm này. Các API nghiệp vụ đi qua `get_current_user()` để kiểm tra `must_change_password` trước khi xét quyền theo vai trò.

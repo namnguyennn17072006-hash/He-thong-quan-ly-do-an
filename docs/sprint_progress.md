@@ -25,7 +25,7 @@
 |---|---:|---|
 | **Backend REST API Endpoints** *(hiển thị OpenAPI)* | **86** *(85 `/api/*` + `/health`)* | `backend/app/api/routes/` (9 module route) |
 | **Trang Giao diện Chức năng (Frontend HTML)** | **19** *(+ `index.html`, `soon.html`, `styleguide.html`)* | `frontend/*.html`, `frontend/js/pages/` (18 file JS trang) |
-| **Cơ sở dữ liệu (MySQL 8.4)** | **34 bảng · 2 view · 11 trigger** | `database/db/init/01-schema.sql`, `02-seed-reference.sql`, `03-seed-demo.sql` |
+| **Cơ sở dữ liệu (MySQL 8.4)** | **34 bảng · 2 view · 12 trigger** | `database/db/init/01-schema.sql`, `02-seed-reference.sql`, `03-seed-demo.sql` |
 | **Sơ đồ UML & ERD** | **18 file sơ đồ UML + 1 ERD (`md`/`svg`)** | `docs/diagrams/*.md`, `database/docs/ERD.md` |
 | **Bộ Kiểm thử Tự động (Backend `unittest`)** | **31 / 31 unit test + 19 / 19 integration test PASS (100%)** | `backend/tests/` (`test_api.py` 5, `test_sprint3.py` 6, `test_sprint4.py` 7, `test_sprint5.py` 8, `test_design_patterns.py` 5) & `backend/integration_tests/test_mysql.py` (19) |
 | **Tài liệu Quản lý Dự án, Kiểm thử & Quy chuẩn** | **15 tài liệu chính + bộ tài liệu kiểm thử `docs/test/`** | `docs/` (Vision, Backlog, Sprint Backlogs, User Stories, RTM, Sprint Progress, Design Patterns, Quy chuẩn Git, Báo cáo & Kiểm thử Sprint 2–5, E2E, Hồi quy, Integration Test, Prototype Figma) |

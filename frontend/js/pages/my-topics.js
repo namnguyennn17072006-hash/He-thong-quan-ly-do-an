@@ -117,10 +117,12 @@
             hint: "Sau khi lưu, đề tài quay về <strong>Chờ duyệt</strong> và Chủ nhiệm bộ môn nhận được thông báo." },
     };
 
-    let themes = null;
     async function openForm(topic) {
-        if (!themes) {
-            try { themes = await GPM.data.topics.themes(); } catch (err) { GPM.toast(err.message, "danger", 6000); return; }
+        let themes;
+        try { themes = await GPM.data.topics.themes(); } catch (err) { GPM.toast(err.message, "danger", 6000); return; }
+        if (!themes.length) {
+            GPM.toast("Chưa có chủ đề đang hoạt động thuộc khoa nào. Vui lòng liên hệ Giáo vụ.", "danger", 6000);
+            return;
         }
         const editing = !!topic;
         const mode = MODES[!editing ? "create" : topic.status === "REVISION_REQUESTED" ? "revision" : "pending"];
@@ -144,11 +146,13 @@
                 </div>
                 <div class="field">
                     <label class="label" for="f-theme">Chủ đề <span class="required" aria-hidden="true">*</span></label>
-                    <select class="select" id="f-theme" name="theme_id">
+                    <select class="select" id="f-theme" name="theme_id" required>
                         <option value="">Chọn chủ đề…</option>
-                        ${themes.map((th) => `<option value="${th.id}"${editing && topic.theme_id === th.id ? " selected" : ""}>${esc(th.name)}</option>`).join("")}
+                        ${themes.map((th) => `<option value="${th.id}"${editing && topic.theme_id === th.id ? " selected" : ""}>${esc(th.name)} · ${esc(th.faculty_code)}</option>`).join("")}
                     </select>
-                    <p class="hint">Giáo vụ dựa vào chủ đề để xếp đồ án vào hội đồng bảo vệ cùng hướng.</p>
+                    <p class="hint">${editing && !themes.some(th => th.id === topic.theme_id)
+                        ? "Đề tài chưa có chủ đề hợp lệ. Hãy chọn lại trước khi gửi."
+                        : "Chủ đề xác định khoa phụ trách hội đồng bảo vệ."}</p>
                 </div>
                 <div class="form-grid">
                     <div class="field">

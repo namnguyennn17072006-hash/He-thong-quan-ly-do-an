@@ -1,5 +1,6 @@
 from datetime import datetime
 import re
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
@@ -49,6 +50,8 @@ def validate_user_code(value: str | None) -> str | None:
 
 
 class UserAdminOut(BaseModel):
+    department_id: int | None = None
+    faculty_ids: list[int] = Field(default_factory=list)
     id: int
     email: str
     full_name: str
@@ -61,7 +64,13 @@ class UserAdminOut(BaseModel):
     created_at: datetime
 
 
-class UserCreateRequest(BaseModel):
+class AssignmentRequest(BaseModel):
+    faculty_ids: list[int] | None = None
+    # Explicit confirmation refers to both the unit and the incumbent seen by Admin.
+    confirmed_heads: dict[str, int] = Field(default_factory=dict)
+
+
+class UserCreateRequest(AssignmentRequest):
     model_config = ConfigDict(str_strip_whitespace=True)
 
     full_name: str = Field(min_length=1, max_length=150)
@@ -70,7 +79,7 @@ class UserCreateRequest(BaseModel):
     phone: str | None = Field(default=None, max_length=20)
     roles: list[str] = Field(min_length=1)
     password: str = Field(min_length=8, max_length=72)
-    must_change_password: bool = True
+    must_change_password: Literal[True] = True
     is_active: bool = True
     department_id: int | None = None
 
@@ -103,7 +112,7 @@ class UserCreateRequest(BaseModel):
         return validate_password_strength(value)
 
 
-class UserUpdateRequest(BaseModel):
+class UserUpdateRequest(AssignmentRequest):
     model_config = ConfigDict(str_strip_whitespace=True)
 
     full_name: str | None = Field(default=None, min_length=1, max_length=150)
@@ -112,7 +121,7 @@ class UserUpdateRequest(BaseModel):
     phone: str | None = Field(default=None, max_length=20)
     roles: list[str] | None = Field(default=None, min_length=1)
     new_password: str | None = Field(default=None, min_length=8, max_length=72)
-    must_change_password: bool | None = None
+    must_change_password: Literal[True] | None = None
     is_active: bool | None = None
     department_id: int | None = None
 
@@ -148,6 +157,7 @@ class UserUpdateRequest(BaseModel):
 
 
 class UserImportRowIn(BaseModel):
+    department_code: str | None = None
     line: int = Field(ge=1)
     email: str = ""
     full_name: str = ""

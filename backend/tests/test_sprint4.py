@@ -19,6 +19,7 @@ import unittest
 from urllib.parse import urlencode
 import zipfile
 
+from tests.archive_checks import assert_archived_writes_blocked
 from sqlalchemy import create_engine, event, text
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
@@ -239,6 +240,41 @@ class Sprint4Tests(unittest.TestCase):
     def notifications(self, user_id: int) -> list[str]:
         with self.SessionLocal() as db:
             return list(db.execute(text("SELECT type FROM notifications WHERE user_id = :u ORDER BY id"), {"u": user_id}).scalars())
+
+    def test_archive_protects_progress_reports_and_meetings(self):
+        start = datetime.now() + timedelta(days=3)
+        slot_body = {"start_at": start.strftime(FMT), "end_at": (start + timedelta(minutes=30)).strftime(FMT),
+                     "mode": "ONLINE", "meeting_link": "https://example.org/meet"}
+        _, slot = self.call(GV_CS, "POST", "/api/meeting-slots", slot_body)
+        meeting = f"/api/meeting-slots/{slot['id']}"
+        self.assertEqual(self.call(SV_A, "POST", meeting + "/book", {})[0], 200)
+        milestone = {"title": "Mốc tiến độ", "milestone_type": "WEEKLY", "due_date": start.date().isoformat()}
+        _, ms = self.call(GV_CS, "POST", "/api/projects/1/milestones", milestone)
+        _, task = self.call(GV_CS, "POST", "/api/projects/1/tasks",
+                            {"title": "Chuẩn bị", "deadline": start.strftime(FMT), "assignee_id": 10})
+        link = {"kind": "LINK", "url": "https://example.org/report"}
+        body = {"milestone_id": ms["id"], "title": "Báo cáo", "attachments": [link]}
+        _, report = self.call(SV_A, "POST", "/api/projects/1/reports", body)
+        path = f"/api/reports/{report['id']}"
+        with self.SessionLocal() as db:
+            db.execute(text("UPDATE semesters SET is_current=0, end_date='2001-01-01', start_date='2000-01-01'"))
+            db.commit()
+        tables = ["tasks", "project_milestones", "progress_reports", "report_attachments",
+                  "meeting_slots", "notifications", "thesis_projects"]
+        assert_archived_writes_blocked(self, [
+            (GV_CS, "POST", "/api/projects/1/milestones", milestone),
+            (SV_A, "PATCH", f"/api/tasks/{task['id']}/status", {"status": "DONE"}),
+            (SV_A, "POST", "/api/projects/1/reports", body),
+            (SV_A, "POST", path + "/attachments", link),
+            (GV_CS, "POST", path + "/review", {"decision": "APPROVED"}),
+            (SV_A, "POST", meeting + "/cancel", None),
+            (GV_CS, "DELETE", meeting, None),
+            (GV_CS, "PUT", meeting, slot_body),
+        ], tables)
+        with self.SessionLocal() as db:
+            db.execute(text("UPDATE meeting_slots SET status='CANCELLED'"))
+            db.commit()
+        assert_archived_writes_blocked(self, [(GV_CS, "POST", "/api/meeting-slots", slot_body)], tables)
 
     # -----------------------------------------------------------------
     # 1. Phân quyền, GET /api/projects/me & final_window (US3.1)
@@ -772,6 +808,10 @@ class Sprint4Tests(unittest.TestCase):
     # 6. Duyệt báo cáo cuối kỳ + xác nhận đủ điều kiện bảo vệ -> sang Hội đồng (Sprint 5)
     # -----------------------------------------------------------------
     def test_final_report_mark_eligible_and_council_options(self):
+        path = "/api/projects/3/status"
+        confirm = {"status": "ELIGIBLE_FOR_DEFENSE"}
+        revoke = {"status": "IN_PROGRESS"}
+        self.assertEqual(self.call(GV_CS, "PATCH", path, confirm)[0], 400)
         # Tạo mốc + báo cáo PROGRESS: không cho mark_eligible (400)
         code, ms = self.call(
             GV_CS,
@@ -875,6 +915,21 @@ class Sprint4Tests(unittest.TestCase):
         code, opts_after = self.call(STAFF, "GET", "/api/councils/options")
         self.assertEqual(code, 200, opts_after)
         self.assertEqual([p["id"] for p in opts_after["projects"]], [1])
+
+        for other in (SV_D, STAFF, GV_CE):
+            self.assertEqual(self.call(other, "PATCH", path, confirm)[0], 403)
+        code, detail = self.call(GV_CS, "PATCH", path, confirm)
+        self.assertEqual(code, 200, detail)
+        self.assertTrue(detail["can_revoke_eligibility"])
+        self.assertEqual(self.call(STAFF, "GET", "/api/councils")[1]["unscheduled_projects"], 2)
+        self.assertEqual(self.call(GV_CE, "PATCH", path, revoke)[0], 403)
+        code, detail = self.call(GV_CS, "PATCH", path, revoke)
+        self.assertEqual(code, 200, detail)
+        self.assertEqual(detail["status"], "IN_PROGRESS")
+        self.assertFalse(detail["can_revoke_eligibility"])
+        self.assertEqual(self.call(GV_CS, "GET", f"/api/reports/{final3['id']}")[1]["status"], "APPROVED")
+        self.assertEqual(self.call(STAFF, "GET", "/api/councils")[1]["unscheduled_projects"], 1)
+        self.assertEqual(self.call(GV_CS, "PATCH", path, confirm)[0], 200)
 
 
 if __name__ == "__main__":

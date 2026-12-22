@@ -213,7 +213,7 @@ flowchart TD
 
 **Dấu vết trong DB**
 
-- `topic_registrations`: cột `preference_rank` (CHECK `chk_reg_rank`: giá trị `1..3`), cột sinh `pending_rank_key` + UNIQUE `uq_reg_student_pending_rank` (mỗi SV tối đa 1 NV `PENDING` cho mỗi thứ hạng 1, 2, 3) và `pending_topic_key` + UNIQUE `uq_reg_student_pending_topic` (không đăng ký trùng 1 đề tài đang `PENDING`).
+- `trg_reg_period_bi` lấy `period_id` từ đề tài. Khóa ngoại ghép `(topic_id, period_id)` bảo đảm đúng đợt. Khóa duy nhất `uq_reg_student_pending_rank (period_id, pending_rank_key)` giới hạn mỗi SV tối đa một NV `PENDING` cho mỗi thứ hạng 1–3 trong từng đợt. `uq_reg_student_pending_topic` ngăn đăng ký trùng đề tài đang chờ.
 - Hai trigger `trg_topic_reg_bi` (khi SV gửi) và `trg_topic_reg_bu` (khi GV duyệt) khóa dòng `topics ... FOR UPDATE` và chặn nếu đề tài chưa `APPROVED` hoặc đã đủ `max_students`.
 - `thesis_projects.topic_id` UNIQUE → mỗi đề tài đúng một đồ án; `thesis_project_members` UNIQUE `(student_id, period_id)` → mỗi SV chỉ thuộc một đồ án trong một đợt.
 - Quy tắc **NV trên xét trước** (chỉ áp dụng khi chưa hết mốc đăng ký), tự động hủy các NV `PENDING` khác của SV khi được nhận, và tự động từ chối các NV chờ còn lại khi đề tài vừa đủ `max_students` được xử lý trong cùng transaction.
@@ -397,28 +397,26 @@ flowchart TD
 
 ## AD9. Chấm điểm và tổng kết (Use case G2, G3, G4, G5)
 
-Mỗi người chấm nhập phiếu điểm theo barem của vai trò; điểm tổng kết được tổng hợp theo trọng số từ ba vai trò (US4.3).
+Giảng viên nhập một điểm và nhận xét cho từng sinh viên theo vai trò. Hệ thống tính trung bình cộng ba đầu điểm theo US-6.6.
 
 ```mermaid
 flowchart TD
   S(["Bắt đầu"]):::term --> A["Người chấm mở phiếu điểm cho từng SV<br/>vai trò: Hướng dẫn / Phản biện / Hội đồng"]:::gv
-  A --> B["Nạp barem theo đợt và vai trò<br/>grade_rubrics, rubric_criteria"]:::sys
-  B --> C["Nhập điểm và nhận xét từng tiêu chí"]:::gv
-  C --> D{"0 ≤ điểm ≤ max_score từng tiêu chí<br/>và tổng 0–10?"}:::dec
+  A --> B["Xác định vai trò chấm và sinh viên"]:::sys
+  B --> C["Nhập điểm và nhận xét"]:::gv
+  C --> D{"Điểm từ 0 đến 10 và tối đa 2 chữ số thập phân?"}:::dec
   D -->|"Không"| X["Báo lỗi điểm"]:::sys
   X --> C
-  D -->|"Có"| E["Tính total_score<br/>Lưu grades = DRAFT + grade_details"]:::sys
-  E --> F["Nhập nhận xét chung, nộp phiếu<br/>status = SUBMITTED"]:::gv
-  F --> G{"Là điểm bảo vệ hội đồng?"}:::dec
-  G -->|"Có"| H["Giáo vụ điều chỉnh nếu cần"]:::gvu
-  H --> I["Chủ tịch chốt điểm<br/>status = APPROVED<br/>(Chủ nhiệm khoa mở khóa khi cần sửa)"]:::cnbm
-  I --> J
-  G -->|"Không"| J["Gộp điểm: trung bình mỗi vai trò,<br/>nhân trọng số<br/>v_student_final_scores"]:::sys
-  J --> K{"roles_graded = 3?"}:::dec
-  K -->|"Chưa đủ"| L["Hiển thị điểm tạm"]:::sys
-  K -->|"Đủ"| M["Hiển thị điểm tổng kết"]:::sys
-  L --> N["SV, GV, Giáo vụ, CNBM, Chủ nhiệm khoa xem điểm<br/>và nhận xét theo quyền"]:::usr
-  M --> N
+  D -->|"Có"| E["Lưu nháp hoặc gửi phiếu"]:::gv
+  E --> F{"Đủ phiếu đã gửi cho sinh viên?"}:::dec
+  F -->|"Chưa"| L["Chưa tính điểm tổng kết"]:::sys
+  L --> A
+  F -->|"Đủ"| G["Trung bình điểm bảo vệ, làm tròn 2 chữ số"]:::sys
+  G --> H["Cộng điểm hướng dẫn, phản biện và bảo vệ rồi chia 3, làm tròn 1 chữ số"]:::sys
+  H --> I{"Đủ điểm cho mọi sinh viên?"}:::dec
+  I -->|"Chưa"| A
+  I -->|"Đủ"| J["Chủ tịch chốt điểm hội đồng"]:::gv
+  J --> N["Sinh viên xem điểm và nhận xét của mình"]:::usr
   N --> Z(["Kết thúc"]):::term
   classDef term fill:#263238,stroke:#263238,color:#fff
   classDef usr fill:#FFF8E1,stroke:#F9A825,color:#000
@@ -435,8 +433,8 @@ flowchart TD
 **Dấu vết trong DB**
 
 - `grades`: mỗi phiếu tương ứng 1 người chấm × 1 SV × 1 vai trò (UNIQUE `uq_grades_once`); khóa ngoại ghép `(rubric_id, grader_role)` đảm bảo sử dụng đúng barem theo vai trò.
-- CHECK `chk_grades_score` đảm bảo `total_score` nằm trong khoảng `0–10`; kiểm tra điểm từng tiêu chí `≤ max_score` và khớp `total_score` được thực hiện ở tầng nghiệp vụ.
-- `v_student_final_scores` tổng hợp điểm từ các phiếu có trạng thái `SUBMITTED` và `APPROVED`; khi `roles_graded < 3`, hệ thống hiển thị điểm tạm.
+- CHECK `chk_grades_score` đảm bảo `total_score` nằm trong khoảng 0–10. API kiểm tra tối đa 2 chữ số thập phân.
+- `grade_calculator.py` dùng `Decimal` và `ROUND_HALF_UP` ở cả hai bước. Phiếu nháp và phiếu hội đồng của giảng viên phản biện cùng đồ án không được tính.
 
 ## AD10. Quản lý học kỳ, đợt đồ án và mốc thời gian (Use case B1, B2)
 

@@ -84,7 +84,7 @@
 - **User Story:** Là một người dùng đã đăng nhập, tôi muốn xem thông tin tài khoản và đổi mật khẩu (đặc biệt khi dùng mật khẩu mặc định) để đảm bảo an toàn cho tài khoản của mình.
 - **Tiêu chí chấp nhận (AC):**
   1. Hiển thị họ tên, email, danh sách tất cả vai trò, số điện thoại (và mã số nếu API trả về) ở chế độ chỉ đọc; nhắc liên hệ Giáo vụ/Admin khi cần sửa thông tin hành chính.
-  2. Nếu `must_change_password = true`, hiển thị cảnh báo yêu cầu đổi mật khẩu mặc định do nhà trường cấp.
+  2. Khi `must_change_password = true` (tạo mới, nhập danh sách hoặc đặt lại mật khẩu), người dùng chỉ được xem hồ sơ, đổi mật khẩu hoặc đăng xuất. API nghiệp vụ trả `403` kể cả với phiên đang mở. Sau khi đổi thành công, hệ thống đưa người dùng về Tổng quan.
   3. Đổi mật khẩu yêu cầu nhập mật khẩu hiện tại, mật khẩu mới và xác nhận mật khẩu mới (có nút hiện/ẩn mật khẩu).
   4. Chính sách mật khẩu mới: tối thiểu **8 ký tự**, tối đa 72 byte, gồm **cả chữ cái và chữ số**, và phải **khác mật khẩu hiện tại**.
   5. Nhập sai mật khẩu hiện tại trả `400 Bad Request` (không trả `401` để tránh đăng xuất nhầm phiên làm việc).
@@ -107,12 +107,14 @@
 - **User Story:** Là Quản trị hệ thống, tôi muốn xem, tìm kiếm, tạo mới, chỉnh sửa, gán vai trò, đặt lại mật khẩu, mở khóa và vô hiệu hóa/kích hoạt tài khoản để kiểm soát toàn bộ người dùng trong hệ thống.
 - **Tiêu chí chấp nhận (AC):**
   1. Hiển thị danh sách tài khoản có phân trang (10 dòng/trang), tìm kiếm theo họ tên/email/mã số, lọc theo vai trò và trạng thái (`Hoạt động` / `Khóa tạm thời` / `Vô hiệu hóa`), kèm số liệu tổng tài khoản, số SV, số GV và số tài khoản cần xử lý.
-  2. Tạo tài khoản mới bắt buộc: họ tên (≤ 150 ký tự), email `.edu`/`.edu.vn` duy nhất, ít nhất 1 vai trò, mật khẩu ban đầu (có nút sinh mật khẩu ngẫu nhiên ≥ 8 ký tự gồm chữ & số, tự bật `must_change_password = true`). Mã số (≤ 20 ký tự, duy nhất) và số điện thoại là tùy chọn.
+  2. Tạo tài khoản mới bắt buộc: họ tên (≤ 150 ký tự), email `.edu`/`.edu.vn` duy nhất, ít nhất 1 vai trò, mật khẩu ban đầu (có nút sinh mật khẩu ngẫu nhiên ≥ 8 ký tự gồm chữ & số, tự bật `must_change_password = true`). Mã số (≤ 20 ký tự, duy nhất) và bộ môn bắt buộc với SV/GV, kể cả người kiêm chức vụ. Admin và Giáo vụ không kiêm SV/GV có thể để trống mã số. Số điện thoại tùy chọn.
   3. Sửa tài khoản cho phép cập nhật thông tin, gán nhiều vai trò cùng lúc, hoặc tick **Đặt lại mật khẩu** (tự động đặt `must_change_password = 1`).
-  4. Tự động đồng bộ bảng `student_profiles` / `lecturer_profiles` khi có mã số; chặn xóa/đổi hồ sơ nếu tài khoản đã liên kết đề tài hoặc đồ án (`409`).
+  4. Tự động đồng bộ bảng `student_profiles` / `lecturer_profiles` theo vai trò và bộ môn. Một tài khoản dùng một loại hồ sơ SV hoặc GV. Chặn xóa/đổi hồ sơ nếu tài khoản đã liên kết đề tài hoặc đồ án (`409`).
   5. Hỗ trợ **Mở khóa** tài khoản đang bị khóa tạm (`failed_login_count = 0`, `locked_until = NULL`) và **Vô hiệu hóa / Kích hoạt lại** (`ACTIVE` ↔ `DISABLED`, giữ nguyên dữ liệu lịch sử).
   6. Chặn Admin tự vô hiệu hóa tài khoản của chính mình và chặn tự bỏ vai trò `ADMIN` của chính mình (`400`).
-- **Tham chiếu:** `frontend/users.html`, `GET/POST /api/users`, `PUT /api/users/{id}`, `POST /api/users/{id}/unlock`, bảng `users`, `user_roles`, `student_profiles`, `lecturer_profiles`.
+  7. Chủ nhiệm bộ môn và Chủ nhiệm khoa tự động kiêm Giảng viên. Mỗi bộ môn và mỗi khoa có tối đa một Chủ nhiệm. Phạm vi bộ môn theo hồ sơ GV, khoa phụ trách theo `faculties.head_id`, độc lập với bộ môn.
+  8. Admin xác nhận chuyển giao trên tài khoản người nhận trước khi gỡ chức vụ, đổi bộ môn của CNBM hoặc vô hiệu hóa người đang phụ trách. Người cũ giữ vai trò GV và các quyền khác. Quyền Chủ nhiệm khoa chỉ bị gỡ khi không còn phụ trách khoa nào. Nếu người phụ trách đã thay đổi, từ chối toàn bộ giao dịch (`409`).
+- **Tham chiếu:** `GET /api/users/units`, `frontend/users.html`, `GET/POST /api/users`, `PUT /api/users/{id}`, `POST /api/users/{id}/unlock`, bảng `users`, `user_roles`, `student_profiles`, `lecturer_profiles`.
 
 #### US-1.5: Nhập danh sách người dùng hàng loạt từ Excel / CSV
 - **Vai trò:** Quản trị hệ thống (`ADMIN`)
@@ -120,8 +122,8 @@
 - **Tiêu chí chấp nhận (AC):**
   1. Quy trình 3 bước rõ ràng: **(1) Chọn file** → **(2) Xem trước & kiểm tra** → **(3) Kết quả nhập**.
   2. Hỗ trợ kéo thả hoặc chọn file `.xlsx`, `.xls`, `.csv` (dung lượng ≤ 5 MB, tối đa 2.000 dòng dữ liệu); cung cấp nút **Tải file mẫu CSV** (UTF-8 BOM mở đúng tiếng Việt trên Excel).
-  3. Chấp nhận linh hoạt tên cột (vd: `email`, `ho_ten`, `vai_tro`, `ma_so`/`mssv`/`ma_gv`, `sdt`) và tên vai trò tiếng Việt/tiếng Anh (có thể gán nhiều vai trò phân cách bằng `;`, `,`, `/`).
-  4. Kiểm tra và báo lỗi từng dòng trước khi nhập: thiếu cột bắt buộc, thiếu họ tên/email/vai trò, email không phải đuôi `.edu`/`.edu.vn`, trùng email hoặc trùng mã số (trong file hoặc đã tồn tại trong DB), sai định dạng mã số, vai trò không hợp lệ, **chặn nhập vai trò `ADMIN` qua file**.
+  3. Các cột bắt buộc gồm `email`, `ho_ten`, `vai_tro`, `ma_so` và `ma_bo_mon`. Hỗ trợ bí danh cột và tên vai trò tiếng Việt/tiếng Anh. Mỗi dòng chỉ được nhập một vai trò Sinh viên hoặc Giảng viên. Số điện thoại tùy chọn.
+  4. Kiểm tra và báo lỗi từng dòng trước khi nhập: thiếu cột bắt buộc, thiếu họ tên/email/vai trò, email không phải đuôi `.edu`/`.edu.vn`, trùng email hoặc trùng mã số (trong file hoặc đã tồn tại trong DB), sai định dạng mã số, vai trò không hợp lệ, thiếu mã số hoặc mã bộ môn không tồn tại. Admin bổ nhiệm chức vụ riêng trên giao diện quản lý tài khoản.
   5. Cho phép nhập các dòng hợp lệ và bỏ qua dòng lỗi; mỗi tài khoản tạo mới được sinh mật khẩu tạm ngẫu nhiên (`must_change_password = 1`) và trả về một lần duy nhất trong danh sách `created[].initial_password` để Admin cấp cho người dùng *(tích hợp dịch vụ gửi Email SMTP tự động được quy hoạch ở giai đoạn mở rộng)*.
   6. Lưu lịch sử đợt nhập vào `user_import_batches` và chi tiết từng dòng lỗi vào `user_import_errors` (`DUPLICATE_EMAIL`, `DUPLICATE_CODE`, `INVALID_FORMAT`, `OTHER` + `raw_data` JSON).
   7. Bước kết quả hiển thị số dòng thành công/lỗi và cho phép **Tải danh sách lỗi (.csv)** để Admin sửa lại.
@@ -160,12 +162,13 @@
 - **Vai trò:** Mọi vai trò
 - **User Story:** Là người dùng hệ thống, tôi muốn tra cứu danh sách đề tài, đồ án và mốc thời gian của các học kỳ đã kết thúc để tham khảo và đối chiếu dữ liệu lịch sử.
 - **Tiêu chí chấp nhận (AC):**
-  1. Chỉ hiển thị các học kỳ đã kết thúc (`!is_current` và `end_date < hiện tại`) ở chế độ chỉ đọc; có lối tắt sang danh sách đề tài của học kỳ hiện tại.
+  1. Chỉ hiển thị học kỳ có `is_archived = true` ở chế độ chỉ đọc. Học kỳ phải hết ngày kết thúc theo giờ Việt Nam và không còn là học kỳ hiện tại. API lưu trữ trả `400` nếu chưa đủ điều kiện, `404` nếu không tìm thấy học kỳ.
+   - Sau khi kiểm tra quyền, API ghi phải kiểm tra học kỳ của bản ghi trong cùng giao dịch. Khi học kỳ đã lưu trữ, trả `409` kèm thông báo “Học kỳ đã được lưu trữ. Không thể thay đổi dữ liệu của học kỳ này.” Không cho sửa hoặc kích hoạt lại học kỳ, thêm/sửa đợt, thay đổi đề tài, nguyện vọng, phân công, đồ án, tiến độ, báo cáo, lịch họp gắn với đồ án, hội đồng hoặc điểm (kể cả mở khóa). Không phát sinh thông báo nghiệp vụ khi từ chối. Các kỳ chưa lưu trữ vẫn áp dụng quy định từng nghiệp vụ.
   2. Hỗ trợ mở trực tiếp một học kỳ qua URL (`archive.html?semester={id}`).
   3. Hiển thị thông tin học kỳ, timeline mốc thời gian và 2 tab dữ liệu có thanh tìm kiếm không phân biệt dấu:
-     - Tab **Đề tài**: tên đề tài, giảng viên, số SV đã đăng ký / tối đa, trạng thái (gồm cả `CLOSED`).
-     - Tab **Đồ án**: tên đồ án, danh sách SV thực hiện, GVHD, trạng thái, điểm tổng kết.
-  4. **Quyền bảo mật điểm số:** Cột `final_score` được tự động **ẩn hoàn toàn** ở cả Backend và Frontend đối với tài khoản chỉ có vai trò `STUDENT`.
+     - Tab **Đề tài** hiển thị tên đề tài, giảng viên, số SV đã đăng ký / tối đa và trạng thái. Mọi vai trò đều xem được tất cả trạng thái, kể cả chờ duyệt, yêu cầu sửa, từ chối và đã đóng.
+     - Tab **Đồ án** hiển thị tên đồ án, danh sách SV, GVHD, trạng thái và điểm trung bình nhóm. Hệ thống lấy trung bình điểm tổng kết chính thức của từng thành viên, làm tròn đến hai chữ số thập phân theo `ROUND_HALF_UP`. Chỉ hiển thị điểm khi hội đồng đã chốt và đủ phiếu đã duyệt cho cả nhóm. Các trường hợp còn lại hiển thị `—`.
+  4. Với tài khoản chỉ có vai trò `STUDENT`, API trả `final_score = null` và giao diện ẩn cột điểm.
 - **Tham chiếu:** `frontend/archive.html`, `GET /api/semesters/{id}/archive`, `GET /api/semesters/{id}/topics`, `GET /api/semesters/{id}/projects`.
 
 ---
@@ -176,9 +179,9 @@
 - **Vai trò:** Giảng viên (`LECTURER`)
 - **User Story:** Là Giảng viên, tôi muốn tạo đề xuất đề tài mới, chỉnh sửa hoặc gửi lại đề tài theo yêu cầu của bộ môn và xóa đề tài chưa duyệt để sinh viên có danh mục đề tài chất lượng để lựa chọn.
 - **Tiêu chí chấp nhận (AC):**
-  1. Chỉ Giảng viên có hồ sơ giảng viên (`lecturer_profiles`) mới được tạo đề tài; đề tài tự động gắn với đợt đồ án hiện tại và khoa/bộ môn của giảng viên.
-  2. Trường nhập liệu: Tên đề tài (5–255 ký tự), Mô tả (20–5.000 ký tự), Yêu cầu kỹ năng (tùy chọn, ≤ 500 ký tự), Số SV tối đa (**1–5 sinh viên**).
-  3. Trạng thái mặc định khi gửi là `PENDING_APPROVAL` (không tách trạng thái nháp để tránh đề tài kẹt); hệ thống tự gửi thông báo `TOPIC_SUBMITTED` tới các CNBM cùng khoa.
+  1. Chỉ Giảng viên có hồ sơ giảng viên (`lecturer_profiles`) mới được tạo đề tài; đề tài tự động gắn với đợt đồ án hiện tại và bộ môn của giảng viên. Khoa phụ trách hội đồng được xác định theo chủ đề đề tài.
+  2. Khi tạo, sửa hoặc gửi lại, GV phải chọn chủ đề đang hoạt động và có khoa phụ trách. Các trường khác gồm Tên đề tài (5–255 ký tự), Mô tả (20–5.000 ký tự), Yêu cầu kỹ năng (tùy chọn, ≤ 500 ký tự), Số SV tối đa (**1–5 sinh viên**).
+  3. Trạng thái mặc định khi gửi là `PENDING_APPROVAL` (không tách trạng thái nháp để tránh đề tài kẹt); hệ thống tự gửi thông báo `TOPIC_SUBMITTED` tới các CNBM cùng bộ môn.
   4. **Ràng buộc theo mốc thời gian:**
      - Tạo mới đề tài và sửa đề tài đang `PENDING_APPROVAL`: chỉ thực hiện trong mốc **Đề xuất đề tài (`TOPIC_PROPOSAL`)** (sửa khi chờ duyệt không gửi lại thông báo lặp cho CNBM).
      - Sửa và gửi lại đề tài `REVISION_REQUESTED`: được phép tới **hết mốc đăng ký (`TOPIC_REGISTRATION`)**; sau khi lưu, đề tài quay về `PENDING_APPROVAL` và thông báo lại CNBM.
@@ -193,7 +196,7 @@
   1. Chỉ hiển thị và cho phép duyệt các đề tài thuộc **đúng bộ môn** của CNBM đang đăng nhập (`403` nếu khác bộ môn).
   2. Giao diện phân 4 tab theo trạng thái (`Chờ duyệt`, `Cần chỉnh sửa`, `Đã duyệt`, `Từ chối`), hỗ trợ tìm kiếm theo tên đề tài/giảng viên/kỹ năng; tab *Chờ duyệt* xếp đề tài gửi sớm nhất lên đầu và gắn nhãn *"Gửi lại sau chỉnh sửa"* (tự mở lịch sử duyệt) nếu đề tài từng được xét trước đó.
   3. Hiển thị thống kê: tổng số đề tài của bộ môn, tỷ lệ **chỗ trong đề tài đã duyệt của bộ môn đã có sinh viên (`seats_taken / seats_total`)**, và liên kết số **sinh viên toàn trường chưa có đề tài (`students_unassigned`)**.
-  4. Chỉ duyệt được đề tài đang `PENDING_APPROVAL` (`409` nếu đã xử lý); không bị khóa theo mốc thời gian.
+  4. Chỉ duyệt được đề tài đang `PENDING_APPROVAL` (`409` nếu đã xử lý). Khi phê duyệt, hệ thống kiểm tra lại chủ đề. Nếu thiếu chủ đề, chủ đề đã ngừng hoạt động hoặc chưa được gán khoa, trả `400` và giữ trạng thái chờ duyệt. CNBM vẫn có thể yêu cầu sửa hoặc từ chối. Việc duyệt không bị khóa theo mốc thời gian.
   5. Ba quyết định: `APPROVED` (ghi chú tùy chọn → công bố ngay trên danh mục đề tài cho sinh viên), `REVISION_REQUESTED` và `REJECTED` (**bắt buộc nhập lý do** ≤ 1.000 ký tự, kiểm tra cả ở Pydantic và DB `CHECK chk_topic_reviews_note`).
   6. Mỗi lần duyệt đều lưu 1 bản ghi lịch sử vào `topic_reviews` và gửi thông báo `TOPIC_REVIEWED` kèm ghi chú cho giảng viên ra đề.
 - **Tham chiếu:** `frontend/topic-review.html`, `GET /api/topics/review`, `POST /api/topics/{id}/review`, bảng `topics`, `topic_reviews`, `notifications`.
@@ -215,6 +218,7 @@
 - **User Story:** Là Sinh viên, tôi muốn xem lại danh sách 1–3 nguyện vọng theo thứ tự ưu tiên, viết ghi chú hoặc đề xuất hướng làm cho từng giảng viên, gửi đăng ký và theo dõi phản hồi hoặc hủy nguyện vọng khi cần.
 - **Tiêu chí chấp nhận (AC):**
   1. Chỉ được gửi/sửa/hủy nguyện vọng khi **mốc Đăng ký đề tài đang mở (`open`)** và sinh viên **chưa được nhận** vào đồ án nào trong đợt.
+     - Mỗi sinh viên chỉ có một nguyện vọng `PENDING` cho mỗi thứ hạng trong **cùng đợt**. Nguyện vọng còn chờ ở đợt khác không chặn đăng ký và không được tính vào số nguyện vọng khác đang chờ của đợt này. Khi sinh viên được nhận, giữ nguyên dữ liệu các đợt khác.
   2. Tab **Đăng ký nguyện vọng** nạp bản nháp từ Danh sách đề tài (không chọn đề tài mới tại đây), cho phép đổi thứ tự NV1–NV3, bỏ NV, nhập **Ghi chú / đề xuất ý tưởng ≤ 250 ký tự** cho mỗi NV, hoặc bấm **Huỷ thay đổi** để quay về bản đã gửi.
   3. Báo trước ngay trên thẻ NV nếu đề tài vừa đủ chỗ, không còn mở hoặc đã từng từ chối sinh viên; yêu cầu từ **1 đến 3 đề tài không trùng lặp** (`422`/`400` nếu vi phạm).
   4. Bấm **Gửi nguyện vọng** (`PUT /api/registrations/me`): thay thế toàn bộ các NV đang `PENDING` bằng danh sách mới theo thứ tự rank 1..3 (giữ nguyên `created_at` của các đề tài vẫn giữ lại để không bị tụt thứ tự xếp hàng; không ảnh hưởng các NV đã xử lý).
@@ -293,7 +297,7 @@
 - **User Story:** Là Giảng viên hướng dẫn, tôi muốn xem danh sách các nhóm đồ án mình phụ trách, lập các cột mốc tiến độ (đơn lẻ hoặc hàng loạt theo tuần/tháng) và giao task có hạn và mức ưu tiên cho từng sinh viên hoặc cả nhóm để quản lý sát tiến độ làm đồ án.
 - **Tiêu chí chấp nhận (AC):**
   1. **Phạm vi xem nhóm đồ án (`GET /api/projects`, `GET /api/projects/me`, `GET /api/projects/{id}`):** GV chỉ thấy các nhóm mình là `advisor_id`; SV vào thẳng nhóm của mình trong đợt hiện tại (chưa có nhóm thì hiển thị thông báo kèm link sang Đăng ký nguyện vọng); Giáo vụ thấy mọi nhóm của đợt (chỉ xem); CNBM thấy các nhóm có đề tài thuộc bộ môn mình (chỉ xem). Người không thuộc phạm vi bị chặn `403`. Mỗi nhóm hiển thị tên đề tài, thành viên, số task quá hạn (`overdue_task_count`) và số báo cáo chờ duyệt (`pending_report_count`).
-  2. Chỉ **GVHD của nhóm** mới được tạo/sửa/xóa mốc (`project_milestones`) và task (`tasks`). Tầng Backend Sprint 4 cũng đã chuẩn bị sẵn API `PATCH /api/projects/{id}/status` (và tham số `mark_eligible` khi duyệt báo cáo) để GVHD đánh dấu `IN_PROGRESS` ↔ `ELIGIBLE_FOR_DEFENSE`, nhưng giao diện Frontend cho thao tác này và quy trình Giáo vụ chốt danh sách đủ điều kiện bảo vệ được hoàn thiện ở **Sprint 5 (US-6.1)**. Đồ án ở trạng thái `DEFENDED` hoặc `CANCELLED` chỉ cho phép xem, mọi thao tác ghi bị chặn (Q10/R14).
+  2. Chỉ **GVHD của nhóm** mới được tạo/sửa/xóa mốc (`project_milestones`) và task (`tasks`). GVHD có thể xác nhận đủ điều kiện bảo vệ khi duyệt báo cáo cuối kỳ hoặc sau đó tại trang Báo cáo tiến độ. Khi chưa xếp hội đồng hoặc đã hủy hội đồng và chưa xếp lại, GVHD được thu hồi xác nhận. Đồ án về `IN_PROGRESS`, báo cáo vẫn `APPROVED` và GVHD có thể xác nhận lại. Hội đồng còn hiệu lực, kể cả nháp, chặn thu hồi (`409`). Nhóm nhận thông báo khi thay đổi điều kiện bảo vệ. Đồ án `DEFENDED` hoặc `CANCELLED` chỉ cho phép xem (Q10/R14).
   3. **Mốc tiến độ:** Gồm tiêu đề (≥ 3 ký tự, bắt buộc), mô tả, loại (`WEEKLY`, `MONTHLY`, `CUSTOM`), hạn (`due_date`, bắt buộc), `sort_order`. Hỗ trợ **tạo hàng loạt 1–20 mốc** (`POST /api/projects/{id}/milestones/bulk`) theo tuần hoặc tháng bắt đầu từ một ngày cho trước.
   4. **Quy tắc xóa mốc (R5):** Nếu mốc đã có báo cáo nộp thì chặn (`409`); nếu mốc chỉ có task thì hỏi xác nhận và xóa kèm các task thuộc mốc đó.
   5. **Giao task:** Gồm tiêu đề (≥ 3 ký tự, bắt buộc), mô tả, mức ưu tiên (`LOW`, `MEDIUM`, `HIGH`), `deadline` (bắt buộc), `milestone_id` (tùy chọn, phải thuộc cùng đồ án), `assignee_id` (1 SV thuộc nhóm hoặc `NULL` = giao cả nhóm); trạng thái mặc định `TODO`. Ràng buộc kiểm tra ở cả Backend và khóa ngoại ghép DB (`fk_tasks_milestone`, `fk_tasks_assignee`).
@@ -409,7 +413,7 @@
   1. Mỗi phiếu: 1 điểm 0–10 (tối đa 2 chữ số thập phân) + nhận xét cho từng sinh viên; lưu nháp hoặc gửi, sửa được tới khi chốt. Chỉ chấm khi hội đồng đã chốt lịch.
   2. Điểm hướng dẫn: GVHD; điểm phản biện: GV phản biện; điểm bảo vệ: mỗi thành viên (GV phản biện ngồi hội đồng không chấm điểm bảo vệ đồ án mình phản biện).
   3. **Chủ tịch hội đồng** chốt điểm khi mọi sinh viên đủ 3 đầu điểm → phiếu khóa, đồ án "Đã bảo vệ", hội đồng "Đã chốt điểm".
-  4. **Chủ nhiệm khoa của khoa hội đồng** mở khóa điểm để sửa (Chủ tịch nhận thông báo); CNBM, Chủ nhiệm khoa khác → `403`.
+  4. **Chủ nhiệm khoa của khoa hội đồng** mở khóa điểm để sửa. Chủ tịch và từng sinh viên của hội đồng nhận thông báo. CNBM, Chủ nhiệm khoa khác → `403`.
   5. *Giáo vụ điều chỉnh điểm của đặc tả ban đầu: không làm (giữ nguyên tắc người lập hội đồng không sửa điểm).*
 - **Tham chiếu:** `grades`, `GET/PUT /api/grading`, `POST /api/councils/{id}/finalize`, `POST /api/councils/{id}/unlock`, `frontend/grading.html`, `G2`–`G4`, `AD9`.
 
@@ -417,8 +421,8 @@
 - **Vai trò:** Sinh viên (`STUDENT`), Giảng viên (`LECTURER`) — Giáo vụ, Chủ nhiệm khoa, CNBM xem bảng điểm hội đồng
 - **User Story:** Là Sinh viên, tôi muốn xem điểm hướng dẫn, phản biện, bảo vệ và điểm đồ án sau khi hội đồng chốt điểm.
 - **Tiêu chí chấp nhận (AC):**
-  1. Sinh viên chỉ thấy điểm **sau khi Chủ tịch chốt điểm**; mở khóa thì tạm ẩn lại.
-  2. Điểm bảo vệ = trung bình điểm các thành viên được chấm (R17); **điểm đồ án = (Hướng dẫn + Phản biện + Bảo vệ) / 3**, làm tròn 1 chữ số (R18).
+  1. Sinh viên chỉ thấy điểm **sau khi Chủ tịch chốt điểm**. Mỗi lần chốt, thông báo hướng dẫn sinh viên vào Lịch bảo vệ và không ghi giá trị điểm. Khi mở khóa, hệ thống ẩn kết quả, đánh dấu thông báo công bố cũ của sinh viên đã hết hiệu lực, giữ trạng thái đã đọc và gửi thông báo mới về việc điều chỉnh. Điểm chỉ hiện lại sau khi chốt lại.
+  2. Tính bằng `Decimal`, làm tròn theo `ROUND_HALF_UP` ở cả hai bước. Khi đủ phiếu hợp lệ, lấy trung bình điểm của các thành viên được chấm bảo vệ và làm tròn đến 2 chữ số thập phân (R17). Dùng chính điểm bảo vệ này để tính **điểm đồ án = (Hướng dẫn + Phản biện + Bảo vệ) / 3**, làm tròn đến 1 chữ số thập phân (R18). Ba đầu điểm có vai trò ngang nhau. Quy tắc áp dụng cho cả kết quả đã chốt và học kỳ lưu trữ, giữ nguyên điểm thành phần.
   3. Bảng điểm hội đồng cho Giáo vụ, Chủ nhiệm khoa, CNBM, Chủ tịch: số phiếu đã gửi / cần có của từng sinh viên.
 - **Tham chiếu:** `GET /api/councils/{id}/scores`, `GET /api/defense/me`, `G5`, `AD9`.
 

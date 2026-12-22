@@ -70,8 +70,8 @@ Khai báo trang trong `PAGES` ở `js/layout.js` (và thêm id vào `NAV` nếu 
 |---|---|---|---|
 | `login.html` | S2.1 | Tất cả | Đăng nhập, báo lỗi sai mật khẩu / khoá 15 phút / vô hiệu hoá; tài khoản có `must_change_password` vào thẳng `profile.html#password` |
 | `profile.html` | S2.1 | Tất cả | Xem thông tin tài khoản và vai trò (chỉ xem, Admin sửa ở trang Tài khoản); đổi mật khẩu (kiểm tra ≥ 8 ký tự, có chữ và số, khác mật khẩu cũ, nhập lại khớp); nhắc khi còn dùng mật khẩu nhà trường cấp. Xem thử: mật khẩu hiện tại là `Password@123` |
-| `users.html` | S2.2 | Admin | Tìm, lọc theo vai trò và trạng thái, phân trang; thêm / sửa; gán nhiều vai trò; đặt lại mật khẩu; mở khoá; vô hiệu hoá / kích hoạt |
-| `users-import.html` | S2.2 | Admin | Nhập từ .xlsx / .xls / .csv; kiểm tra từng dòng trước khi nhập (thiếu cột, email sai, trùng trong file, trùng tài khoản có sẵn, vai trò sai); tải file mẫu; tải danh sách lỗi |
+| `users.html` | S2.2 | Admin | Tìm, lọc theo vai trò và trạng thái, phân trang; thêm / sửa; chọn bộ môn và khoa phụ trách, xác nhận chuyển giao chức vụ, đặt lại mật khẩu; mở khoá; vô hiệu hoá / kích hoạt |
+| `users-import.html` | S2.2 | Admin | Nhập SV hoặc GV có mã số và mã bộ môn từ .xlsx / .xls / .csv; kiểm tra từng dòng trước khi nhập (thiếu cột, email sai, trùng trong file, trùng tài khoản có sẵn, vai trò sai); tải file mẫu; tải danh sách lỗi |
 | `semesters.html` | S2.3 | Giáo vụ, Admin | Tạo / sửa học kỳ, đặt học kỳ hiện tại; thêm / sửa đợt đồ án với 4 mốc; kiểm tra mốc nằm trong học kỳ và đúng thứ tự |
 | `archive.html` | S2.4 | Tất cả | Chọn học kỳ đã kết thúc; xem mốc, đề tài, đồ án (tài khoản sinh viên không thấy điểm); link sang đề tài kỳ hiện tại |
 
@@ -87,7 +87,7 @@ Năm trang dùng chung `css/pages/topics.css` và `js/topic-ui.js` (khối báo 
 | `registration.html` | S3.2 | Sinh viên | Bước xem lại & gửi + xem kết quả (không chọn đề tài ở đây — chọn ở `topics.html`). Tab "Đăng ký nguyện vọng" hiện bản nháp dạng thẻ: đổi thứ tự, bỏ, ghi chú / đề xuất cho giảng viên ≤ 250 ký tự, báo nguyện vọng không gửi được (đề tài vừa đủ / bị từ chối), **Gửi nguyện vọng**; tab "Nguyện vọng đã đăng ký" (trạng thái, phản hồi của giảng viên, huỷ). Khoá ngoài mốc đăng ký hoặc khi đã được nhận |
 
 **Bản nháp nguyện vọng** (`GPM.prefDraft` trong `js/topic-ui.js`): lưu trên trình duyệt theo tài khoản + đợt (`localStorage`, khoá `gpm_pref_draft:<email>:<period_id>`), chỉ gửi lên backend khi bấm **Gửi nguyện vọng** (`PUT /api/registrations/me`). Bản nháp khác bản đã gửi thì Danh sách đề tài, Đăng ký nguyện vọng và Tổng quan hiện nhắc "chưa gửi". Đổi máy / trình duyệt thì bản nháp không đi theo (bản đã gửi thì có).
-| `my-topics.html` | S3.1 | Giảng viên | Đề xuất đề tài (trong mốc đề xuất), sửa / xoá đề tài chưa duyệt, "Sửa và gửi lại" khi bộ môn yêu cầu, xem lịch sử duyệt và sinh viên đã nhận |
+| `my-topics.html` | S3.1 | Giảng viên | Chọn chủ đề đang hoạt động có khoa phụ trách khi tạo và sửa đề tài. Đề xuất trong mốc đề xuất, sửa / xoá đề tài chưa duyệt, "Sửa và gửi lại" khi bộ môn yêu cầu, xem lịch sử duyệt và sinh viên đã nhận |
 | `review-registrations.html` | S3.3 | Giảng viên | Nguyện vọng theo từng đề tài (nhận được ngay xếp trước, NV1 trước, ai đăng ký trước xếp trước); nguyện vọng đang chờ NV trên của sinh viên (`waiting_for_rank`) có nút Nhận mờ và ghi lý do; Nhận (hộp thoại nói rõ NV khác tự huỷ, đề tài đủ thì tự từ chối phần còn lại) / Từ chối (bắt buộc lý do) |
 | `assign.html` | PB-09 | CNBM, Giáo vụ (chỉ xem) | Sinh viên toàn trường chưa có đề tài (chương trình / lớp, tình trạng nguyện vọng), lọc theo chương trình; CNBM **Phân công** vào đề tài còn chỗ của bộ môn mình — chỉ sau khi hết mốc đăng ký; tự tải lại khi quay lại tab |
 | `topic-review.html` | S3.1 | Chủ nhiệm bộ môn | Tab theo trạng thái; Duyệt / Yêu cầu sửa / Từ chối (hai lựa chọn sau bắt buộc lý do); đánh dấu đề tài gửi lại sau chỉnh sửa; tỷ lệ chỗ trong đề tài của bộ môn đã có sinh viên, số sinh viên toàn trường chưa có đề tài |
@@ -116,10 +116,10 @@ Backend đã có đủ API cho các màn hình Sprint 2 và Sprint 3:
 | `PUT /api/users/{id}` | Tài khoản | các trường cần đổi, `new_password` nếu đặt lại | user |
 | `POST /api/users/{id}/unlock` | Tài khoản | | user |
 | `POST /api/users/import` | Nhập danh sách | `{rows: [{line, email, full_name, user_code, phone, roles[]}]}` | `{total, success, created: [{line, email, full_name, user_code, initial_password}], errors: [{line, code, message}]}` |
-| `GET /api/semesters` | Học kỳ, Học kỳ cũ, Tổng quan | | `[{id, code, name, start_date, end_date, is_current, periods: [{id, name, description, milestones: [...]}]}]` |
+| `GET /api/semesters` | Học kỳ, Học kỳ cũ, Tổng quan | | `[{id, code, name, start_date, end_date, is_current, is_archived, periods: [{id, name, description, milestones: [...]}]}]` |
 | `POST /api/semesters`, `PUT /api/semesters/{id}` | Học kỳ | `{code, name, start_date, end_date, is_current}` | semester |
 | `POST /api/semesters/{id}/periods`, `PUT /api/periods/{id}` | Học kỳ | `{name, description, milestones: [...]}` | period |
-| `GET /api/semesters/{id}/archive` | Học kỳ cũ | | `{topics: [{id, title, lecturer, max_students, registered, status}], projects: [{id, topic, advisor, students[], status, final_score}]}` — gồm cả đề tài `CLOSED`; ẩn điểm với tài khoản chỉ là sinh viên |
+| `GET /api/semesters/{id}/archive` | Học kỳ cũ | | Chỉ chọn kỳ có `is_archived = true`. `topics` gồm mọi trạng thái. `projects[].final_score` là điểm trung bình nhóm khi đủ điểm đã chốt, hiển thị `—` nếu chưa có. Tài khoản chỉ là sinh viên không thấy cột điểm. |
 | `GET /api/announcements` | Tổng quan | | `[{id, source, title, body, pinned, created_at}]` — thông báo của người đang đăng nhập |
 | `GET /api/topics` | Danh sách đề tài, Đăng ký nguyện vọng | | `{period, topics: [{id, title, description, required_skills, max_students, approved_count, pending_count, is_full, lecturer: {...}, department_name, my_registration}]}` |
 | `GET /api/topics/mine` | Đề tài của tôi, Tổng quan | | như trên, mọi trạng thái, kèm `reviews[]`, `students[]` |

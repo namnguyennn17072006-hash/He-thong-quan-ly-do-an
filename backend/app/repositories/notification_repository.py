@@ -29,6 +29,21 @@ class NotificationRepository(BaseRepository):
             },
         )
 
+    def retire_grade_publications(self, council_id: int, student_ids: list[int]) -> None:
+        """Giữ lịch sử và trạng thái đã đọc khi hội đồng mở khóa điểm."""
+        if not student_ids:
+            return
+        self.execute(
+            """
+                UPDATE notifications
+                SET title = 'Thông báo điểm đã hết hiệu lực',
+                    body = 'Kết quả của lần công bố này đã được thu hồi.'
+                WHERE type = 'GRADE_PUBLISHED' AND ref_type = 'DEFENSE_COUNCIL'
+                  AND ref_id = :council_id AND user_id IN :student_ids
+            """,
+            {"council_id": council_id, "student_ids": student_ids},
+        )
+
     def list_for_user(self, user_id: int, *, unread_only: bool = False, limit: int = 50) -> list[dict]:
         unread_sql = "AND is_read = 0" if unread_only else ""
         return self.fetch_all(

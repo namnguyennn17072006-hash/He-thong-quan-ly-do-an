@@ -17,13 +17,51 @@ pip install -r requirements.txt
 
 Không cần `playwright install` vì script dùng Edge có sẵn trên máy (`channel="msedge"`).
 
-## Chạy
+## Kiểm tra riêng FIX-04 đến FIX-08
 
-Hệ thống phải chạy ở `http://127.0.0.1:8000`. Mọi script cần **DB vừa reset** vì dữ liệu bị thay đổi trong lúc test:
+Chạy trong PowerShell tại `tests/e2e` sau khi kích hoạt môi trường Python. Cần Docker Compose từ 2.24.4 để dùng `!override` trong [compose.fix.yaml](compose.fix.yaml). Mỗi bài dùng một project Compose riêng, chỉ mở cổng web trên máy cục bộ. Không cần dừng ứng dụng ở cổng 8000.
+
+| Bài | Cổng web | Script | Nội dung kiểm tra |
+|---|---:|---|---|
+| FIX-04 | 18004 | `sprint-5/check_fix04.py` | Chốt điểm hội đồng ATKGS01, mở khóa, sửa và chốt lại. Kiểm tra điểm và thông báo của sinh viên. |
+| FIX-05 | 18005 | `sprint-2/check_fix05.py` | Chuyển giao chức vụ, hiển thị bộ môn và khoa, nhập tài khoản, đổi mật khẩu, duyệt và đăng ký đề tài. |
+| FIX-06 | 18006 | `sprint-3/check_fix06.py` | Yêu cầu chủ đề hợp lệ khi tạo, duyệt và gửi lại đề tài. Kiểm tra đăng ký sau khi duyệt. |
+| FIX-07 | 18307 | `sprint-2/check_fix07.py` | Hủy cảnh báo khi nhập nhầm ngày, lưu trữ học kỳ từ tab khác và kiểm tra biểu mẫu cũ bị từ chối với HTTP 409. |
+| FIX-08 | 18008 | `sprint-5/check_fix08.py` | Nhập điểm, đối chiếu làm tròn trên trang Chủ tịch và sinh viên, sau đó mở khóa hội đồng. |
+
+Các script thay đổi dữ liệu. FIX-05 và FIX-06 còn dùng `docker exec` để chỉnh mốc thời gian trong `fix05_mysql` và `fix06_mysql`. Giữ nguyên tên project và cổng tương ứng. Dành riêng các tên `fix04` đến `fix08` cho dữ liệu thử.
+
+Đặt `$id` thành `04`, `05`, `06`, `07` hoặc `08` rồi chạy cả khối sau. Mỗi lần chạy cần một bộ dữ liệu mẫu mới. Kết quả in ra terminal. Lệnh `down -v` trong khối này xóa cả MySQL và tệp tải lên của **project thử đã chọn**.
+
+```powershell
+$id = '05'
+$scripts = @{
+    '04' = 'sprint-5/check_fix04.py'
+    '05' = 'sprint-2/check_fix05.py'
+    '06' = 'sprint-3/check_fix06.py'
+    '07' = 'sprint-2/check_fix07.py'
+    '08' = 'sprint-5/check_fix08.py'
+}
+if (-not $scripts.ContainsKey($id)) { throw 'Mã FIX không hợp lệ' }
+$env:FIX_PORT = if ($id -eq '07') { '18307' } else { "180$id" }
+$dc = @('compose', '-p', "fix$id", '-f', '../../docker-compose.yml', '-f', 'compose.fix.yaml')
+docker @dc up -d --build --wait
+if ($LASTEXITCODE) { throw 'Không khởi động được môi trường thử' }
+try {
+    python -X utf8 $scripts[$id]
+    if ($LASTEXITCODE) { throw "FIX-$id thất bại" }
+} finally {
+    docker @dc down -v
+}
+```
+
+## Chạy bộ kiểm thử theo Sprint
+
+Các script bên dưới dùng `http://127.0.0.1:8000`. Chỉ chạy trên môi trường thử có thể xóa dữ liệu. **Lệnh sau xóa volume MySQL và tệp đã nộp của project mặc định.** Chạy từ thư mục gốc để nạp lại dữ liệu mẫu trước mỗi bài yêu cầu reset.
 
 ```powershell
 docker compose down -v
-docker compose up -d --build
+docker compose up -d --build --wait
 ```
 
 | Sprint | Lệnh (chạy trong `tests/e2e`) | Ghi chú |

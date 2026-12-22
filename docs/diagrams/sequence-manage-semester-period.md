@@ -12,6 +12,7 @@ sequenceDiagram
   participant DEP as dependencies.py
   participant DB as MySQL
 
+  Note over UI,DB: Kỳ lưu trữ chỉ đọc. Ẩn nút sửa kỳ và thêm/sửa đợt. API kiểm tra lại trong giao dịch, trả 409 nếu đã lưu trữ.
   Note over AS,DB: Pha 1 - Tạo Học kỳ (POST /api/semesters)
   AS->>UI: openSemesterForm() → nhập mã, tên, ngày bắt đầu/kết thúc, chọn hiện tại
   UI->>UI: Kiểm tra form phía trình duyệt
@@ -39,6 +40,7 @@ sequenceDiagram
         R->>DB: COMMIT
         R->>R: _get_semester_or_404(db, semester_id)
         R-->>UI: 201 Created SemesterOut
+        UI->>R: GET /api/semesters để cập nhật trạng thái lưu trữ
         UI->>UI: render() + GPM.toast("Đã tạo ...")
       end
     end
@@ -54,6 +56,10 @@ sequenceDiagram
     SCH-->>UI: 422 Lỗi thứ tự hoặc thời gian mốc
     UI->>UI: GPM.formError(form, message)
   else Dữ liệu hợp lệ
+    R->>DB: require_writable_semester(semester_id)
+    break Học kỳ đã lưu trữ
+      R-->>UI: 409 Học kỳ chỉ đọc
+    end
     R->>R: _get_semester_or_404(db, semester_id)
     R->>DB: SELECT semester + periods + milestones
     alt Không tìm thấy học kỳ

@@ -12,7 +12,8 @@ from app.repositories.user_repository import UserRepository
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/auth/login")
 
 
-def get_current_user(token: str = Depends(oauth2_scheme), db: Session = Depends(get_db)) -> dict:
+def get_authenticated_user(token: str = Depends(oauth2_scheme), db: Session = Depends(get_db)) -> dict:
+    """Allow pending password changes only for profile and password endpoints."""
     credentials_error = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
         detail="Thông tin xác thực không hợp lệ hoặc đã hết hạn",
@@ -30,6 +31,16 @@ def get_current_user(token: str = Depends(oauth2_scheme), db: Session = Depends(
 
     roles = user_repo.get_role_codes(user_id)
     return {**user, "roles": roles}
+
+
+def get_current_user(user: dict = Depends(get_authenticated_user)) -> dict:
+    if user["must_change_password"]:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Bạn cần đổi mật khẩu trước khi tiếp tục.",
+            headers={"X-Password-Change-Required": "true"},
+        )
+    return user
 
 
 def require_roles(*allowed_roles: str) -> Callable:

@@ -19,16 +19,22 @@ Chạy (cần stack đang chạy với dữ liệu mẫu):
 Mỗi test tự tạo dữ liệu riêng và tự dọn (hoặc chạy trong giao dịch rồi ROLLBACK), không làm hỏng dữ liệu demo.
 """
 from concurrent.futures import ThreadPoolExecutor
+from decimal import Decimal
 from datetime import datetime
 import json
 import threading
 import unittest
 import urllib.error
 import urllib.request
+from uuid import uuid4
 
+from fastapi import HTTPException
 from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
+from sqlalchemy.orm import Session
 
+from app.api.routes.defense import council_score_rows
+from app.core.semester_guard import require_writable_semester
 from app.db.session import engine
 
 BASE = "http://localhost:8000/api"
@@ -130,6 +136,32 @@ class MySQLTestCase(unittest.TestCase):
 # 1. Trigger & ràng buộc của MySQL (chạy trong giao dịch, ROLLBACK)
 # =====================================================================
 class TriggerTests(MySQLTestCase):
+    def test_pending_rank_is_unique_only_within_period(self):
+        # All writes, including the extra topics, roll back with the session.
+        with Session(engine) as db:
+            def topic(period):
+                return db.execute(text("""
+                    INSERT INTO topics (period_id, department_id, lecturer_id, theme_id, title, description, status)
+                    VALUES (:period, 2, 12, 7, 'FIX-16', 'Test registration scope', 'APPROVED')
+                """), {"period": period}).lastrowid
+
+            def register(tid):
+                return db.execute(text("""
+                    INSERT INTO topic_registrations (topic_id, student_id, preference_rank)
+                    VALUES (:tid, 27, 1)
+                """), {"tid": tid}).lastrowid
+
+            old = register(topic(1))
+            current = register(topic(2))
+            rows = db.execute(text("""
+                SELECT period_id, status FROM topic_registrations WHERE id IN (:old, :current)
+                ORDER BY period_id
+            """), {"old": old, "current": current}).all()
+            self.assertEqual(rows, [(1, "PENDING"), (2, "PENDING")])
+            with self.assertRaises(DBAPIError) as err:
+                register(topic(2))
+            self.assertIn("uq_reg_student_pending_rank", str(err.exception))
+
     def test_registration_triggers(self):
         # Đề tài 2 (tối đa 2 SV) đã nhận đủ Đức + Trang
         self.assertBlocked(
@@ -332,9 +364,9 @@ class Sprint2Tests(MySQLTestCase):
         new = f"itest.{stamp}@sis.demo.edu.vn"
         max_batch = scalar("SELECT COALESCE(MAX(id), 0) FROM user_import_batches")
         rows = [
-            {"line": 2, "email": new, "full_name": "Sinh viên Test", "user_code": f"T{stamp}", "roles": ["STUDENT"]},
-            {"line": 3, "email": new, "full_name": "Sinh viên Test Trùng", "user_code": f"U{stamp}", "roles": ["STUDENT"]},
-            {"line": 4, "email": "quan.lm234906@sis.demo.edu.vn", "full_name": "Đã có", "user_code": f"V{stamp}", "roles": ["STUDENT"]},
+            {"line": 2, "email": new, "full_name": "Sinh viên Test", "user_code": f"T{stamp}", "roles": ["STUDENT"], "department_code": "CS"},
+            {"line": 3, "email": new, "full_name": "Sinh viên Test Trùng", "user_code": f"U{stamp}", "roles": ["STUDENT"], "department_code": "CS"},
+            {"line": 4, "email": "quan.lm234906@sis.demo.edu.vn", "full_name": "Đã có", "user_code": f"V{stamp}", "roles": ["STUDENT"], "department_code": "CS"},
         ]
         try:
             code, data = call("admin@demo.edu.vn", "POST", "/users/import", {"file_name": "itest.xlsx", "rows": rows})
@@ -346,13 +378,26 @@ class Sprint2Tests(MySQLTestCase):
             sql("DELETE e FROM user_import_errors e JOIN user_import_batches b ON b.id = e.batch_id WHERE b.id > :m", {"m": max_batch})
             sql("DELETE FROM user_import_batches WHERE id > :m", {"m": max_batch})
 
+    def test_concurrent_department_heads(self):
+        code = "IT" + datetime.now().strftime("%H%M%S%f")
+        dept = sql("INSERT INTO departments (code, name) VALUES (:code, :code)", {"code": code}).lastrowid
+        people = [dict(full_name="Test", email=f"{code}{i}@demo.edu.vn", password="Password@123",
+                       roles=["HEAD_OF_DEPT"], department_id=dept, user_code=f"{code}{i}") for i in range(2)]
+        try:
+            replies = at_once(*[("admin@demo.edu.vn", "POST", "/users", p) for p in people])
+            self.assertEqual(sorted(r[0] for r in replies), [201, 409], replies)
+            self.assertEqual(scalar("SELECT COUNT(*) FROM lecturer_profiles WHERE department_id=:id", {"id": dept}), 1)
+        finally:
+            self._delete_users([p["email"] for p in people])
+            sql("DELETE FROM departments WHERE id=:id", {"id": dept})
+
     def test_import_same_email_at_once(self):
         """Hai quản trị nhập CÙNG LÚC hai file có chung một email mới -> chỉ tạo 1 tài khoản, file kia báo trùng (không lỗi 500)."""
         stamp = datetime.now().strftime("%H%M%S%f")[:10]
         new = f"itest.c{stamp}@sis.demo.edu.vn"
         max_batch = scalar("SELECT COALESCE(MAX(id), 0) FROM user_import_batches")
         body = lambda code: {"file_name": "itest.xlsx", "rows": [  # noqa: E731
-            {"line": 2, "email": new, "full_name": "Sinh viên Đồng thời", "user_code": code, "roles": ["STUDENT"]}]}
+            {"line": 2, "email": new, "full_name": "Sinh viên Đồng thời", "user_code": code, "roles": ["STUDENT"], "department_code": "CS"}]}
         try:
             results = at_once(("admin@demo.edu.vn", "POST", "/users/import", body(f"A{stamp}")),
                               ("admin@demo.edu.vn", "POST", "/users/import", body(f"B{stamp}")))
@@ -368,6 +413,31 @@ class Sprint2Tests(MySQLTestCase):
 # =====================================================================
 # 2c. Sprint 3 — phân công sau hạn đăng ký
 # =====================================================================
+class TopicThemeTests(MySQLTestCase):
+    def test_theme_deactivated_before_review(self):
+        stamp = datetime.now().strftime("%H%M%S%f")
+        theme = sql("INSERT INTO topic_themes (code,name,faculty_id) VALUES (:code,:code,1)",
+                    {"code": "T" + stamp}).lastrowid
+        topic = None
+        try:
+            topic = sql("""INSERT INTO topics
+                (period_id, department_id, lecturer_id, theme_id, title, description, max_students, status)
+                VALUES (2,1,3,:theme,:title,'Kiểm thử duyệt khi chủ đề ngừng hoạt động',1,'PENDING_APPROVAL')""",
+                        {"theme": theme, "title": "Test " + stamp}).lastrowid
+            sql("UPDATE topic_themes SET is_active=0 WHERE id=:id", {"id": theme})
+            path = f"/topics/{topic}/review"
+            head = "duc.tv@demo.edu.vn"
+            self.assertEqual(call(head, "POST", path, {"decision": "APPROVED"})[0], 400)
+            self.assertEqual(scalar("SELECT COUNT(*) FROM topic_reviews WHERE topic_id=:id", {"id": topic}), 0)
+            status, data = call(head, "POST", path, {"decision": "REVISION_REQUESTED", "note": "Chọn lại chủ đề"})
+            self.assertEqual(status, 200, data)
+        finally:
+            if topic:
+                sql("DELETE FROM topic_reviews WHERE topic_id=:id", {"id": topic})
+                sql("DELETE FROM topics WHERE id=:id", {"id": topic})
+            sql("DELETE FROM topic_themes WHERE id=:id", {"id": theme})
+
+
 class Sprint3AssignTests(MySQLTestCase):
     def test_two_heads_assign_same_student_at_once(self):
         """PB-09: hai CNBM cùng lúc phân công một sinh viên vào đề tài bộ môn mình -> chỉ một người được."""
@@ -462,6 +532,30 @@ class Sprint4Tests(MySQLTestCase):
 # 3. Câu SQL chạy được trên MySQL: các API chính của mọi vai trò
 # =====================================================================
 class EndpointSmokeTests(MySQLTestCase):
+    def test_archive_after_transaction_snapshot(self):
+        # A transaction started before archival must recheck the committed semester state.
+        staff = "ha.nguyen@demo.edu.vn"
+        body = {"code": uuid4().hex[:10], "name": "Test archive",
+                "start_date": "2099-01-01", "end_date": "2099-06-01"}
+        status, semester = call(staff, "POST", "/semesters", body)
+        self.assertEqual(status, 201, semester)
+        sid = semester["id"]
+        try:
+            with Session(engine) as db:
+                db.execute(text("SELECT end_date FROM semesters WHERE id=:sid"), {"sid": sid}).one()
+                body.update(start_date="2000-01-01", end_date="2000-06-01")
+                status, archived = call(staff, "PUT", f"/semesters/{sid}", body)
+                self.assertEqual(status, 200, archived)
+                self.assertTrue(archived["is_archived"])
+                with self.assertRaises(HTTPException) as exc:
+                    require_writable_semester(db, semester_id=sid)
+                self.assertEqual(exc.exception.status_code, 409)
+            status, error = call(staff, "PUT", f"/semesters/{sid}", body)
+            self.assertEqual(status, 409, error)
+            self.assertIn("Học kỳ đã được lưu trữ", error["detail"])
+        finally:
+            sql("DELETE FROM semesters WHERE id=:sid", {"sid": sid})
+
     def test_main_endpoints_per_role(self):
         cases = {
             "quan.lm234906@sis.demo.edu.vn": ["/topics", "/topics/themes", "/registrations/me", "/defense/me?as_role=STUDENT"],
@@ -521,6 +615,20 @@ class EndpointSmokeTests(MySQLTestCase):
 # 4. Luồng Sprint 5 trên MySQL: gợi ý -> tạo -> chốt -> mở lại
 # =====================================================================
 class DefenseFlowTests(MySQLTestCase):
+    def test_decimal_scores_from_mysql(self):
+        # Session.close rolls back these changes to the demo sheets.
+        with Session(engine) as db:
+            db.execute(text("""
+                UPDATE grades SET total_score = CASE
+                    WHEN grader_role <> 'COUNCIL' THEN 7.00
+                    WHEN grader_id = 12 THEN 7.44 ELSE 7.45 END
+                WHERE project_id = 5 AND student_id = 30
+            """))
+            row = next(r for r in council_score_rows(db, [1]) if r["student_id"] == 30)
+            self.assertIsInstance(row["advisor"]["score"], Decimal)
+            self.assertEqual(row["council_score"], Decimal("7.45"))
+            self.assertEqual(row["final_score"], Decimal("7.2"))
+
     def test_suggest_create_approve_reopen(self):
         code_name = f"DLL{datetime.now().strftime('%H%M%S')}"
         body = {"date": "2027-01-08", "start_time": "13:30", "end_time": "16:00", "slot_minutes": 40,

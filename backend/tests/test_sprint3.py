@@ -6,6 +6,7 @@ import sqlite3
 import unittest
 from datetime import date, datetime, timedelta
 
+from tests.archive_checks import assert_archived_writes_blocked
 from sqlalchemy import create_engine, event, text
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
@@ -88,6 +89,9 @@ class Sprint3Tests(unittest.TestCase):
                 "INSERT INTO period_milestones (period_id, type, name, start_at, end_at) VALUES "
                 "(1,'TOPIC_PROPOSAL','GV đề xuất đề tài','2000-01-01 00:00:00','2000-01-02 00:00:00'),"
                 "(1,'TOPIC_REGISTRATION','Sinh viên đăng ký đề tài','2000-01-03 00:00:00','2000-01-04 00:00:00')",
+                "INSERT INTO faculties (id, code, name) VALUES (1,'KHMT','Khoa học máy tính')",
+                "INSERT INTO topic_themes (id, code, name, faculty_id, is_active) VALUES "
+                "(1,'AI','AI',1,1),(2,'OFF','Inactive',1,0),(3,'NONE','Unassigned',NULL,1)",
                 "INSERT INTO topics (id, period_id, department_id, lecturer_id, title, description, max_students, status) VALUES "
                 "(1,1,1,3,'Đề tài một chỗ','Mô tả đề tài một chỗ cho sinh viên',1,'APPROVED'),"
                 "(2,1,1,3,'Đề tài hai chỗ','Mô tả đề tài hai chỗ cho sinh viên',2,'APPROVED'),"
@@ -135,12 +139,73 @@ class Sprint3Tests(unittest.TestCase):
         with self.SessionLocal() as db:
             return list(db.execute(text("SELECT type FROM notifications WHERE user_id = :u ORDER BY id"), {"u": user_id}).scalars())
 
+    def test_archive_protects_period_topics_and_registrations(self):
+        self._windows("closed", "open")
+        self.assertEqual(self.call(SV_A, "PUT", "/api/registrations/me", {"preferences": [{"topic_id": 1}]})[0], 200)
+        reg = f"/api/registrations/{self.reg_id(SV_A, 1)}"
+        with self.SessionLocal() as db:
+            db.execute(text("UPDATE semesters SET is_current=0, end_date='2001-01-01', start_date='2000-01-01'"))
+            db.commit()
+
+        semester = {"code": "20261", "name": "Kích hoạt lại", "start_date": "2000-01-01",
+                    "end_date": "2001-01-01", "is_current": True}
+        self.assertEqual(self.call(HEAD_CE, "POST", "/api/topics/4/review", {"decision": "APPROVED"})[0], 403)
+        assert_archived_writes_blocked(self, [
+            (STAFF, "PUT", "/api/semesters/1", semester),
+            (STAFF, "POST", "/api/semesters/1/periods", {"name": "Đợt mới"}),
+            (STAFF, "PUT", "/api/periods/1", {"name": "Đổi tên"}),
+            (GV_CS, "DELETE", "/api/topics/4", None),
+            (HEAD_CS, "POST", "/api/topics/4/review", {"decision": "APPROVED"}),
+            (SV_A, "POST", reg + "/cancel", None),
+            (GV_CS, "POST", reg + "/decision", {"decision": "APPROVED"}),
+            (GV_CS, "POST", reg + "/decision", {"decision": "REJECTED", "note": "Không phù hợp"}),
+        ], ["semesters", "thesis_periods", "period_milestones", "topics", "topic_reviews",
+            "topic_registrations", "thesis_projects", "notifications"])
+
+        # Học kỳ tương lai chưa kích hoạt vẫn được chuẩn bị đợt.
+        code, future = self.call(STAFF, "POST", "/api/semesters", {
+            "code": "20991", "name": "Kỳ mới", "start_date": "2099-01-01", "end_date": "2099-06-01",
+        })
+        self.assertEqual(code, 201, future)
+        self.assertEqual(self.call(STAFF, "POST", f"/api/semesters/{future['id']}/periods", {"name": "Đợt mới"})[0], 201)
+
     # =================================================================
     # S3.1 — Đề xuất & duyệt đề tài
     # =================================================================
+    def test_theme_required_on_create_and_edit(self):
+        self._windows("open", "upcoming")
+        status, themes = self.call(GV_CS, "GET", "/api/topics/themes")
+        self.assertEqual(status, 200)
+        self.assertEqual([(t["id"], t["faculty_code"]) for t in themes], [(1, "KHMT")])
+        body = {"title": "Đề tài kiểm thử", "description": "Kiểm tra dữ liệu chủ đề khi lưu đề tài"}
+        for method, path in [("POST", "/api/topics"), ("PUT", "/api/topics/4")]:
+            self.assertEqual(self.call(GV_CS, method, path, body)[0], 422)
+            for theme, expected in [(None, 422), (0, 422), (-1, 422), (True, 422), (99, 400), (2, 400), (3, 400)]:
+                with self.subTest(method=method, theme=theme):
+                    self.assertEqual(self.call(GV_CS, method, path, dict(body, theme_id=theme))[0], expected)
+        with self.SessionLocal() as db:
+            self.assertEqual(db.execute(text("SELECT COUNT(*) FROM topics")).scalar_one(), 4)
+            self.assertIsNone(db.execute(text("SELECT theme_id FROM topics WHERE id=4")).scalar_one())
+
+    def test_invalid_theme_blocks_only_approval(self):
+        self._windows("open", "upcoming")
+        path = "/api/topics/4/review"
+        for theme in (None, 2, 3):
+            with self.SessionLocal() as db:
+                db.execute(text("UPDATE topics SET theme_id=:theme WHERE id=4"), {"theme": theme})
+                db.commit()
+            status, error = self.call(HEAD_CS, "POST", path, {"decision": "APPROVED"})
+            self.assertEqual(status, 400, error)
+            self.assertIn("cập nhật chủ đề", error["detail"])
+        with self.SessionLocal() as db:
+            self.assertEqual(db.execute(text("SELECT COUNT(*) FROM topic_reviews")).scalar_one(), 0)
+            self.assertEqual(db.execute(text("SELECT status FROM topics WHERE id=4")).scalar_one(), "PENDING_APPROVAL")
+        self.assertNotIn("TOPIC_REVIEWED", self.notifications(3))
+        self.assertEqual(self.call(HEAD_CS, "POST", path, {"decision": "REJECTED", "note": "Thiếu khoa"})[0], 200)
+
     def test_topic_proposal_review_and_resubmit(self):
         self._windows("open", "upcoming")
-        new_topic = {"title": "Nhận dạng cử chỉ", "description": "Nhận dạng ngôn ngữ cử chỉ hỗ trợ người khiếm thính",
+        new_topic = {"theme_id": 1, "title": "Nhận dạng cử chỉ", "description": "Nhận dạng ngôn ngữ cử chỉ hỗ trợ người khiếm thính",
                      "required_skills": "Python, PyTorch", "max_students": 2}
 
         # Chỉ giảng viên được đề xuất; dữ liệu sai trả 422 với thông báo tiếng Việt
@@ -225,6 +290,30 @@ class Sprint3Tests(unittest.TestCase):
     # =================================================================
     # S3.2 — Sinh viên đăng ký nguyện vọng
     # =================================================================
+    def test_pending_preference_in_archived_period(self):
+        self._windows("closed", "open")
+        with self.SessionLocal() as db:
+            db.execute(text("INSERT INTO semesters (id,code,name,start_date,end_date,is_current) "
+                            "VALUES (2,'20001','Archived','2000-01-01','2000-06-01',0)"))
+            db.execute(text("INSERT INTO thesis_periods (id,semester_id,name) VALUES (2,2,'Old')"))
+            db.execute(text("INSERT INTO topics (id,period_id,department_id,lecturer_id,title,description,max_students,status) "
+                            "VALUES (5,2,1,3,'Old topic','Old description',1,'APPROVED')"))
+            old = db.execute(text("INSERT INTO topic_registrations (topic_id,student_id,preference_rank) "
+                                  "VALUES (5,10,1)")).lastrowid
+            db.commit()
+        code, data = self.call(SV_A, "PUT", "/api/registrations/me", {"preferences": [{"topic_id": 1}]})
+        self.assertEqual(code, 200, data)
+        self.assertEqual(list(self.regs_of(SV_A)), [1])
+        _, incoming = self.call(GV_CS, "GET", "/api/registrations/incoming")
+        current = next(t for t in incoming["topics"] if t["id"] == 1)["registrations"][0]
+        self.assertEqual(current["other_pending"], 0)
+        self.assertEqual(self.call(SV_A, "POST", f"/api/registrations/{old}/cancel")[0], 409)
+        self.assertEqual(self.call(GV_CS, "POST", f"/api/registrations/{current['id']}/decision",
+                                   {"decision": "APPROVED"})[0], 200)
+        with self.SessionLocal() as db:
+            self.assertEqual(db.execute(text("SELECT status FROM topic_registrations WHERE id=:id"),
+                                        {"id": old}).scalar_one(), "PENDING")
+
     def test_student_preferences_rules(self):
         self._windows("closed", "closed")
         code, data = self.call(SV_A, "PUT", "/api/registrations/me", {"preferences": [{"topic_id": 1}]})

@@ -1,9 +1,14 @@
 from datetime import date, datetime, timedelta, timezone
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, computed_field, model_validator
 
 LOCAL_TZ = timezone(timedelta(hours=7))
+
+
+def semester_is_archived(is_current: bool, end_date: date) -> bool:
+    return not is_current and end_date < datetime.now(LOCAL_TZ).date()
+
 
 MILESTONE_DEFAULT_NAMES = {
     "TOPIC_PROPOSAL": "GV đề xuất đề tài",
@@ -56,6 +61,11 @@ class SemesterOut(ORMModel):
     end_date: date
     is_current: bool
     periods: list[PeriodOut] = Field(default_factory=list)
+
+    @computed_field
+    @property
+    def is_archived(self) -> bool:
+        return semester_is_archived(self.is_current, self.end_date)
 
 
 class MilestoneIn(BaseModel):

@@ -21,7 +21,7 @@ services:
     ports:
       - "${MYSQL_PORT:-3306}:3306"
     volumes:
-      - mysql_data:/var/lib/mysql
+      - mysql_demo:/var/lib/mysql
       # Các file .sql trong thư mục này chạy THEO THỨ TỰ TÊN, chỉ ở lần khởi tạo đầu tiên (volume trống)
       - ./db/init:/docker-entrypoint-initdb.d:ro
     healthcheck:
@@ -45,4 +45,4 @@ services:
       - "${ADMINER_PORT:-8081}:8080"
 
 volumes:
-  mysql_data:
+  mysql_demo:

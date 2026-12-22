@@ -40,16 +40,104 @@ def _resolve_role_ids(role_codes: list[str], role_map: dict[str, int]) -> list[i
     return [role_map[code] for code in role_codes]
 
 
-def _resolve_department_id(db: Session, department_id: int | None) -> int | None:
-    if department_id is not None:
-        exists = db.execute(
-            text("SELECT id FROM departments WHERE id = :id"),
-            {"id": department_id},
-        ).first()
-        if exists is None:
-            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Không tìm thấy khoa/bộ môn")
-        return department_id
-    return db.execute(text("SELECT id FROM departments ORDER BY id LIMIT 1")).scalar()
+def _lock_assignments(db: Session) -> None:
+    # Authentication already opened a repeatable-read snapshot. Start fresh and
+    # serialize admin edits before reading ownership (including vacant units).
+    if db.get_bind().dialect.name == "mysql":
+        db.rollback()
+        db.execute(text("SELECT id FROM roles WHERE code='HEAD_OF_DEPT' FOR UPDATE")).one()
+
+
+def _units(db: Session) -> dict:
+    departments = db.execute(text("""
+        SELECT d.id, d.code, d.name, h.user_id AS head_id
+        FROM departments d LEFT JOIN (
+            SELECT lp.department_id, lp.user_id FROM lecturer_profiles lp
+            JOIN user_roles ur ON ur.user_id=lp.user_id JOIN roles r ON r.id=ur.role_id
+            WHERE r.code='HEAD_OF_DEPT'
+        ) h ON h.department_id=d.id ORDER BY d.id
+    """)).mappings().all()
+    faculties = db.execute(text("SELECT id, code, name, head_id FROM faculties ORDER BY id")).mappings().all()
+    return {"departments": departments, "faculties": faculties}
+
+
+@router.get("/units")
+def list_units(_: dict = Depends(require_roles("ADMIN")), db: Session = Depends(get_db)):
+    return _units(db)
+
+
+def _prepare_assignment(
+    db: Session, payload: UserCreateRequest | UserUpdateRequest, roles: list[str],
+    code: str | None, existing: dict | None = None,
+) -> tuple[list[str], int | None, set[int]]:
+    previous = existing or {}
+    uid = previous.get("id")
+    roles = list(roles)
+    if {"HEAD_OF_DEPT", "HEAD_OF_FACULTY"}.intersection(roles) and "LECTURER" not in roles:
+        roles.append("LECTURER")
+    if "LECTURER" in roles and "STUDENT" in roles:
+        raise HTTPException(400, "Mỗi tài khoản chỉ có một hồ sơ sinh viên hoặc giảng viên")
+    units = _units(db)
+    dept = payload.department_id if "department_id" in payload.model_fields_set else previous.get("department_id")
+    faculties = set(payload.faculty_ids if payload.faculty_ids is not None else previous.get("faculty_ids", []))
+    active = payload.is_active if payload.is_active is not None else previous.get("is_active", True)
+    if existing:
+        loses_faculty = previous["faculty_ids"] and (
+            not active or "HEAD_OF_FACULTY" not in roles or not faculties.issuperset(previous["faculty_ids"])
+        )
+        loses_department = "HEAD_OF_DEPT" in previous["roles"] and previous["department_id"] and (
+            not active or "HEAD_OF_DEPT" not in roles or dept != previous["department_id"]
+        )
+        if loses_faculty or loses_department:
+            raise HTTPException(409, "Hãy chuyển giao chức vụ cho người khác trước khi thay đổi tài khoản")
+    if not active and {"HEAD_OF_FACULTY", "HEAD_OF_DEPT"}.intersection(roles):
+        raise HTTPException(400, "Chỉ bổ nhiệm tài khoản đang hoạt động")
+    if _profile_kind_for_roles(roles):
+        if not code:
+            raise HTTPException(409 if existing and previous["user_code"] else 400, "Cần mã số sinh viên hoặc giảng viên")
+        if dept not in {d["id"] for d in units["departments"]}:
+            raise HTTPException(400, "Cần chọn bộ môn hợp lệ")
+    if bool(faculties) != ("HEAD_OF_FACULTY" in roles) or not faculties.issubset(
+        f["id"] for f in units["faculties"]
+    ):
+        raise HTTPException(400, "Chọn khoa phụ trách phù hợp với vai trò Chủ nhiệm khoa")
+
+    changes = {}
+    seen = set()
+    for kind, targets in (("departments", {dept} if "HEAD_OF_DEPT" in roles else set()),
+                          ("faculties", faculties)):
+        for unit in units[kind]:
+            if unit["id"] not in targets:
+                continue
+            key = f"{kind}:{unit['id']}"
+            owner = unit["head_id"]
+            if key in seen:
+                raise HTTPException(409, "Bộ môn có nhiều Chủ nhiệm, cần rà soát dữ liệu trước khi bổ nhiệm")
+            seen.add(key)
+            if owner is not None and owner != uid:
+                changes[key] = owner
+    if changes != payload.confirmed_heads:
+        raise HTTPException(409, "Cần xác nhận đúng người chuyển giao. Hãy tải lại danh sách tài khoản.")
+    return roles, dept, faculties
+
+
+def _apply_assignment(
+    db: Session, uid: int, roles: list[str], code: str | None, faculties: set[int],
+    confirmed_heads: dict[str, int],
+) -> None:
+    staff_code = None if _profile_kind_for_roles(roles) else code
+    db.execute(text("UPDATE users SET staff_code=:code WHERE id=:uid"), {"code": staff_code, "uid": uid})
+    for fid in faculties:
+        db.execute(text("UPDATE faculties SET head_id=:uid WHERE id=:fid"), {"uid": uid, "fid": fid})
+    for unit, old_id in confirmed_heads.items():
+        role = "HEAD_OF_DEPT"
+        if unit.startswith("faculties:"):
+            if db.execute(text("SELECT 1 FROM faculties WHERE head_id=:id"), {"id": old_id}).first():
+                continue
+            role = "HEAD_OF_FACULTY"
+        db.execute(text("""
+            DELETE FROM user_roles WHERE user_id=:id AND role_id=(SELECT id FROM roles WHERE code=:role)
+        """), {"id": old_id, "role": role})
 
 
 def _profile_kind_for_roles(roles: list[str]) -> str | None:
@@ -78,14 +166,17 @@ def _ensure_unique_email_and_code(
 
     if user_code is not None:
         params = {"code": user_code}
+        staff_sql = "SELECT id FROM users WHERE staff_code = :code"
         student_sql = "SELECT user_id FROM student_profiles WHERE student_code = :code"
         lecturer_sql = "SELECT user_id FROM lecturer_profiles WHERE lecturer_code = :code"
         if exclude_user_id is not None:
+            staff_sql += " AND id <> :exclude_id"
             student_sql += " AND user_id <> :exclude_id"
             lecturer_sql += " AND user_id <> :exclude_id"
             params["exclude_id"] = exclude_user_id
         if (
-            db.execute(text(student_sql), params).first() is not None
+            db.execute(text(staff_sql), params).first() is not None
+            or db.execute(text(student_sql), params).first() is not None
             or db.execute(text(lecturer_sql), params).first() is not None
         ):
             raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Mã số đã được dùng cho tài khoản khác")
@@ -116,8 +207,7 @@ def _sync_user_profile(
             )
         return
 
-    resolved_dept = _resolve_department_id(db, department_id)
-    if resolved_dept is None:
+    if department_id is None:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Chưa có dữ liệu khoa/bộ môn để lưu mã số sinh viên hoặc giảng viên",
@@ -128,39 +218,27 @@ def _sync_user_profile(
             if has_lecturer:
                 db.execute(text("DELETE FROM lecturer_profiles WHERE user_id = :id"), {"id": user_id})
             if has_student:
-                if department_id is not None:
-                    db.execute(
-                        text("UPDATE student_profiles SET student_code = :code, department_id = :dept WHERE user_id = :id"),
-                        {"code": user_code, "dept": resolved_dept, "id": user_id},
-                    )
-                else:
-                    db.execute(
-                        text("UPDATE student_profiles SET student_code = :code WHERE user_id = :id"),
-                        {"code": user_code, "id": user_id},
-                    )
+                db.execute(
+                    text("UPDATE student_profiles SET student_code = :code, department_id = :dept WHERE user_id = :id"),
+                    {"id": user_id, "code": user_code, "dept": department_id},
+                )
             else:
                 db.execute(
                     text("INSERT INTO student_profiles (user_id, student_code, department_id) VALUES (:id, :code, :dept)"),
-                    {"id": user_id, "code": user_code, "dept": resolved_dept},
+                    {"id": user_id, "code": user_code, "dept": department_id},
                 )
         else:
             if has_student:
                 db.execute(text("DELETE FROM student_profiles WHERE user_id = :id"), {"id": user_id})
             if has_lecturer:
-                if department_id is not None:
-                    db.execute(
-                        text("UPDATE lecturer_profiles SET lecturer_code = :code, department_id = :dept WHERE user_id = :id"),
-                        {"code": user_code, "dept": resolved_dept, "id": user_id},
-                    )
-                else:
-                    db.execute(
-                        text("UPDATE lecturer_profiles SET lecturer_code = :code WHERE user_id = :id"),
-                        {"code": user_code, "id": user_id},
-                    )
+                db.execute(
+                    text("UPDATE lecturer_profiles SET lecturer_code = :code, department_id = :dept WHERE user_id = :id"),
+                    {"id": user_id, "code": user_code, "dept": department_id},
+                )
             else:
                 db.execute(
                     text("INSERT INTO lecturer_profiles (user_id, lecturer_code, department_id) VALUES (:id, :code, :dept)"),
-                    {"id": user_id, "code": user_code, "dept": resolved_dept},
+                    {"id": user_id, "code": user_code, "dept": department_id},
                 )
     except IntegrityError:
         raise HTTPException(
@@ -249,9 +327,10 @@ def create_user(
     _: dict = Depends(require_roles("ADMIN")),
     db: Session = Depends(get_db),
 ):
-    role_map = _fetch_role_map(db)
-    role_ids = _resolve_role_ids(payload.roles, role_map)
+    _lock_assignments(db)
     _ensure_unique_email_and_code(db, payload.email, payload.user_code)
+    roles, dept, faculties = _prepare_assignment(db, payload, payload.roles, payload.user_code)
+    role_ids = _resolve_role_ids(roles, _fetch_role_map(db))
 
     user_id = _insert_user_record(
         db=db,
@@ -260,12 +339,13 @@ def create_user(
         phone=payload.phone,
         password_hash=hash_password(payload.password),
         role_ids=role_ids,
-        roles=payload.roles,
+        roles=roles,
         user_code=payload.user_code,
-        department_id=payload.department_id,
+        department_id=dept,
         is_active=payload.is_active,
         must_change_password=payload.must_change_password,
     )
+    _apply_assignment(db, user_id, roles, payload.user_code, faculties, payload.confirmed_heads)
     db.commit()
     return _get_user_or_404(db, user_id)
 
@@ -277,6 +357,7 @@ def update_user(
     current_user: dict = Depends(require_roles("ADMIN")),
     db: Session = Depends(get_db),
 ):
+    _lock_assignments(db)
     existing = _get_user_or_404(db, user_id)
     fields = payload.model_fields_set
 
@@ -295,6 +376,9 @@ def update_user(
         exclude_user_id=user_id,
     )
 
+    next_roles, dept, faculties = _prepare_assignment(
+        db, payload, payload.roles or existing["roles"], next_code, existing
+    )
     updates: dict[str, object] = {"id": user_id, "updated_at": datetime.now()}
     set_clauses = ["updated_at = :updated_at"]
 
@@ -313,28 +397,24 @@ def update_user(
     if "new_password" in fields and payload.new_password is not None:
         set_clauses.append("password_hash = :password_hash")
         updates["password_hash"] = hash_password(payload.new_password)
-        if "must_change_password" not in fields:
-            set_clauses.append("must_change_password = 1")
-    if "must_change_password" in fields and payload.must_change_password is not None:
-        set_clauses.append("must_change_password = :must_change_password")
-        updates["must_change_password"] = 1 if payload.must_change_password else 0
+    if payload.new_password is not None or payload.must_change_password:
+        set_clauses.append("must_change_password = 1")
 
     db.execute(text(f"UPDATE users SET {', '.join(set_clauses)} WHERE id = :id"), updates)
 
-    next_roles = existing["roles"]
-    if "roles" in fields and payload.roles is not None:
+    if set(next_roles) != set(existing["roles"]):
         role_map = _fetch_role_map(db)
-        role_ids = _resolve_role_ids(payload.roles, role_map)
+        role_ids = _resolve_role_ids(next_roles, role_map)
         db.execute(text("DELETE FROM user_roles WHERE user_id = :id"), {"id": user_id})
         for role_id in role_ids:
             db.execute(
                 text("INSERT INTO user_roles (user_id, role_id) VALUES (:user_id, :role_id)"),
                 {"user_id": user_id, "role_id": role_id},
             )
-        next_roles = payload.roles
 
-    if "user_code" in fields or "roles" in fields:
-        _sync_user_profile(db, user_id, next_roles, next_code, payload.department_id)
+    if {"user_code", "roles", "department_id"}.intersection(fields):
+        _sync_user_profile(db, user_id, next_roles, next_code, dept)
+    _apply_assignment(db, user_id, next_roles, next_code, faculties, payload.confirmed_heads)
 
     db.commit()
     return _get_user_or_404(db, user_id)
@@ -362,6 +442,7 @@ def import_users(
     db: Session = Depends(get_db),
 ):
     role_map = _fetch_role_map(db)
+    departments = {code.upper(): uid for uid, code in db.execute(text("SELECT id, code FROM departments"))}
     existing_emails = {
         row.lower()
         for row in db.execute(text("SELECT email FROM users")).scalars().all()
@@ -372,6 +453,8 @@ def import_users(
         db.execute(text("SELECT lecturer_code FROM lecturer_profiles")).scalars().all()
     )
 
+    existing_codes.update(db.execute(text("SELECT staff_code FROM users WHERE staff_code IS NOT NULL")).scalars())
+    existing_codes = {code.upper() for code in existing_codes}
     created_records: list[UserImportCreatedOut] = []
     errors: list[UserImportErrorOut] = []
     error_records: list[dict] = []
@@ -383,6 +466,7 @@ def import_users(
         user_code = row.user_code.strip() if row.user_code and row.user_code.strip() else None
         phone = row.phone.strip()[:20] if row.phone and row.phone.strip() else None
         roles = normalize_role_codes(row.roles)
+        dept = departments.get((row.department_code or "").strip().upper())
 
         err_code: str | None = None
         err_msg: str | None = None
@@ -399,7 +483,7 @@ def import_users(
         elif user_code is not None and not USER_CODE_RE.match(user_code):
             err_code = "INVALID_FORMAT"
             err_msg = f"Mã số {user_code} không đúng định dạng"
-        elif user_code is not None and user_code in existing_codes:
+        elif user_code is not None and user_code.upper() in existing_codes:
             err_code = "DUPLICATE_CODE"
             err_msg = f"Mã số {user_code} đã tồn tại"
         elif not roles or any(code not in role_map for code in roles):
@@ -408,6 +492,11 @@ def import_users(
         elif "ADMIN" in roles:
             err_code = "OTHER"
             err_msg = "Không nhập vai trò Quản trị qua file"
+
+        elif roles not in (["STUDENT"], ["LECTURER"]):
+            err_code, err_msg = "INVALID_FORMAT", "Chỉ nhập sinh viên hoặc giảng viên"
+        elif not user_code or not dept:
+            err_code, err_msg = "INVALID_FORMAT", "Thiếu mã số hoặc mã bộ môn không hợp lệ"
 
         if err_code is not None and err_msg is not None:
             errors.append(UserImportErrorOut(line=row.line, code=err_code, message=err_msg))
@@ -432,7 +521,7 @@ def import_users(
                     role_ids=role_ids,
                     roles=roles,
                     user_code=user_code,
-                    department_id=None,
+                    department_id=dept,
                     is_active=True,
                     must_change_password=True,
                 )
@@ -460,7 +549,7 @@ def import_users(
 
         existing_emails.add(email)
         if user_code is not None:
-            existing_codes.add(user_code)
+            existing_codes.add(user_code.upper())
         success_count += 1
         created_records.append(
             UserImportCreatedOut(

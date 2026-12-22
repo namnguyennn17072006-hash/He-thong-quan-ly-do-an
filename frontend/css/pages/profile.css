@@ -1,5 +1,6 @@
 /* S2.1 — Hồ sơ cá nhân */
 .profile-alert { margin-bottom: var(--space-4); }
+.password-required .app-main { margin-left: 0; }
 
 #info { display: flex; flex-direction: column; gap: var(--space-4); }
 

@@ -365,6 +365,7 @@ class ProjectListOut(BaseModel):
 
 
 class ProjectDetailOut(BaseModel):
+    can_revoke_eligibility: bool = False
     id: int
     topic_id: int
     topic_title: str

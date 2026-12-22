@@ -30,6 +30,7 @@ from sqlalchemy.orm import Session
 
 from app.api.dependencies import get_current_user, require_roles
 from app.core.events import DomainEvent, event_bus
+from app.core.semester_guard import require_writable_semester
 from app.db.session import get_db
 from app.repositories.semester_repository import SemesterRepository
 from app.repositories.topic_repository import TOPIC_SELECT, TopicRepository
@@ -323,17 +324,30 @@ def _count_unassigned(db: Session, period_id: int) -> int:
     ).scalar() or 0)
 
 
-def _check_theme(db: Session, theme_id: int | None) -> None:
-    if theme_id is None:
+# R4b: chỉ chọn chủ đề đang hoạt động có khoa phụ trách.
+_AVAILABLE_THEMES = """
+    FROM topic_themes th JOIN faculties f ON f.id = th.faculty_id
+    WHERE th.is_active = 1
+"""
+
+
+def _check_theme(db: Session, theme_id: int | None, *, approving: bool = False) -> None:
+    # Đề tài lịch sử có thể chưa có chủ đề. Khoá tới khi ghi xong để tránh duyệt dữ liệu cũ.
+    if theme_id is not None and db.execute(
+        text(f"SELECT th.id {_AVAILABLE_THEMES} AND th.id = :id{_lock(db)}"), {"id": theme_id}
+    ).first():
         return
-    ok = db.execute(text("SELECT 1 FROM topic_themes WHERE id = :id AND is_active = 1"), {"id": theme_id}).first()
-    if not ok:
-        raise _http(status.HTTP_400_BAD_REQUEST, "Chủ đề không tồn tại hoặc đã ngưng sử dụng")
+    if approving:
+        raise _http(400, "Chủ đề không hợp lệ. Hãy yêu cầu giảng viên cập nhật chủ đề trước khi phê duyệt.")
+    raise _http(400, "Chủ đề không tồn tại, đã ngừng hoạt động hoặc chưa có khoa phụ trách.")
 
 
-@topics_router.get("/themes", summary="Danh mục chủ đề đề tài (dùng khi đề xuất đề tài, lọc, lập hội đồng)")
+@topics_router.get("/themes", summary="Danh mục chủ đề đang hoạt động có khoa phụ trách")
 def list_themes(user: dict = Depends(get_current_user), db: Session = Depends(get_db)):
-    rows = db.execute(text("SELECT id, code, name FROM topic_themes WHERE is_active = 1 ORDER BY sort_order, name")).mappings().all()
+    rows = db.execute(text(f"""
+        SELECT th.id, th.code, th.name, f.code AS faculty_code
+        {_AVAILABLE_THEMES} ORDER BY th.sort_order, th.name
+    """)).mappings()
     return [dict(r) for r in rows]
 
 
@@ -344,6 +358,7 @@ def create_topic(
     db: Session = Depends(get_db),
 ):
     period = _current_period(db)
+    require_writable_semester(db, period_id=period["id"])
     _require_open(period["proposal"], "đề xuất đề tài")
     dept = _lecturer_department(db, user["id"])
     _check_theme(db, payload.theme_id)
@@ -389,6 +404,7 @@ def _own_topic_for_update(db: Session, topic_id: int, user: dict) -> dict:
         raise _http(status.HTTP_404_NOT_FOUND, "Không tìm thấy đề tài")
     if row["lecturer_id"] != user["id"]:
         raise _http(status.HTTP_403_FORBIDDEN, "Bạn chỉ sửa được đề tài của mình")
+    require_writable_semester(db, period_id=row["period_id"])
     return dict(row)
 
 
@@ -459,15 +475,19 @@ def review_topic(
     db: Session = Depends(get_db),
 ):
     row = db.execute(
-        text(f"SELECT id, title, status, department_id, lecturer_id FROM topics WHERE id = :id{_lock(db)}"),
+        text(f"SELECT id, title, status, department_id, lecturer_id, theme_id, period_id FROM topics WHERE id = :id{_lock(db)}"),
         {"id": topic_id},
     ).mappings().first()
     if row is None:
         raise _http(status.HTTP_404_NOT_FOUND, "Không tìm thấy đề tài")
     if row["department_id"] != _lecturer_department(db, user["id"]):
         raise _http(status.HTTP_403_FORBIDDEN, "Đề tài không thuộc bộ môn bạn phụ trách")
+    require_writable_semester(db, period_id=row["period_id"])
     if row["status"] != "PENDING_APPROVAL":
         raise _http(status.HTTP_409_CONFLICT, "Đề tài không còn ở trạng thái chờ duyệt")
+
+    if payload.decision == "APPROVED":
+        _check_theme(db, row["theme_id"], approving=True)
 
     now = _now()
     with _writing(db):
@@ -583,6 +603,7 @@ def save_my_registrations(
     """
     _require_student_profile(db, user["id"])
     period = _current_period(db)
+    require_writable_semester(db, period_id=period["id"])
     _require_open(period["registration"], "đăng ký đề tài")
     sid, pid = user["id"], period["id"]
 
@@ -644,14 +665,19 @@ def cancel_registration(
     user: dict = Depends(require_roles("STUDENT")),
     db: Session = Depends(get_db),
 ):
-    period = _current_period(db)
-    _require_open(period["registration"], "đăng ký đề tài")
     row = db.execute(
-        text(f"SELECT id, student_id, status FROM topic_registrations WHERE id = :id{_lock(db)}"),
+        text(f"""SELECT r.id, r.student_id, r.status, t.period_id
+                 FROM topic_registrations r JOIN topics t ON t.id = r.topic_id
+                 WHERE r.id = :id{_lock(db)}"""),
         {"id": registration_id},
     ).mappings().first()
     if row is None or row["student_id"] != user["id"]:
         raise _http(status.HTTP_404_NOT_FOUND, "Không tìm thấy nguyện vọng")
+    require_writable_semester(db, period_id=row["period_id"])
+    period = _current_period(db)
+    if row["period_id"] != period["id"]:
+        raise _http(status.HTTP_400_BAD_REQUEST, "Nguyện vọng không thuộc đợt đồ án hiện tại")
+    _require_open(period["registration"], "đăng ký đề tài")
     if row["status"] != "PENDING":
         raise _http(status.HTTP_400_BAD_REQUEST, "Chỉ huỷ được nguyện vọng đang chờ giảng viên duyệt")
     with _writing(db):
@@ -702,8 +728,9 @@ def incoming_registrations(user: dict = Depends(require_roles("LECTURER")), db: 
                 SELECT r.id, r.topic_id, r.student_id, u.full_name AS student_name, u.email AS student_email,
                        sp.student_code, sp.class_name, sp.cohort, d.name AS department_name,
                        r.preference_rank, r.message, r.status, r.decision_note, r.decided_at, r.created_at,
-                       (SELECT COUNT(*) FROM topic_registrations o
-                        WHERE o.student_id = r.student_id AND o.status = 'PENDING' AND o.id <> r.id) AS other_pending,
+                       (SELECT COUNT(*) FROM topic_registrations o JOIN topics ot ON ot.id = o.topic_id
+                        WHERE o.student_id = r.student_id AND o.status = 'PENDING' AND o.id <> r.id
+                          AND ot.period_id = :pid) AS other_pending,
                        (SELECT MIN(o.preference_rank) FROM topic_registrations o JOIN topics ot ON ot.id = o.topic_id
                         WHERE o.student_id = r.student_id AND o.status = 'PENDING'
                           AND o.preference_rank < r.preference_rank AND ot.period_id = :pid) AS higher_pending
@@ -762,6 +789,7 @@ def decide_registration(
     if reg is None or reg["lecturer_id"] != user["id"]:
         raise _http(status.HTTP_404_NOT_FOUND, "Không tìm thấy nguyện vọng trong các đề tài của bạn")
 
+    require_writable_semester(db, period_id=reg["period_id"])
     # Khoá đề tài để hai lượt duyệt cùng lúc không vượt số lượng
     topic = db.execute(
         text(f"SELECT id, max_students, status FROM topics WHERE id = :id{_lock(db)}"), {"id": reg["topic_id"]}
@@ -1051,6 +1079,7 @@ def assign_student(
         raise _http(status.HTTP_404_NOT_FOUND, "Không tìm thấy đề tài trong đợt hiện tại")
     if topic["department_id"] != dept:
         raise _http(status.HTTP_403_FORBIDDEN, "Chỉ phân công vào đề tài của bộ môn bạn phụ trách")
+    require_writable_semester(db, period_id=topic["period_id"])
     if topic["status"] != "APPROVED":
         raise _http(status.HTTP_400_BAD_REQUEST, "Chỉ phân công vào đề tài đã được duyệt")
     approved = db.execute(

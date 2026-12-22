@@ -21,6 +21,7 @@ from app.api.routes.topics import _http, _lock, _notify, _now, _writing
 from app.core.config import settings
 from app.core.events import DomainEvent, event_bus
 from app.core.strategies.milestone_schedule import get_milestone_schedule_strategy
+from app.core.semester_guard import require_writable_semester
 from app.db.session import get_db
 from app.repositories.project_repository import ProjectRepository
 from app.repositories.semester_repository import SemesterRepository
@@ -210,6 +211,7 @@ def _require_project_advisor(
     project = _get_project_row(db, project_id, lock=lock)
     if project["advisor_id"] != user["id"]:
         raise _http(status.HTTP_403_FORBIDDEN, "Chỉ giảng viên hướng dẫn của đồ án mới được thực hiện thao tác này")
+    require_writable_semester(db, period_id=project["period_id"])
     if not allow_ended and project["status"] in ("DEFENDED", "CANCELLED"):
         raise _http(status.HTTP_400_BAD_REQUEST, "Đồ án đã kết thúc hoặc đã hủy, không thể chỉnh sửa")
     return project
@@ -227,6 +229,7 @@ def _require_project_member(
     project = _get_project_row(db, project_id, lock=lock)
     if not ProjectRepository(db).is_member(project_id, user["id"]):
         raise _http(status.HTTP_403_FORBIDDEN, "Bạn không phải thành viên của đồ án này")
+    require_writable_semester(db, period_id=project["period_id"])
     if project["status"] in ("DEFENDED", "CANCELLED"):
         raise _http(status.HTTP_400_BAD_REQUEST, "Đồ án đã kết thúc hoặc đã hủy, không thể nộp hoặc cập nhật")
     return project
@@ -847,6 +850,15 @@ def get_my_project(
     return get_project_detail(int(pid), user, db)
 
 
+def _has_active_council(db: Session, project_id: int, *, lock: bool = False) -> bool:
+    return db.execute(text(f"""
+        SELECT 1 FROM defense_sessions s
+        JOIN defense_councils c ON c.id = s.council_id
+        WHERE s.project_id = :pid AND c.status <> 'CANCELLED'
+        LIMIT 1{_lock(db) if lock else ""}
+    """), {"pid": project_id}).first() is not None
+
+
 @projects_router.get("/{project_id}", response_model=ProjectDetailOut, summary="Chi tiết đồ án, mốc, công việc và báo cáo")
 def get_project_detail(
     project_id: int,
@@ -871,6 +883,11 @@ def get_project_detail(
 
     return {
         **project,
+        "can_revoke_eligibility": (
+            project["status"] == "ELIGIBLE_FOR_DEFENSE"
+            and "LECTURER" in user["roles"] and project["advisor_id"] == user["id"]
+            and not _has_active_council(db, project_id)
+        ),
         "final_window": final_window,
         "members": members,
         "milestones": milestones,
@@ -902,7 +919,7 @@ def get_project_final_window(
     return _get_final_window(db, int(project["period_id"]))
 
 
-@projects_router.patch("/{project_id}/status", response_model=ProjectDetailOut, summary="GVHD xác nhận đồ án đủ điều kiện bảo vệ")
+@projects_router.patch("/{project_id}/status", response_model=ProjectDetailOut, summary="GVHD xác nhận hoặc thu hồi điều kiện bảo vệ")
 def update_project_status(
     project_id: int,
     payload: ProjectStatusUpdateRequest,
@@ -926,6 +943,8 @@ def update_project_status(
                     "Đồ án cần có báo cáo cuối kỳ (FINAL) được duyệt trước khi xác nhận đủ điều kiện bảo vệ",
                 )
         if project["status"] != payload.status:
+            if payload.status == "IN_PROGRESS" and _has_active_council(db, project_id, lock=True):
+                raise _http(status.HTTP_409_CONFLICT, "Đồ án đã được xếp hội đồng. Liên hệ Giáo vụ để điều chỉnh.")
             db.execute(
                 text("UPDATE thesis_projects SET status = :status, updated_at = :now WHERE id = :pid"),
                 {"status": payload.status, "now": _now(), "pid": project_id},
@@ -939,6 +958,12 @@ def update_project_status(
                     f"{user['full_name']} đã xác nhận đồ án \"{project['topic_title']}\" đủ điều kiện bảo vệ",
                     "PROJECT",
                     project_id,
+                )
+            else:
+                _notify_members(
+                    db, project_id, "PROJECT_ELIGIBILITY_REVOKED", "Thu hồi xác nhận đủ điều kiện bảo vệ",
+                    f"{user['full_name']} đã thu hồi xác nhận cho đồ án «{project['topic_title']}». Báo cáo cuối kỳ vẫn được duyệt.",
+                    "PROJECT", project_id,
                 )
     return get_project_detail(project_id, user, db)
 
@@ -1280,9 +1305,6 @@ def update_task_status(
 
         project_id = int(task["project_id"])
         project = _get_project_row(db, project_id)
-        if project["status"] in ("DEFENDED", "CANCELLED"):
-            raise _http(status.HTTP_400_BAD_REQUEST, "Đồ án đã kết thúc hoặc đã hủy, không thể cập nhật công việc")
-
         roles = set(user["roles"])
         is_advisor = "LECTURER" in roles and project["advisor_id"] == user["id"]
         is_student = "STUDENT" in roles and bool(
@@ -1300,6 +1322,9 @@ def update_task_status(
             if task["status"] == "DONE" and payload.status != "DONE":
                 raise _http(status.HTTP_403_FORBIDDEN, "Chỉ giảng viên hướng dẫn mới có quyền mở lại công việc đã hoàn thành")
 
+        require_writable_semester(db, period_id=project["period_id"])
+        if project["status"] in ("DEFENDED", "CANCELLED"):
+            raise _http(status.HTTP_400_BAD_REQUEST, "Đồ án đã kết thúc hoặc đã hủy, không thể cập nhật công việc")
         now = _now()
         completed_at = now if payload.status == "DONE" else None
         db.execute(

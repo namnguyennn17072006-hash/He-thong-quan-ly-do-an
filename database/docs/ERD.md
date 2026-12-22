@@ -144,6 +144,7 @@ erDiagram
   topic_registrations {
     bigint id PK
     bigint topic_id FK
+    bigint period_id FK, UK "Cùng pending_rank_key tạo khóa duy nhất theo đợt"
     bigint student_id FK
     bigint decided_by FK
     varchar pending_rank_key UK
@@ -181,6 +182,7 @@ erDiagram
   users {
     bigint id PK
     varchar email UK
+    varchar staff_code UK
   }
   defense_councils ||--o{ council_members : "council_id"
   lecturer_profiles ||--o{ council_members : "lecturer_id"
@@ -231,7 +233,7 @@ erDiagram
   topics ||--o| thesis_projects : "topic_id+period_id"
   users o|--o{ topic_registrations : "decided_by"
   student_profiles ||--o{ topic_registrations : "student_id"
-  topics ||--o{ topic_registrations : "topic_id"
+  topics ||--o{ topic_registrations : "topic_id, period_id"
   users ||--o{ topic_reviews : "reviewer_id"
   topics ||--o{ topic_reviews : "topic_id"
   departments ||--o{ topics : "department_id"

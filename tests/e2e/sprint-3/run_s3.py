@@ -16,8 +16,8 @@ SV = "@sis.demo.edu.vn"
 
 
 def reset_db():
-    subprocess.run(["docker", "compose", "down", "-v"], cwd=REPO, env=ENV, capture_output=True)
-    subprocess.run(["docker", "compose", "up", "-d"], cwd=REPO, env=ENV, capture_output=True)
+    subprocess.run(["docker", "compose", "down", "-v"], cwd=REPO, env=ENV, capture_output=True, check=True)
+    subprocess.run(["docker", "compose", "up", "-d"], cwd=REPO, env=ENV, capture_output=True, check=True)
     for _ in range(80):
         try:
             req = urllib.request.Request(BASE + "/api/auth/login", method="POST",
@@ -249,7 +249,9 @@ def s3_topics_lecturer_head():
     malaria = pd.locator("article").filter(has_text="sốt rét").last
     malaria.locator("button", has_text="Duyệt").last.click(); pd.wait_for_timeout(300)
     modal_btn(pd, "Duyệt").click()
-    tt2 = toast(pd); pd.wait_for_timeout(600)
+    approved = pd.locator(".toast", has_text="Đã duyệt đề tài").last
+    approved.wait_for(timeout=6000)
+    tt2 = approved.inner_text()
     pd.locator("#tab-APPROVED").click(); pd.wait_for_timeout(400)
     tab = pd.locator("#tab-APPROVED").inner_text()
     e = shot(pd, "TC-S3-18", full=True)
@@ -281,8 +283,8 @@ def s3_topics_lecturer_head():
         pn.locator(f"#tab-{tb}").click(); pn.wait_for_timeout(200); t += pn.inner_text("#panel")
     pn.locator("#tab-PENDING_APPROVAL").click()
     i = shot(pn, "TC-S3-22")
-    rec("TC-S3-22", "Khoa Kỹ thuật Máy tính" in t and "sốt rét" not in t and "nhân vật trong trò chơi" not in t,
-        "CNBM khoa KTMT (thầy Ngọc) chỉ thấy đề tài của khoa KTMT, không thấy đề tài khoa KHMT", [i])
+    rec("TC-S3-22", "Bộ môn Hệ thống nhúng" in t and "MPEG-DASH" in t and "sốt rét" not in t and "nhân vật trong trò chơi" not in t,
+        "Kiểm tra đề tài MPEG-DASH của bộ môn Hệ thống nhúng và hai đề tài ngoài bộ môn", [i])
     pn.context.close()
 
 
@@ -434,6 +436,12 @@ def s3_assign():
     ps = B.new_context(viewport={"width": 1366, "height": 860}).new_page()
     ps.goto(BASE + "/login.html"); ps.fill("#email", "thao.dp225036" + SV); ps.fill("#password", PW); ps.click("#submit")
     ps.wait_for_function("!location.pathname.endsWith('login.html')"); ps.wait_for_load_state("networkidle")
+    ps.wait_for_url("**/profile.html#password")
+    ps.fill("#current-password", PW)
+    ps.fill("#new-password", "ThaoDemo38")
+    ps.fill("#confirm-password", "ThaoDemo38")
+    ps.click("#password-submit")
+    ps.wait_for_url("**/dashboard.html")
     go(ps, "registration.html")
     t = main_text(ps)
     if ps.locator("#tab-list").count(): ps.click("#tab-list"); ps.wait_for_timeout(300); t += main_text(ps)
@@ -464,6 +472,13 @@ def s3_dashboards():
 def main():
     global B
     reset_db()
+    # TC-01..32 cần mốc đăng ký mở. TC-33 sẽ đóng lại qua giao diện.
+    # Chỉ chỉnh dữ liệu thử vừa khởi tạo, trước mốc nộp báo cáo ngày 28/12.
+    subprocess.run(["docker", "compose", "exec", "-T", "mysql", "sh", "-c",
+                    'MYSQL_PWD="$MYSQL_PASSWORD" mysql -u "$MYSQL_USER" "$MYSQL_DATABASE"'],
+                   input=b"UPDATE period_milestones SET end_at='2026-12-27 23:59:59' "
+                         b"WHERE period_id=2 AND type='TOPIC_REGISTRATION';",
+                   cwd=REPO, env=ENV, check=True)
     with sync_playwright() as p:
         B = p.chromium.launch(channel="msedge", headless=True)
         for name, fn in [("SV", s3_student_select), ("SV đã nhận", s3_accepted_student), ("Đề tài", s3_topics_lecturer_head),

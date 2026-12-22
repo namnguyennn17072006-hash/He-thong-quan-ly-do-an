@@ -246,6 +246,14 @@
 
     /** Nút bên phải tiêu đề mốc: SV nộp / nộp lại (mờ kèm lý do khi không được), GV duyệt */
     function actionsHtml(g) {
+        if (data.can_review && g.kind === "FINAL" && g.state === "APPROVED") {
+            const eligible = data.project.status === "ELIGIBLE_FOR_DEFENSE";
+            if (eligible && !data.can_revoke_eligibility) {
+                return `<div class="ms-side"><p class="hint">${icon("lock", "icon-sm")} Đã xếp hội đồng. Liên hệ Giáo vụ nếu cần điều chỉnh.</p></div>`;
+            }
+            return `<div class="ms-side"><button type="button" class="btn btn-sm${eligible ? " btn-secondary" : ""}"
+                data-eligibility="${eligible ? "revoke" : "confirm"}">${eligible ? "Thu hồi xác nhận" : "Xác nhận đủ điều kiện bảo vệ"}</button></div>`;
+        }
         if (data.can_review && g.state === "SUBMITTED") {
             return `<div class="ms-side"><button type="button" class="btn btn-sm" data-review="${g.latest.id}">${icon("check", "icon-sm")}Duyệt báo cáo</button></div>`;
         }
@@ -563,6 +571,29 @@
         });
     }
 
+    async function changeEligibility(btn) {
+        const project = data.project;
+        const eligible = btn.dataset.eligibility === "confirm";
+        const ok = await GPM.confirm({
+            title: eligible ? "Xác nhận đủ điều kiện bảo vệ?" : "Thu hồi xác nhận đủ điều kiện bảo vệ?",
+            message: eligible
+                ? `Giáo vụ có thể xếp đồ án “${project.topic_title}” vào hội đồng. Sau khi xếp, bạn không thể thu hồi xác nhận.`
+                : `Đồ án “${project.topic_title}” sẽ trở về trạng thái đang thực hiện. Báo cáo cuối kỳ vẫn được duyệt và bạn có thể xác nhận lại sau.`,
+            confirmLabel: eligible ? "Xác nhận" : "Thu hồi",
+            danger: !eligible,
+        });
+        if (!ok || currentId !== project.id) return;
+        btn.disabled = true;
+        try {
+            await GPM.data.reports.setEligibility(project.id, eligible);
+            GPM.toast(eligible ? "Đã xác nhận đủ điều kiện bảo vệ" : "Đã thu hồi xác nhận");
+        } catch (err) {
+            GPM.toast(err.message, "danger", 6000);
+        } finally {
+            if (currentId === project.id) await loadDetail({ keepScroll: true });
+        }
+    }
+
     async function download(att) {
         if (!att) return;
         try {
@@ -595,6 +626,8 @@
             render();
         } else if (btn.dataset.submit) {
             openSubmitForm(groups().find((g) => g.key === btn.dataset.submit));
+        } else if (btn.dataset.eligibility) {
+            changeEligibility(btn);
         } else if (btn.dataset.review) {
             openReviewForm(data.reports.find((r) => r.id === Number(btn.dataset.review)));
         } else if (btn.dataset.att) {

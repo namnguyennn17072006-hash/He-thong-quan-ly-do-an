@@ -12,6 +12,7 @@ from sqlalchemy.pool import StaticPool
 from app.core.security import hash_password
 from app.db.session import get_db
 from app.main import app
+from app.schemas.semester import LOCAL_TZ
 
 
 SCHEMA_SQL = """
@@ -30,6 +31,7 @@ CREATE TABLE users (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     email TEXT NOT NULL UNIQUE,
     password_hash TEXT NOT NULL,
+    staff_code TEXT UNIQUE,
     full_name TEXT NOT NULL,
     phone TEXT,
     status TEXT NOT NULL DEFAULT 'ACTIVE',
@@ -511,7 +513,7 @@ class BackendSprint2Tests(unittest.TestCase):
         future_lock = (datetime.now() + timedelta(minutes=15)).strftime("%Y-%m-%d %H:%M:%S")
         with self.SessionLocal() as db:
             for stmt in [
-                "INSERT INTO roles (id, code, name) VALUES (1,'STUDENT','SV'),(2,'LECTURER','GV'),(3,'HEAD_OF_DEPT','CNBM'),(4,'ACADEMIC_STAFF','GVu'),(5,'ADMIN','Admin')",
+                "INSERT INTO roles (id, code, name) VALUES (1,'STUDENT','SV'),(2,'LECTURER','GV'),(3,'HEAD_OF_DEPT','CNBM'),(4,'ACADEMIC_STAFF','GVu'),(5,'ADMIN','Admin'),(6,'HEAD_OF_FACULTY','CNK')",
                 "INSERT INTO departments (id, code, name) VALUES (1,'CS','Khoa KHMT'),(2,'CE','Khoa KTMT')",
                 f"INSERT INTO users (id, email, password_hash, full_name, phone, status, failed_login_count, locked_until, must_change_password) VALUES "
                 f"(1,'admin@demo.edu.vn','{self.demo_hash}','Quản trị hệ thống',NULL,'ACTIVE',0,NULL,0),"
@@ -570,6 +572,33 @@ class BackendSprint2Tests(unittest.TestCase):
         code, html, _ = self.client.request("GET", "/login.html")
         self.assertEqual(code, 200)
         self.assertIn("login-form", html)
+
+    def test_required_password_change_and_admin_reset(self):
+        admin = self._auth_header(self._login("admin@demo.edu.vn"))
+        email = "first.login@demo.edu.vn"
+        account = {"full_name": "Test User", "email": email, "roles": ["ADMIN"], "password": "TempPass123"}
+        code, created, _ = self.client.request("POST", "/api/users", headers=admin, json_body=account)
+        self.assertEqual(code, 201, created)
+        headers = self._auth_header(self._login(email, account["password"]))
+        for path in ("/api/semesters", "/api/v1/semesters", "/api/users", "/api/auth/admin-check"):
+            with self.subTest(path=path):
+                self.assertEqual(self.client.request("GET", path, headers=headers)[0], 403)
+        for path in ("/api/auth/me", "/api/v1/auth/me"):
+            self.assertTrue(self.client.request("GET", path, headers=headers)[1]["must_change_password"])
+        body = {"current_password": "wrong", "new_password": "ChangedPass123"}
+        self.assertEqual(self.client.request("POST", "/api/auth/change-password", headers=headers, json_body=body)[0], 400)
+        self.assertEqual(self.client.request("GET", "/api/users", headers=headers)[0], 403)
+        body["current_password"] = account["password"]
+        self.assertEqual(self.client.request("POST", "/api/v1/auth/change-password", headers=headers, json_body=body)[0], 200)
+        self.assertEqual(self.client.request("GET", "/api/users", headers=headers)[0], 200)
+
+        path = f"/api/users/{created['id']}"
+        reset = {"new_password": "NewTemp123", "must_change_password": None}
+        self.assertEqual(self.client.request("PUT", path, headers=admin, json_body=reset)[0], 200)
+        self.assertEqual(self.client.request("PUT", path, headers=admin, json_body={"must_change_password": False})[0], 422)
+        self.assertEqual(self.client.request("GET", "/api/users", headers=headers)[0], 403)
+        fresh = self._auth_header(self._login(email, reset["new_password"]))
+        self.assertEqual(self.client.request("GET", "/api/announcements", headers=fresh)[0], 403)
 
     def test_auth_login_lock_disabled_and_change_password(self):
         # Multi-role login works on both /api and /api/v1 compat alias
@@ -640,6 +669,55 @@ class BackendSprint2Tests(unittest.TestCase):
         code, _, _ = self.client.request("GET", "/api/auth/me", headers={"Authorization": "Bearer bad-token"})
         self.assertEqual(code, 401)
 
+    def test_unit_assignments(self):
+        headers = self._auth_header(self._login("admin@demo.edu.vn"))
+
+        def request(path, body=None, expected=200, method="PUT"):
+            status, data, _ = self.client.request(method, "/api/users" + path, headers=headers, json_body=body)
+            self.assertEqual(status, expected, data)
+            return data
+
+        with self.SessionLocal() as db:
+            db.execute(text("INSERT INTO faculties (id,code,name) VALUES (1,'A','A'),(2,'B','B')"))
+            db.commit()
+        request("/4", {"user_code": "STAFF01"})
+        self.assertEqual(request("/4", {"phone": "0900000000"})["user_code"], "STAFF01")
+        request("/3", {"roles": ["HEAD_OF_FACULTY"]}, 400)
+        request("/3", {"department_id": 999}, 400)
+        request("/3", {"department_id": None}, 400)
+        request("/3", {"user_code": "STAFF01"}, 409)
+        request("/2", {"is_active": False}, 409)
+        request("/2", {"department_id": 2}, 409)
+        request("/2", {"roles": ["HEAD_OF_DEPT", "HEAD_OF_FACULTY"], "faculty_ids": [1, 2]})
+        appointment = {"roles": ["HEAD_OF_FACULTY", "HEAD_OF_DEPT"], "faculty_ids": [1]}
+        request("/3", appointment, 409)
+        appointment["confirmed_heads"] = {"departments:1": 2, "faculties:1": 99}
+        request("/3", appointment, 409)
+        appointment["confirmed_heads"]["faculties:1"] = 2
+        new = request("/3", appointment)
+        self.assertEqual(set(new["roles"]), {"LECTURER", "HEAD_OF_FACULTY", "HEAD_OF_DEPT"})
+        request("/3", appointment, 409)
+        old = request("/2", {"phone": "0123456789"})
+        self.assertEqual(old["faculty_ids"], [2])
+        self.assertEqual(set(old["roles"]), {"LECTURER", "HEAD_OF_FACULTY"})
+        request("/3", {"faculty_ids": [1, 2], "confirmed_heads": {"faculties:2": 2}})
+        self.assertEqual(request("/2", {"department_id": 2})["roles"], ["LECTURER"])
+        units = request("/units", method="GET")
+        self.assertEqual([f["head_id"] for f in units["faculties"]], [3, 3])
+        self.assertEqual(units["departments"][0]["head_id"], 3)
+        request("/3", {"is_active": False}, 409)
+        request("/3", {"roles": ["LECTURER"], "faculty_ids": []}, 409)
+        user = dict(full_name="New", email="new@demo.edu.vn", roles=["STUDENT"], password="Initial123")
+        request("", user, 400, "POST")
+        request("", dict(user, user_code="SV001"), 400, "POST")
+        rows = [dict(line=i, full_name="Test", email=f"test{i}@demo.edu.vn", user_code=f"S{i}",
+                     roles=[role], department_code=dept)
+                for i, (role, dept) in enumerate([("HEAD_OF_DEPT", "CS"), ("STUDENT", "BAD"),
+                                                 ("LECTURER", ""), ("STUDENT", "ce")], 2)]
+        result = request("/import", {"rows": rows}, method="POST")
+        self.assertEqual([e["line"] for e in result["errors"]], [2, 3, 4])
+        self.assertEqual(result["success"], 1)
+
     def test_users_crud_unlock_and_import(self):
         sv_token = self._login("sv01@sis.demo.edu.vn")
         code, _, _ = self.client.request("GET", "/api/users", headers=self._auth_header(sv_token))
@@ -660,7 +738,7 @@ class BackendSprint2Tests(unittest.TestCase):
         code, created, _ = self.client.request("POST", "/api/users", headers=headers, json_body={
             "full_name": "Sinh Viên Mới",
             "email": "newsv@sis.hust.edu.vn",
-            "user_code": "20226999",
+            "user_code": "20226999", "department_id": 1,
             "phone": "0912345678",
             "roles": ["STUDENT"],
             "password": "InitPass123",
@@ -682,7 +760,7 @@ class BackendSprint2Tests(unittest.TestCase):
         code, _, _ = self.client.request("POST", "/api/users", headers=headers, json_body={
             "full_name": "Trùng mã",
             "email": "other@sis.hust.edu.vn",
-            "user_code": "20226999",
+            "user_code": "20226999", "department_id": 1,
             "roles": ["STUDENT"],
             "password": "InitPass123",
         })
@@ -758,8 +836,8 @@ class BackendSprint2Tests(unittest.TestCase):
         long_email = ("a" * 250) + "@hust.edu.vn"
         code, imp, _ = self.client.request("POST", "/api/users/import", headers=headers, json_body={
             "rows": [
-                {"line": 2, "email": "imp1@sis.hust.edu.vn", "full_name": "SV Import 1", "user_code": "20227001", "phone": None, "roles": ["STUDENT"]},
-                {"line": 3, "email": "imp2@hust.edu.vn", "full_name": "GV Import", "user_code": "GV777", "phone": "0988777666", "roles": ["LECTURER", "HEAD_OF_DEPARTMENT"]},
+                {"line": 2, "email": "imp1@sis.hust.edu.vn", "full_name": "SV Import 1", "user_code": "20227001", "department_code": "CS", "phone": None, "roles": ["STUDENT"]},
+                {"line": 3, "email": "imp2@hust.edu.vn", "full_name": "GV Import", "user_code": "GV777", "phone": "0988777666", "roles": ["LECTURER"], "department_code": "CE"},
                 {"line": 4, "email": "sv01@sis.demo.edu.vn", "full_name": "Dup Email", "user_code": "20227002", "phone": None, "roles": ["STUDENT"]},
                 {"line": 5, "email": "imp3@sis.hust.edu.vn", "full_name": "Dup Code", "user_code": "20226001", "phone": None, "roles": ["STUDENT"]},
                 {"line": 6, "email": "bad@gmail.com", "full_name": "Bad Email", "user_code": None, "phone": None, "roles": ["STUDENT"]},
@@ -789,6 +867,8 @@ class BackendSprint2Tests(unittest.TestCase):
             )
             self.assertEqual(login_code, 200, login_data)
             self.assertTrue(login_data["user"]["must_change_password"])
+            imported = self._auth_header(login_data["access_token"])
+            self.assertEqual(self.client.request("GET", "/api/semesters", headers=imported)[0], 403)
 
         with self.SessionLocal() as db:
             batch = db.execute(text("SELECT total_rows, success_rows, error_rows FROM user_import_batches")).mappings().first()
@@ -797,6 +877,26 @@ class BackendSprint2Tests(unittest.TestCase):
             self.assertEqual(dict(batch), {"total_rows": 9, "success_rows": 2, "error_rows": 7})
             self.assertEqual(err_count, 7)
             self.assertEqual(imp_user, 1)
+
+    def test_archive_boundary_and_all_topic_statuses(self):
+        headers = self._auth_header(self._login("sv01@sis.demo.edu.vn"))
+        today = datetime.now(LOCAL_TZ).date()
+        path = "/api/semesters/2/archive"
+        self.assertEqual(self.client.request("GET", "/api/semesters/999/archive", headers=headers)[0], 404)
+        for current, offset in [(1, -1), (0, 0), (0, 1), (0, -1)]:
+            with self.subTest(current=current, offset=offset):
+                with self.SessionLocal() as db:
+                    db.execute(text("UPDATE semesters SET start_date=:start, end_date=:end, is_current=:cur WHERE id=2"),
+                               {"start": today - timedelta(days=100), "end": today + timedelta(days=offset), "cur": current})
+                    db.commit()
+                semester = self.client.request("GET", "/api/semesters/2", headers=headers)[1]
+                archived = not current and offset < 0
+                self.assertEqual(semester["is_archived"], archived)
+                for url in (path, "/api/v1/semesters/2/archive"):
+                    code, data, _ = self.client.request("GET", url, headers=headers)
+                    self.assertEqual(code, 200 if archived else 400, data)
+                    if archived:
+                        self.assertEqual({t["status"] for t in data["topics"]}, {"APPROVED", "PENDING_APPROVAL"})
 
     def test_semesters_periods_topics_and_archive(self):
         sv_token = self._login("sv01@sis.demo.edu.vn")
@@ -943,7 +1043,7 @@ class BackendSprint2Tests(unittest.TestCase):
             self.assertEqual(code, 200)
             self.assertEqual(len(topics_all), 2)
 
-        # Archive: student does NOT see final_score; lecturer DOES see final_score
+        # Mixed APPROVED/SUBMITTED grades without a completed council are not official.
         code, arch_sv, _ = self.client.request("GET", "/api/semesters/1/archive", headers=self._auth_header(sv_token))
         self.assertEqual(code, 200, arch_sv)
         self.assertEqual(arch_sv["topics"][0]["registered"], 1)
@@ -952,7 +1052,7 @@ class BackendSprint2Tests(unittest.TestCase):
 
         code, arch_lec, _ = self.client.request("GET", "/api/semesters/1/archive", headers=self._auth_header(lecturer_token))
         self.assertEqual(code, 200)
-        self.assertAlmostEqual(arch_lec["projects"][0]["final_score"], 7.93, delta=0.02)
+        self.assertIsNone(arch_lec["projects"][0]["final_score"])
 
     def test_announcements(self):
         sv_token = self._login("sv01@sis.demo.edu.vn")

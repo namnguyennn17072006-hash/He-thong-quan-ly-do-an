@@ -107,7 +107,7 @@
                     <span class="text-sm muted">${esc(x.council.code)} · lượt ${x.session.order_no} · ${GPM.fmtDate(x.session.start_at)} ${dui.hm(x.session.start_at)}</span></p>
                 <div class="field">
                     <label class="label" for="g-score">Điểm (0–10) <span class="required" aria-hidden="true">*</span></label>
-                    <input class="input input-score" type="number" id="g-score" name="score" min="0" max="10" step="0.1" inputmode="decimal" value="${x.score ?? ""}">
+                    <input class="input input-score" type="number" id="g-score" name="score" min="0" max="10" step="0.01" inputmode="decimal" value="${x.score ?? ""}">
                 </div>
                 <div class="field">
                     <label class="label" for="g-comment">Nhận xét <span class="muted text-sm">(không bắt buộc)</span></label>
@@ -139,7 +139,7 @@
             try {
                 const saved = await GPM.data.grading.save({
                     project_id: x.project.id, student_id: x.student.id, role: x.role,
-                    score: Math.round(score * 100) / 100, comment: form.elements.comment.value, submit: send,
+                    score, comment: form.elements.comment.value, submit: send,
                 });
                 Object.assign(x, saved);
                 close();

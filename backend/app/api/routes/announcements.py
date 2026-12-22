@@ -28,13 +28,18 @@ def _serialize_announcements(repo: NotificationRepository, rows: list[dict]) -> 
         rtype = row["ref_type"]
         rid = int(row["ref_id"]) if row["ref_id"] is not None else None
         project_id = proj_map.get((rtype, rid)) if rtype and rid is not None else None
+        title, body = row["title"], row["body"] or ""
+        # Các lần công bố trước FIX-04 lưu cả điểm trong nội dung, kể cả khi đã mở khóa.
+        if row["type"] == "GRADE_PUBLISHED" and body.startswith("Điểm đồ án của bạn:"):
+            title = "Thông báo về điểm đồ án tốt nghiệp"
+            body = "Vào trang Lịch bảo vệ để xem tình trạng công bố điểm hiện tại."
         result.append(
             {
                 "id": row["id"],
                 "source": SOURCE_BY_REF_TYPE.get(rtype or "", "Hệ thống"),
                 "type": row["type"],
-                "title": row["title"],
-                "body": row["body"] or "",
+                "title": title,
+                "body": body,
                 "pinned": False,
                 "is_read": bool(row["is_read"]),
                 "ref_type": rtype,

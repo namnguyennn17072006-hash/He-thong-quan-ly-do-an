@@ -11,6 +11,7 @@ import sqlite3
 import unittest
 from datetime import date, datetime, timedelta
 
+from tests.archive_checks import assert_archived_writes_blocked
 from sqlalchemy import create_engine, event, text
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
@@ -235,6 +236,10 @@ class Sprint5Tests(unittest.TestCase):
     def test_approve_reopen_cancel_and_visibility(self):
         c = self.create()
         cid = c["id"]
+        path = "/api/projects/1/status"
+        revoke = {"status": "IN_PROGRESS"}
+        self.assertFalse(self.call(GV3, "GET", "/api/projects/1")[1]["can_revoke_eligibility"])
+        self.assertEqual(self.call(GV3, "PATCH", path, revoke)[0], 409)
         # Sinh viên chưa thấy hội đồng nháp (R12); không xem được danh sách hội đồng
         code, data = self.call(SV10, "GET", "/api/defense/me")
         self.assertEqual((code, data["item"]), (200, None))
@@ -246,6 +251,7 @@ class Sprint5Tests(unittest.TestCase):
         self.assertEqual(code, 200, data)
         self.assertEqual(data["status"], "APPROVED")
         self.assertFalse(data["can_edit"])
+        self.assertEqual(self.call(GV3, "PATCH", path, revoke)[0], 409)
         # R11: thông báo sinh viên, GVHD, phản biện, thành viên
         for uid in (10, 11, 12, 3, 4, 5, 2, 7):
             self.assertIn("DEFENSE_SCHEDULED", self.notes(uid))
@@ -283,6 +289,10 @@ class Sprint5Tests(unittest.TestCase):
         self.assertEqual({p["id"] for p in data["projects"]}, {1, 2, 3})
         # Hội đồng đã hủy không chốt được
         self.assertEqual(self.call(DEAN, "POST", f"/api/councils/{cid}/approve")[0], 409)
+        self.assertTrue(self.call(GV3, "GET", "/api/projects/1")[1]["can_revoke_eligibility"])
+        self.assertEqual(self.call(GV3, "PATCH", path, revoke)[0], 200)
+        for uid in (10, 11):
+            self.assertIn("PROJECT_ELIGIBILITY_REVOKED", self.notes(uid))
 
     def test_faculty_head_scope_and_head_of_dept_only_views(self):
         members = [{"lecturer_id": 2, "role": "CHAIR"}, {"lecturer_id": 8, "role": "SECRETARY"}, {"lecturer_id": 9, "role": "MEMBER"}]
@@ -332,6 +342,30 @@ class Sprint5Tests(unittest.TestCase):
     # =================================================================
     # S5.3 — Chấm điểm và chốt điểm
     # =================================================================
+    def test_equal_roles_with_nonuniform_rubric_weights(self):
+        cid = self.create()["id"]
+        self.assertEqual(self.call(DEAN, "POST", f"/api/councils/{cid}/approve")[0], 200)
+        with self.SessionLocal() as db:
+            db.execute(text("UPDATE grade_rubrics SET weight=3 WHERE grader_role='COUNCIL'"))
+            db.commit()
+
+        def scores():
+            code, data = self.call(HEAD, "GET", f"/api/councils/{cid}/scores")
+            self.assertEqual(code, 200, data)
+            return next(r for r in data["rows"] if r["student_id"] == 10)
+
+        for who, role, score in [(GV3, "ADVISOR", 7), (GV4, "REVIEWER", 7),
+                                 (HEAD, "COUNCIL", 7.44), (GV5, "COUNCIL", 7.45)]:
+            self.assertEqual(self.grade(who, 1, 10, role, score)[0], 200)
+        self.assertEqual(self.grade(GV7, 1, 10, "COUNCIL", 7.45, submit=False)[0], 200)
+        draft = scores()
+        self.assertFalse(draft["complete"])
+        self.assertIsNone(draft["council_score"])
+        self.assertIsNone(draft["final_score"])
+        self.assertEqual(self.grade(GV7, 1, 10, "COUNCIL", 7.45)[0], 200)
+        row = scores()
+        self.assertEqual((row["council_score"], row["final_score"]), (7.45, 7.2))
+
     def test_grading_finalize_and_unlock(self):
         cid = self.create()["id"]
         # Chưa chốt lịch thì chưa chấm được
@@ -353,7 +387,7 @@ class Sprint5Tests(unittest.TestCase):
             (GV4, 1, 10, "REVIEWER", 7.0), (GV4, 1, 11, "REVIEWER", 7.0),
             (GV4, 2, 12, "ADVISOR", 9.0), (GV5, 2, 12, "REVIEWER", 8.0),
             (HEAD, 1, 10, "COUNCIL", 8.0), (GV5, 1, 10, "COUNCIL", 8.5), (GV7, 1, 10, "COUNCIL", 9.0),
-            (HEAD, 1, 11, "COUNCIL", 7.0), (GV5, 1, 11, "COUNCIL", 7.0),
+            (HEAD, 1, 11, "COUNCIL", 7.44), (GV5, 1, 11, "COUNCIL", 7.45),
             (HEAD, 2, 12, "COUNCIL", 9.0),
         ]:
             code, data = self.grade(who, pid, sid, role, score)
@@ -371,7 +405,7 @@ class Sprint5Tests(unittest.TestCase):
         row12 = next(r for r in data["rows"] if r["student_id"] == 12)
         self.assertEqual(row12["council_expected"], 2)   # GV5 là phản biện nên không tính
         self.assertFalse(data["council"]["can_finalize"])   # BUG-S5-03: còn thiếu điểm -> không hiện nút Chốt điểm
-        self.assertEqual(self.grade(GV7, 1, 11, "COUNCIL", 8.0)[0], 200)
+        self.assertEqual(self.grade(GV7, 1, 11, "COUNCIL", 7.45)[0], 200)
         self.assertEqual(self.grade(GV7, 2, 12, "COUNCIL", 8.0)[0], 200)
         self.assertEqual(self.call(GV7, "POST", f"/api/councils/{cid}/finalize")[0], 403)
         self.assertTrue(self.call(HEAD, "GET", f"/api/councils/{cid}/scores")[1]["council"]["can_finalize"])   # đủ điểm -> hiện nút
@@ -380,12 +414,80 @@ class Sprint5Tests(unittest.TestCase):
         self.assertEqual(code, 200, data)
         self.assertEqual(data["council"]["status"], "COMPLETED")
         finals = {r["student_id"]: r["final_score"] for r in data["rows"]}
-        # SV10: (8.5 + 7.0 + (8.0+8.5+9.0)/3) / 3 = 8.0 ; SV11: (7 + 7 + 22/3) / 3 = 7.11 -> 7.1 ; SV12: (9 + 8 + 8.5) / 3 = 8.5
-        self.assertEqual(finals, {10: 8.0, 11: 7.1, 12: 8.5})
+        # SV11: 7.4466... → 7.45, (7 + 7 + 7.45) / 3 = 7.15 → 7.2.
+        self.assertEqual(finals, {10: 8.0, 11: 7.2, 12: 8.5})
+        published = self.call(SV11, "GET", "/api/defense/me")[1]["item"]["result"]
+        self.assertEqual((published["council_score"], published["final_score"]), (7.45, 7.2))
         with self.SessionLocal() as db:
             self.assertEqual(set(db.execute(text("SELECT status FROM thesis_projects WHERE id IN (1, 2)")).scalars()), {"DEFENDED"})
             self.assertEqual(set(db.execute(text("SELECT status FROM grades")).scalars()), {"APPROVED"})
         self.assertIn("GRADE_PUBLISHED", self.notes(10))
+
+        def grade_notes():
+            status, notes = self.call(SV10, "GET", "/api/announcements")
+            self.assertEqual(status, 200, notes)
+            return [n for n in notes if n["ref_id"] == cid and n["type"].startswith("GRADE_")]
+
+        publication, = grade_notes()
+        self.assertIn("Lịch bảo vệ", publication["body"])
+        self.assertNotIn("8.0", publication["body"])
+        # Mô phỏng thông báo đã lưu trước FIX-04 và một hội đồng khác.
+        with self.SessionLocal() as db:
+            db.execute(text("UPDATE notifications SET body='Điểm đồ án của bạn: 8.0 (hội đồng cũ).' WHERE id=:id"),
+                       {"id": publication["id"]})
+            db.execute(text("INSERT INTO notifications (user_id,type,title,body,ref_type,ref_id) "
+                            "VALUES (10,'GRADE_PUBLISHED','Khác','Giữ nguyên','DEFENSE_COUNCIL',999)"))
+            db.commit()
+        self.assertNotIn("8.0", grade_notes()[0]["body"])
+        status, read = self.call(SV10, "POST", f"/api/announcements/{publication['id']}/read")
+        self.assertEqual(status, 200, read)
+        self.assertNotIn("8.0", read["body"])
+        # Archive the semester temporarily to check published group means and student privacy.
+        with self.SessionLocal() as db:
+            original_end = db.execute(text("SELECT end_date FROM semesters WHERE id=1")).scalar_one()
+            db.execute(text("UPDATE semesters SET is_current=0, end_date=:end WHERE id=1"),
+                       {"end": date.today() - timedelta(days=2)})
+            db.commit()
+
+        self.assertEqual(self.call(DEAN2, "POST", f"/api/councils/{cid}/unlock")[0], 403)
+        assert_archived_writes_blocked(self, [
+            (DEAN, "POST", f"/api/councils/{cid}/unlock", None),
+            (HEAD, "POST", f"/api/councils/{cid}/finalize", None),
+            (STAFF, "POST", f"/api/councils/{cid}/cancel", None),
+            (GV3, "PUT", "/api/grading", {"project_id": 1, "student_id": 10, "role": "ADVISOR", "score": 9}),
+        ], ["grades", "defense_councils", "thesis_projects", "notifications"])
+
+        # Even a legacy council pointing to a different, open period must not
+        # change the archived projects attached to its defense sessions.
+        with self.SessionLocal() as db:
+            db.execute(text("INSERT INTO semesters (id,code,name,start_date,end_date,is_current) "
+                            "VALUES (2,'20991','Kỳ mới','2099-01-01','2099-06-01',0)"))
+            db.execute(text("INSERT INTO thesis_periods (id,semester_id,name) VALUES (2,2,'Đợt mới')"))
+            db.execute(text("UPDATE defense_councils SET period_id=2 WHERE id=:id"), {"id": cid})
+            db.commit()
+        assert_archived_writes_blocked(self, [
+            (DEAN, "POST", f"/api/councils/{cid}/unlock", None),
+        ], ["grades", "defense_councils", "thesis_projects", "notifications"])
+        with self.SessionLocal() as db:
+            db.execute(text("UPDATE defense_councils SET period_id=1 WHERE id=:id"), {"id": cid})
+            db.commit()
+
+        def archive_scores(who):
+            code, archive = self.call(who, "GET", "/api/semesters/1/archive")
+            self.assertEqual(code, 200, archive)
+            return {p["id"]: p["final_score"] for p in archive["projects"]}
+
+        scores = archive_scores(GV3)
+        self.assertEqual((scores[1], scores[2]), (7.6, 8.5))
+        self.assertIsNone(archive_scores(SV10)[1])
+        with self.SessionLocal() as db:
+            db.execute(text("UPDATE grades SET status='SUBMITTED' WHERE student_id=11 AND grader_role='REVIEWER'"))
+            db.commit()
+        self.assertIsNone(archive_scores(GV3)[1])
+        with self.SessionLocal() as db:
+            db.execute(text("UPDATE grades SET status='APPROVED' WHERE student_id=11 AND grader_role='REVIEWER'"))
+            db.execute(text("UPDATE semesters SET is_current=1, end_date=:end WHERE id=1"), {"end": original_end})
+            db.commit()
         # R19: sinh viên thấy điểm; điểm đã chốt thì khóa
         result = self.call(SV10, "GET", "/api/defense/me")[1]["item"]["result"]
         self.assertEqual((result["final_score"], result["council_score"]), (8.0, 8.5))
@@ -398,10 +500,30 @@ class Sprint5Tests(unittest.TestCase):
         code, data = self.call(DEAN, "POST", f"/api/councils/{cid}/unlock")
         self.assertEqual((code, data["council"]["status"]), (200, "APPROVED"))
         self.assertIn("GRADE_UNLOCKED", self.notes(2))
+        for uid in (10, 11, 12):
+            self.assertEqual(self.notes(uid).count("GRADE_UNLOCKED"), 1)
+        with self.SessionLocal() as db:
+            history = db.execute(text("SELECT user_id, body, is_read FROM notifications "
+                                      "WHERE type='GRADE_PUBLISHED' AND ref_id=:id"), {"id": cid}).all()
+            self.assertEqual({uid: flag for uid, body, flag in history if "thu hồi" in body},
+                             {10: 1, 11: 0, 12: 0})
+            self.assertEqual(db.execute(text("SELECT body FROM notifications WHERE ref_id=999")).scalar_one(),
+                             "Giữ nguyên")
+        self.assertIsNone(self.call(SV10, "GET", "/api/defense/me")[1]["item"]["result"])
         self.assertEqual(self.grade(GV3, 1, 10, "ADVISOR", 9.0)[0], 200)
         self.assertIsNone(self.call(SV10, "GET", "/api/defense/me")[1]["item"]["result"])
         # Đã có điểm thì không mở lại / hủy hội đồng
         self.assertEqual(self.call(DEAN, "POST", f"/api/councils/{cid}/reopen")[0], 409)
+        for cycle in (1, 2):
+            self.assertEqual(self.call(HEAD, "POST", f"/api/councils/{cid}/finalize")[0], 200)
+            result = self.call(SV10, "GET", "/api/defense/me")[1]["item"]["result"]
+            self.assertEqual(result["final_score"], 8.2)
+            notes = grade_notes()
+            self.assertEqual(sum("thu hồi" in n["body"] for n in notes), cycle)
+            self.assertEqual(sum("Lịch bảo vệ" in n["body"] for n in notes), 1)
+            self.assertFalse(any("8.2" in n["body"] or "8.0" in n["body"] for n in notes))
+            if cycle == 1:
+                self.assertEqual(self.call(DEAN, "POST", f"/api/councils/{cid}/unlock")[0], 200)
 
     # =================================================================
     # Form hội đồng: chủ đề, lịch bận, gợi ý thành viên / phản biện

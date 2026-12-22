@@ -22,6 +22,8 @@ Chỉ cần cài Docker Desktop (Windows/macOS) hoặc Docker Engine + Docker Co
 docker compose up -d --build
 ```
 
+Lần đầu chạy bản này, Docker tự tạo volume `mysql_demo` và nạp [schema](database/db/init/01-schema.sql), [dữ liệu tham chiếu](database/db/init/02-seed-reference.sql) và [dữ liệu demo](database/db/init/03-seed-demo.sql). Cả hai cách chạy MySQL bằng Compose đều dùng chung volume này. Không cần chạy SQL thủ công. Dữ liệu từ volume cũ không được nhập vào bản demo. Các lần khởi động sau giữ dữ liệu đã thay đổi.
+
 Sau khi lệnh chạy xong, **không cần chạy thêm `uvicorn` hay lệnh khởi động nào khác** (container `thesis_backend` tự động chạy sẵn server web + API):
 
 1. Lần đầu khởi tạo, đợi khoảng **15–40 giây** để MySQL nạp schema/seed và backend khởi động. Có thể kiểm tra trạng thái bằng:
@@ -38,9 +40,9 @@ Các lệnh hay dùng khác:
 - Bật kèm Adminer (`http://127.0.0.1:8081`): `docker compose --profile tools up -d --build`
 - Chạy unit test trong container: `docker compose exec backend python -m unittest discover -s tests -v`
 - Dừng hệ thống (giữ dữ liệu DB): `docker compose down`
-- Reset DB để nạp lại schema/seed mới: `docker compose down -v && docker compose up -d --build`
+- Đặt lại demo (**xóa dữ liệu MySQL và file đã nộp**): `docker compose down -v && docker compose up -d --build`
 
-*(Nếu trước đó đã chạy riêng `database/docker-compose.yml`, chạy `cd database && docker compose down` trước khi bật stack ở thư mục gốc để tránh trùng tên container/cổng 3306.)*
+Nếu đang chạy MySQL riêng, từ thư mục gốc chạy `docker compose -f database/docker-compose.yml down` trước khi chuyển sang cách 1. Lệnh này giữ lại dữ liệu.
 
 ### Cách 2: Chạy nhanh bằng script (Linux / macOS / WSL)
 
@@ -48,32 +50,25 @@ Các lệnh hay dùng khác:
 ./run-demo.sh
 ```
 
-Script tự kiểm tra `backend/.env` và `backend/.venv`, bật MySQL Docker, chờ database `healthy` rồi khởi chạy FastAPI kèm giao diện web. Hỗ trợ thêm `./run-demo.sh --reset-db` (nạp lại schema/seed mới), `./run-demo.sh --tools` (bật kèm Adminer), `./run-demo.sh --help`.
+Script tự kiểm tra `backend/.env` và `backend/.venv`, chạy Compose từ thư mục gốc như cách 3, chờ MySQL `healthy` rồi khởi chạy FastAPI kèm giao diện web. Dùng `./run-demo.sh --tools` để bật Adminer hoặc `./run-demo.sh --help` để xem các tùy chọn. **`./run-demo.sh --reset-db` xóa dữ liệu MySQL dùng chung của cả ba cách chạy** rồi nạp lại dữ liệu mẫu.
 
 ### Cách 3: Chạy thủ công (dev local)
+
+Chạy từng khối lệnh từ thư mục gốc của dự án.
 
 #### 1. Khởi động MySQL (Docker)
 
 ```bash
-cd database
-docker compose up -d
-docker compose ps
+docker compose -f database/docker-compose.yml up -d
+docker compose -f database/docker-compose.yml ps
 ```
 
 Đợi container `thesis_mysql` chuyển sang trạng thái `healthy`.
 
-> **Lưu ý khi cập nhật schema/seed:** Các script trong `database/db/init/` chỉ chạy **một lần duy nhất** khi volume `mysql_data` còn trống. Nếu pull code có thay đổi schema và gặp lỗi thiếu bảng (`Table '...' doesn't exist`), hãy xóa volume cũ và khởi tạo lại *(thao tác này xóa dữ liệu hiện có trong DB local)*:
-> ```bash
-> cd database
-> docker compose down -v
-> docker compose up -d
-> ```
-
 Có thể bật thêm Adminer quản lý DB tại `http://127.0.0.1:8081`:
 
 ```bash
-cd database
-docker compose --profile tools up -d
+docker compose -f database/docker-compose.yml --profile tools up -d
 ```
 
 #### 2. Chạy Backend (kèm Frontend)
@@ -128,6 +123,6 @@ Quy ước email: giảng viên `<tên>.<chữ cái đầu họ + tên đệm>@d
 
 ### Mốc thời gian của đợt hiện tại (HK 2026.1)
 
-- Đề xuất đề tài: 23/11 – 05/12/2026 (đã đóng) · Đăng ký đề tài: **06/12 – 20/12/2026 (đang mở)**.
+- Đề xuất đề tài: 23/11 – 05/12/2026 · Đăng ký đề tài: **06/12 – 20/12/2026**.
 - Sprint 2 không cho hai mốc chồng nhau, nên giảng viên chỉ tạo đề tài **mới** trong mốc đề xuất (đề tài bị yêu cầu chỉnh sửa vẫn sửa được tới hết mốc đăng ký). Muốn demo tạo đề tài mới: đăng nhập giáo vụ, vào **Học kỳ & đợt đồ án**, dời mốc đề xuất sang ngày hiện tại (và mốc đăng ký ra sau).
-- Sau khi demo, đưa dữ liệu về ban đầu: `docker compose down -v && docker compose up -d --build`.
+- Để đặt lại demo và xóa cả file đã nộp, chạy ở thư mục gốc: `docker compose down -v && docker compose up -d --build`.

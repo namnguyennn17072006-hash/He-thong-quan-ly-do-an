@@ -116,6 +116,15 @@
         return user;
     };
 
+    // An admin may reset the password while this session is open.
+    function checkPasswordRequired(response, token) {
+        if (response.status !== 403 || response.headers.get("X-Password-Change-Required") !== "true") return;
+        if (token && token === readStorage(TOKEN_KEY)) {
+            GPM.updateSessionUser({ must_change_password: true });
+            location.replace("profile.html#password");
+        }
+    }
+
     /* ---------- API ---------- */
     GPM.ApiError = class extends Error {
         constructor(status, message) {
@@ -182,6 +191,7 @@
             throw new GPM.ApiError(401, "Phiên đăng nhập đã hết hạn");
         }
         if (response.status === 204) return null;
+        checkPasswordRequired(response, token);
 
         const data = await response.json().catch(() => null);
         if (!response.ok) {
@@ -223,6 +233,7 @@
             throw new GPM.ApiError(401, "Phiên đăng nhập đã hết hạn");
         }
         if (!response.ok) {
+            checkPasswordRequired(response, token);
             const data = await response.json().catch(() => null);
             throw new GPM.ApiError(response.status, errorMessage(data, response.status));
         }
