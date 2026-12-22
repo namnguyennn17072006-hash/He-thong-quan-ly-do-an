@@ -3,7 +3,7 @@ from pathlib import Path
 import subprocess
 from uuid import uuid4
 
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import expect, sync_playwright
 
 BASE = "http://127.0.0.1:18005"
 SHOTS = Path(__file__).parent / "shots"
@@ -82,6 +82,9 @@ def run(pw):
     assert head["faculty_ids"] == [2] and head["department_id"] == 1
     page.wait_for_load_state("networkidle")
     page.fill("#q", email)
+    role_cell = page.locator("tbody tr", has_text=email).locator('td[data-label="Vai trò"]')
+    expect(role_cell).to_contain_text(units["departments"][0]["name"])
+    expect(role_cell).to_contain_text(units["faculties"][1]["name"])
     page.click(f'[data-edit="{head["id"]}"]')
     assert page.input_value("#f-dept") == "1" and page.is_checked('[name=faculty][value="2"]')
     shot("02-profile")

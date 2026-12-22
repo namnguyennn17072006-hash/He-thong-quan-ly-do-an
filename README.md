@@ -42,7 +42,7 @@ Các lệnh hay dùng khác:
 - Dừng hệ thống (giữ dữ liệu DB): `docker compose down`
 - Đặt lại demo (**xóa dữ liệu MySQL và file đã nộp**): `docker compose down -v && docker compose up -d --build`
 
-*(Nếu trước đó đã chạy riêng `database/docker-compose.yml`, chạy `cd database && docker compose down` trước khi bật stack ở thư mục gốc để tránh trùng tên container/cổng 3306.)*
+Nếu đang chạy MySQL riêng, từ thư mục gốc chạy `docker compose -f database/docker-compose.yml down` trước khi chuyển sang cách 1. Lệnh này giữ lại dữ liệu.
 
 ### Cách 2: Chạy nhanh bằng script (Linux / macOS / WSL)
 
@@ -50,7 +50,7 @@ Các lệnh hay dùng khác:
 ./run-demo.sh
 ```
 
-Script tự kiểm tra `backend/.env` và `backend/.venv`, bật MySQL Docker, chờ database `healthy` rồi khởi chạy FastAPI kèm giao diện web. Hỗ trợ thêm `./run-demo.sh --reset-db` (nạp lại schema/seed mới), `./run-demo.sh --tools` (bật kèm Adminer), `./run-demo.sh --help`.
+Script tự kiểm tra `backend/.env` và `backend/.venv`, chạy Compose từ thư mục gốc như cách 3, chờ MySQL `healthy` rồi khởi chạy FastAPI kèm giao diện web. Dùng `./run-demo.sh --tools` để bật Adminer hoặc `./run-demo.sh --help` để xem các tùy chọn. **`./run-demo.sh --reset-db` xóa dữ liệu MySQL dùng chung của cả ba cách chạy** rồi nạp lại dữ liệu mẫu.
 
 ### Cách 3: Chạy thủ công (dev local)
 

@@ -68,6 +68,10 @@
         });
 
         function onKey(event) {
+            if (event.key !== "Escape" && event.key !== "Tab") return;
+            // Khi có hộp xác nhận trên biểu mẫu, chỉ hộp trên cùng xử lý phím.
+            const dialogs = document.querySelectorAll(".modal-backdrop");
+            if (dialogs[dialogs.length - 1] !== backdrop) return;
             if (event.key === "Escape") close();
             if (event.key === "Tab") trapFocus(event);
         }

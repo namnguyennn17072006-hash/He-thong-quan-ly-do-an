@@ -2,7 +2,6 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-DB_DIR="$SCRIPT_DIR/database"
 BACKEND_DIR="$SCRIPT_DIR/backend"
 VENV_DIR="$BACKEND_DIR/.venv"
 
@@ -99,7 +98,8 @@ else
 fi
 
 log "Khởi động MySQL bằng Docker"
-pushd "$DB_DIR" >/dev/null
+cd "$SCRIPT_DIR"
+COMPOSE_CMD+=(-f database/docker-compose.yml)
 
 if [[ "$RESET_DB" == true ]]; then
     echo "Đang xóa volume MySQL cũ và khởi tạo lại..."
@@ -123,7 +123,6 @@ for _ in $(seq 1 60); do
     if [[ "$status" == "exited" || "$status" == "dead" ]]; then
         echo "Lỗi: Container thesis_mysql dừng bất thường (trạng thái: $status)." >&2
         "${COMPOSE_CMD[@]}" logs --tail=30 mysql >&2 || true
-        popd >/dev/null
         exit 1
     fi
     sleep 2
@@ -132,10 +131,8 @@ done
 if [[ "$healthy" != true ]]; then
     echo "Lỗi: Hết thời gian chờ MySQL sẵn sàng." >&2
     "${COMPOSE_CMD[@]}" ps >&2 || true
-    popd >/dev/null
     exit 1
 fi
-popd >/dev/null
 echo "MySQL đã sẵn sàng."
 
 log "Khởi chạy Backend + Frontend"

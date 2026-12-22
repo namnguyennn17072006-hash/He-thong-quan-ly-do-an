@@ -142,6 +142,20 @@
             if (first) { first.focus(); return; }
 
             const body = { code, name, start_date: form.start_date.value, end_date: form.end_date.value, is_current: form.is_current.checked };
+            // So sánh ngày YYYY-MM-DD theo múi giờ lưu trữ của máy chủ.
+            const today = new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Ho_Chi_Minh" });
+            if (!body.is_current && body.end_date < today) {
+                const confirmed = await GPM.confirm({
+                    title: "Lưu trữ học kỳ ngay?",
+                    message: `Học kỳ ${code} đã kết thúc ngày ${GPM.fmtDate(body.end_date)}. Sau khi lưu, bạn chỉ có thể xem, không thể sửa hoặc đặt lại làm học kỳ hiện tại. Chọn Huỷ để kiểm tra lại ngày.`,
+                    confirmLabel: editing ? "Xác nhận lưu trữ" : "Tạo và lưu trữ",
+                    danger: true,
+                });
+                if (!confirmed) {
+                    form.end_date.focus();
+                    return;
+                }
+            }
             GPM.busy(submitBtn, true);
             try {
                 await GPM.data.semesters.save(editing ? semester.id : null, body);

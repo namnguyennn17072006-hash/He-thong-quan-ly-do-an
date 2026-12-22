@@ -114,13 +114,21 @@
     function rowHtml(u) {
         const status = statusOf(u);
         const isMe = u.id === me.id;
+        const department = units.departments.find(d => d.id === u.department_id);
+        const faculties = units.faculties.filter(f => u.faculty_ids?.includes(f.id));
         return `<tr>
             <td>
                 <button type="button" class="cell-link" data-edit="${u.id}">${esc(u.full_name)}${isMe ? ' <span class="muted text-sm">(bạn)</span>' : ""}</button>
                 <div class="cell-sub">${esc(u.email)}</div>
             </td>
             <td data-label="Mã số" class="num">${esc(u.user_code || "—")}</td>
-            <td data-label="Vai trò"><div class="tags">${u.roles.map((r) => `<span class="tag">${esc(GPM.ROLE_LABELS[r] || r)}</span>`).join("")}</div></td>
+            <td data-label="Vai trò">
+                <div>
+                    <div class="tags">${u.roles.map((r) => `<span class="tag">${esc(GPM.ROLE_LABELS[r] || r)}</span>`).join("")}</div>
+                    ${department ? `<div class="cell-sub">${esc(department.name)}</div>` : ""}
+                    ${faculties.length ? `<div class="cell-sub">Phụ trách: ${esc(faculties.map(f => f.name).join(", "))}</div>` : ""}
+                </div>
+            </td>
             <td data-label="Trạng thái">${STATUS_BADGE[status]}</td>
             <td class="col-actions">
                 <button type="button" class="btn btn-ghost btn-icon btn-sm row-actions" data-menu="${u.id}"

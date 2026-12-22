@@ -1,0 +1,9 @@
+# Dùng cùng docker-compose.yml ở thư mục gốc, mỗi bài kiểm tra có project riêng.
+services:
+  mysql:
+    container_name: ${COMPOSE_PROJECT_NAME}_mysql
+    ports: !reset []
+  backend:
+    container_name: ${COMPOSE_PROJECT_NAME}_backend
+    ports: !override
+      - "127.0.0.1:${FIX_PORT:?Set FIX_PORT}:8000"

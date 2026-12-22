@@ -118,6 +118,11 @@ def tok(who):
     return TOK[who]
 
 
+def project_ids(pg):
+    return set(pg.locator(".project-picker [data-project], #project-select option").evaluate_all(
+        "els => els.map(el => Number(el.dataset.project || el.value))"))
+
+
 def main():
     with sync_playwright() as p:
         b = p.chromium.launch(channel="msedge")
@@ -127,8 +132,9 @@ def main():
         def tc01():
             go(pg, "progress.html")
             t = main_text(pg)
-            ok = "Hệ thống quản lý và theo dõi đồ án tốt nghiệp" in t and "Thêm mốc" in t and "Giao task" in t and pg.locator(".project-picker").count() == 0
-            rec("TC-S4-01", ok, "GV thấy đúng nhóm mình hướng dẫn, có nút Thêm mốc, Giao task", [shot(pg, "TC-S4-01")])
+            ids = project_ids(pg)
+            ok = ids == {1, 6} and "Thêm mốc" in t and "Giao task" in t
+            rec("TC-S4-01", ok, f"Nhóm của thầy Thành theo seed: {sorted(ids)}", [shot(pg, "TC-S4-01")])
         run("TC-S4-01", tc01)
         pg.context.close()
 
@@ -154,9 +160,11 @@ def main():
         def tc04():
             go(pg, "progress.html")
             t = main_text(pg)
-            tabs = pg.locator(".project-picker [role=tab]").count()
-            ok = tabs == 3 and "chỉ xem" in t and "Thêm mốc" not in t and pg.locator("select[data-status]").count() == 0
-            rec("TC-S4-04", ok, f"Giáo vụ thấy {tabs} nhóm của đợt, ghi \"chỉ xem\", không có nút sửa", [shot(pg, "TC-S4-04")])
+            ids = project_ids(pg)
+            # Dữ liệu demo có 24 nhóm, riêng nhóm 3 thuộc kỳ trước.
+            ok = (ids == set(range(1, 25)) - {3} and "chỉ xem" in t and "Thêm mốc" not in t
+                  and "Giao task" not in t and pg.locator("select[data-status]").count() == 0)
+            rec("TC-S4-04", ok, f"Giáo vụ thấy {len(ids)} nhóm, chế độ chỉ xem: {'chỉ xem' in t}", [shot(pg, "TC-S4-04")])
         run("TC-S4-04", tc04)
         pg.context.close()
 
