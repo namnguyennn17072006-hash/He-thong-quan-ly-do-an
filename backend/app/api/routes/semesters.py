@@ -64,6 +64,40 @@ def _validate_milestones_within_semester(milestones: list[MilestoneIn], semester
             )
 
 
+def _validate_defense_milestone_against_councils(
+    db: Session,
+    period_id: int,
+    milestones: list[MilestoneIn],
+) -> None:
+    active_councils = db.execute(
+        text("""
+            SELECT code, start_at, end_at
+            FROM defense_councils
+            WHERE period_id = :period_id AND status <> 'CANCELLED'
+            ORDER BY id
+        """),
+        {"period_id": period_id},
+    ).mappings().all()
+    if not active_councils:
+        return
+
+    defense_windows = [item for item in milestones if item.type == "DEFENSE"]
+    if not defense_windows:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Không thể xóa mốc bảo vệ khi đợt đã có hội đồng bảo vệ. Hãy hủy hội đồng trước.",
+        )
+
+    for council in active_councils:
+        c_start = _as_datetime(council["start_at"])
+        c_end = _as_datetime(council["end_at"])
+        if not any(m.start_at <= c_start and c_end <= m.end_at for m in defense_windows):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"Hội đồng {council['code']} nằm ngoài mốc bảo vệ mới. Sửa hoặc hủy hội đồng trước.",
+            )
+
+
 def _replace_period_milestones(db: Session, period_id: int, milestones: list[MilestoneIn]) -> None:
     db.execute(text("DELETE FROM period_milestones WHERE period_id = :period_id"), {"period_id": period_id})
     for item in milestones:
@@ -307,6 +341,7 @@ def update_period(
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Học kỳ này đã có đợt cùng tên")
 
     _validate_milestones_within_semester(payload.milestones, semester)
+    _validate_defense_milestone_against_councils(db, period_id, payload.milestones)
 
     db.execute(
         text("UPDATE thesis_periods SET name = :name, description = :description WHERE id = :id"),
